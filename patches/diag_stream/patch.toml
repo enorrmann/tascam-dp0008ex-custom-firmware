@@ -1,0 +1,24 @@
+name = "diag_stream"
+description = """
+DIAGNOSTIC: timing of the server's disk reads during the native loop (wraps,
+read-ahead issued/done, IN re-read, precache) -> \\LOOPDIAG.TXT on disarm.
+All in the app extension; the boot-time tick hook is a guarded trampoline in
+the proven cave 0x56d4.  Not with wav_preview (0x710c) or ext_probe (0xfa40).
+"""
+target = "dp008ex_b22"
+sources = ["stream.c"]
+ext = true
+prefer_caves = [0x56d4]
+
+[[expect]]        # ui_repeat_tick: movea.l (0x90,a3),a0 / jsr (a0)   (tp_status)
+addr = 0x710c
+bytes = "206b0090 4e90"
+[[expect]]        # FUN_00030ba4 entry: link.w a6,#0 / tst.l (8,a6)
+addr = 0x30ba4
+bytes = "4e560000 4aae"
+[[expect]]        # srv_repeat_set: move.l #FUN_00030bc0,-(sp)
+addr = 0x32484
+bytes = "2f3c00030bc0"
+[[expect]]        # FUN_0000f900 default: jsr dbg_printf
+addr = 0xfa40
+bytes = "4eb90000bbc0"

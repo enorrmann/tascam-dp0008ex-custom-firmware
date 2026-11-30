@@ -1,0 +1,30 @@
+patches: audio_state
+
+writes:
+  0x0056d4    74 B
+  0x00571e    56 B
+  0x00a0fc     6 B
+  0x00fa40     6 B
+  0x095810    96 B
+  0x095870   102 B
+  0x0958d6   945 B
+  0x095c8a  1268 B
+  0x09617e     4 B
+  0x096182  3072 B
+  0x096d82     4 B
+  0x096d86     4 B
+  0x096d8c    12 B
+
+symbols:
+  0x0056d4 ext_present
+  0x005708 state_tick_hook
+  0x00571e state_unknown_msg
+  0x095810 add
+  0x095870 state_tick
+  0x095c8a state_dump
+  0x09617e n
+  0x096182 rep
+  0x096d82 dumps
+  0x096d86 ticks
+  0x096d8c ext_end_magic
+  0x096d98 ext_end

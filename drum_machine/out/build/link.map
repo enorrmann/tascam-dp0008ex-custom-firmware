@@ -1,0 +1,144 @@
+
+Secciones de salida descartadas
+
+ .data          0x00000000        0x0 kboot__kboot.o
+ .bss           0x00000000        0x0 kboot__kboot.o
+ .text          0x00000000        0x0 kboot__keyscan.o
+ .data          0x00000000        0x0 kboot__keyscan.o
+ .bss           0x00000000        0x0 kboot__keyscan.o
+ .comment       0x00000000       0x20 kboot__keyscan.o
+ .note.GNU-stack
+                0x00000000        0x0 kboot__keyscan.o
+
+Configuración de la Memoria
+
+Nombre           Origen             Longitud           Atributos
+*default*        0x00000000         0xffffffff
+
+Guión del enlazador y mapa de memoria
+
+
+.o0             0x0003314c        0x8
+ kboot__kboot.o(.at.0x3314c)
+ .at.0x3314c    0x0003314c        0x8 kboot__kboot.o
+
+.o1             0x00095810       0xa6
+ kboot__kboot.o(.text)
+ .text          0x00095810       0xa6 kboot__kboot.o
+                0x00095810                kboot_entry
+                0x00095844                kboot_launch
+
+.payload2       0x000958b8    0x37d04
+ kboot__kboot.o(.ext.payload)
+ .ext.payload   0x000958b8    0x37d04 kboot__kboot.o
+                0x000958b8                kernel_payload
+
+.o3             0x000cd5bc       0xc4
+ kboot__keyscan.o(.text.scan)
+ .text.scan     0x000cd5bc       0xc4 kboot__keyscan.o
+
+.o4             0x000cd680       0x30
+ kboot__keyscan.o(.text.kboot_update_requested)
+ .text.kboot_update_requested
+                0x000cd680       0x30 kboot__keyscan.o
+                0x000cd680                kboot_update_requested
+
+.o5             0x000cd6b0       0x64
+ kboot__keyscan.o(.text.kboot_check)
+ .text.kboot_check
+                0x000cd6b0       0x64 kboot__keyscan.o
+                0x000cd6b0                kboot_check
+
+.o6             0x000cd714       0x10
+ kboot__keyscan.o(.rodata.colmask.0)
+ .rodata.colmask.0
+                0x000cd714       0x10 kboot__keyscan.o
+
+/DISCARD/
+ *(.comment)
+ *(.note*)
+ *(.eh_frame*)
+ *(.gnu*)
+ *(.debug*)
+ kboot__kboot.o(.data)
+ kboot__kboot.o(.bss)
+ kboot__keyscan.o(.text)
+ kboot__keyscan.o(.data)
+ kboot__keyscan.o(.bss)
+                0x0000a720                        app_entry = 0xa720
+                0x0009566c                        app_exit = 0x9566c
+                0x0000bbc0                        dbg_printf = 0xbbc0
+                0x00006404                        disk_addr_of = 0x6404
+                0x00205490                        disk_slot_registry = 0x205490
+                0x0000f76c                        disk_task_send = 0xf76c
+                0x00100b35                        dsp_units_per_word = 0x100b35
+                0x002ebd54                        dsp_xfer_desc = 0x2ebd54
+                0x002ebd10                        loop_cache_slot = 0x2ebd10
+                0x00100b28                        main_ring_slot = 0x100b28
+                0x00100a58                        slot_table = 0x100a58
+                0x002fb110                        song_ptr = 0x2fb110
+                0x000310fc                        srv_build_rec_xfer = 0x310fc
+                0x00031298                        srv_build_xfer = 0x31298
+                0x002ebce4                        srv_loop_long = 0x2ebce4
+                0x002ebce8                        srv_loop_start = 0x2ebce8
+                0x002ebc8c                        srv_position = 0x2ebc8c
+                0x002ebc90                        srv_read_next = 0x2ebc90
+                0x002ebc88                        srv_read_trigger = 0x2ebc88
+                0x000323e8                        srv_repeat_clear = 0x323e8
+                0x002ebd18                        srv_repeat_end = 0x2ebd18
+                0x002ebd4a                        srv_repeat_loop = 0x2ebd4a
+                0x00032428                        srv_repeat_set = 0x32428
+                0x002ebcd8                        srv_repeat_start = 0x2ebcd8
+                0x002ebc84                        srv_status = 0x2ebc84
+                0x002eb898                        tp_cmd = 0x2eb898
+                0x002eb8ac                        tp_cmd_phase = 0x2eb8ac
+                0x0002e45c                        tp_locate = 0x2e45c
+                0x002eb89c                        tp_locate_busy = 0x2eb89c
+                0x002eb8a8                        tp_locate_next = 0x2eb8a8
+                0x002eb8a4                        tp_locate_next_flag = 0x2eb8a4
+                0x0010093c                        tp_locate_ptr = 0x10093c
+                0x002eb8a0                        tp_locate_target = 0x2eb8a0
+                0x001009e8                        tp_locating_ptr = 0x1009e8
+                0x0002e768                        tp_play = 0x2e768
+                0x00100944                        tp_play_ptr = 0x100944
+                0x0002e7ec                        tp_play_punch = 0x2e7ec
+                0x00100948                        tp_play_punch_ptr = 0x100948
+                0x0002de54                        tp_position = 0x2de54
+                0x001009bc                        tp_position_ptr = 0x1009bc
+                0x0002e384                        tp_repeat_clear = 0x2e384
+                0x00100964                        tp_repeat_clear_ptr = 0x100964
+                0x0002e368                        tp_repeat_cont = 0x2e368
+                0x00100968                        tp_repeat_cont_ptr = 0x100968
+                0x0002e3c8                        tp_repeat_set = 0x2e3c8
+                0x00100960                        tp_repeat_set_ptr = 0x100960
+                0x002eb8d2                        tp_resume_play = 0x2eb8d2
+                0x002eb894                        tp_state = 0x2eb894
+                0x0002ea38                        tp_state_machine = 0x2ea38
+                0x0002f170                        tp_status = 0x2f170
+                0x001009b8                        tp_status_ptr = 0x1009b8
+                0x0002e8d0                        tp_stop = 0x2e8d0
+                0x00100940                        tp_stop_ptr = 0x100940
+                0x00100928                        tp_table = 0x100928
+                0x0007d6b0                        ui_fatal_error = 0x7d6b0
+                0x00008d5c                        ui_play_key = 0x8d5c
+                0x0007d570                        ui_popup = 0x7d570
+                0x0020921c                        ui_repeat_active = 0x20921c
+                0x0000887c                        ui_repeat_on = 0x887c
+                0x00006fbc                        ui_repeat_tick = 0x6fbc
+                0x00007100                        ui_repeat_tick_skip = 0x7100
+                0x00100004                        ui_repeat_timer = 0x100004
+                0x0000879c                        ui_set_interval = 0x879c
+                0x00209204                        ui_tp_state = 0x209204
+                0x0001aea8                        vfs_chdir = 0x1aea8
+                0x0001a660                        vfs_chdrive = 0x1a660
+                0x0001b0ec                        vfs_close = 0x1b0ec
+                0x0001b1ec                        vfs_create = 0x1b1ec
+                0x0001a190                        vfs_getdrive = 0x1a190
+                0x0001af1c                        vfs_mkdir = 0x1af1c
+                0x0001b13c                        vfs_open = 0x1b13c
+                0x0001b054                        vfs_read = 0x1b054
+                0x0001b29c                        vfs_sync = 0x1b29c
+                0x0001b0a0                        vfs_write = 0x1b0a0
+LOAD kboot__kboot.o
+LOAD kboot__keyscan.o
+OUTPUT(patch.elf elf32-m68k)

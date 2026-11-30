@@ -1,0 +1,24 @@
+name = "kboot"
+description = """
+Dual boot: switching on with no key held -> the from_scratch kernel
+(FreeRTOS + FatFs).  Holding any key (e.g. F1 + F4) -> the stock TASCAM
+firmware, with its own combos (REPEAT + UN/REDO = UPDATE MODE) untouched.
+
+Hook: entry of FUN_0003314c (boot key-combo scan, mode 0, called from
+app_entry after the stock early init and before its RTOS).  With F1+F4 held
+the kernel starts there (v0.14+: the kernel has its own SD driver).
+Mode 2 (UPDATE combo query): if the kernel left the "UPDT" magic at
+0x7ffff0 before a soft reset, answer "held" once -> stock UPDATE MODE.
+The kernel blob sits in the app extension; it is checksummed in place,
+copied to 0x00200000 and started like a reset (SP = word 0, PC = word 1).
+"""
+target = "dp008ex_b22"
+sources = ["kboot.S", "keyscan.c"]
+ext = true
+allow_sr = "kboot_launch masks interrupts and invalidates the cache (movec cacr) before leaving the stock firmware for good"
+
+[[expect]]          # FUN_0003314c: linkw %fp,#-28 ; moveml %d2-%d5/%a2-%a4,%sp@
+addr = 0x3314c
+bytes = "4e56ffe4 48d71c3c"
+
+

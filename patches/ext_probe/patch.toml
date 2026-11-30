@@ -1,0 +1,18 @@
+name = "ext_probe"
+description = """
+TEST: is the RAM after the app (0x95810-0x100000) free at runtime?  Grows the
+app section into it (code + 96 KB canary + end marker) and keeps re-reading
+it (read-only).  Report \\EXTPROBE.TXT on the card after each PLAY -> STOP.
+Hooks stay in caves and only call the extension if its end marker loaded.
+"""
+target = "dp008ex_b22"
+sources = ["probe.c", "pattern.s"]
+ext = true          # every movable section -> app extension, except .cave*
+prefer_caves = [0x56d4]   # hooks run from boot: use the cave already proven on the unit
+
+[[expect]]          # UI-loop task 0xa0f8: jsr ui_repeat_tick
+addr = 0xa0fc
+bytes = "4eb900006fbc"
+[[expect]]          # disk task dispatcher FUN_0000f900, default: jsr dbg_printf
+addr = 0xfa40
+bytes = "4eb90000bbc0"

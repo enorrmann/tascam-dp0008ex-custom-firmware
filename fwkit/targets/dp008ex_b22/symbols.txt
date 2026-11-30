@@ -1,0 +1,102 @@
+# DP-008EX v1.01 b22 - known addresses (RAM).  `name = 0xADDR  # note`
+# Usable from asm/C patches by name, and shown by `fw.py dis`.
+# Ghidra names (FUN_xxxxxxxx, DAT_xxxxxxxx, s_..._xxxxxxxx) need no entry here.
+
+# ---- boot / runtime -------------------------------------------------------
+app_entry            = 0x0000a720   # called by flash stage-2 with 3 args
+app_exit             = 0x0009566c   # stage-2 calls it with app_entry's result
+dbg_printf           = 0x0000bbc0   # debug printf(fmt, ...) (UART log)
+
+# ---- transport API table (section 0x100000, pointers to functions) ---------
+tp_table             = 0x00100928
+tp_locate_ptr        = 0x0010093c   # -> tp_locate(pos)
+tp_stop_ptr          = 0x00100940   # -> tp_stop()
+tp_play_ptr          = 0x00100944   # -> tp_play()
+tp_play_punch_ptr    = 0x00100948   # -> tp_play_punch(mode, flag)
+tp_repeat_set_ptr    = 0x00100960   # -> tp_repeat_set(in, out, keep_looping)
+tp_repeat_clear_ptr  = 0x00100964   # -> tp_repeat_clear()
+tp_repeat_cont_ptr   = 0x00100968   # -> tp_repeat_continue(flag)
+tp_status_ptr        = 0x001009b8   # -> tp_status()  (updates the state machine!)
+tp_position_ptr      = 0x001009bc   # -> tp_position()
+tp_locating_ptr      = 0x001009e8   # -> tp_locating()
+
+# ---- transport API implementations ---------------------------------------
+tp_locate            = 0x0002e45c   # (u32 pos) refused (ret 2) while repeat mode 0x100
+tp_repeat_cont       = 0x0002e368   # (u8 flag)
+tp_repeat_clear      = 0x0002e384   # () suspends play, clears, resumes
+tp_repeat_set        = 0x0002e3c8   # (u32 a, u32 b, u8 loop) ret 0 ok, -1 < 0x5623 smp, 2 busy
+tp_play              = 0x0002e768   # ()
+tp_play_punch        = 0x0002e7ec   # (u32 mode, u8 flag); mode 0 -> tp_play
+tp_stop              = 0x0002e8d0   # ()
+tp_state_machine     = 0x0002ea38
+tp_status            = 0x0002f170
+tp_position          = 0x0002de54
+
+# ---- transport state (module 0x2eb894..) -----------------------------------
+tp_state             = 0x002eb894   # u32: low byte 1=play 2=rec; 0x7f00 mode (0x100 repeat, 0x500 punch)
+tp_cmd               = 0x002eb898   # u32: last command (1 play, 4 rep set, 5 rep clear, 6 jog ...)
+tp_locate_busy       = 0x002eb89c   # u8: locate state (0 idle)
+tp_locate_target     = 0x002eb8a0   # u32
+tp_locate_next_flag  = 0x002eb8a4   # u8
+tp_locate_next       = 0x002eb8a8   # u32
+tp_cmd_phase         = 0x002eb8ac   # u32: 0 done, 1/2 pending
+tp_resume_play       = 0x002eb8d2   # u8: play again after the pending command
+
+# ---- MTR (disk) server ----------------------------------------------------
+srv_status           = 0x002ebc84   # u32: low byte play/rec, 0x7f00 mode (0x100 = native loop armed)
+srv_position         = 0x002ebc8c   # u32 sample position
+srv_repeat_start     = 0x002ebcd8
+srv_repeat_end       = 0x002ebd18
+srv_repeat_loop      = 0x002ebd4a   # u8: 1 = keep looping at end
+srv_repeat_set       = 0x00032428   # server side of command 0xb
+srv_repeat_clear     = 0x000323e8   # server side of command 0xc
+
+# ---- UI repeat ------------------------------------------------------------
+ui_repeat_tick       = 0x00006fbc   # periodic repeat logic (stop/locate/play at OUT)
+ui_repeat_tick_skip  = 0x00007100   # label: end of the repeat block in the tick
+ui_repeat_on         = 0x0000887c   # REPEAT key: locate IN + play, then sets ui_repeat_active
+ui_play_key          = 0x00008d5c   # PLAY key ("PlayMtr")
+ui_set_interval      = 0x0000879c   # (u16 tenths) clamps 10..99 in stock firmware
+ui_repeat_active     = 0x0020921c   # u32: repeat running
+ui_tp_state          = 0x00209204   # u32: copy of tp_status() from the last tick
+ui_repeat_timer      = 0x00100004   # s16: ticks until restart (interval*3), -1 idle
+song_ptr             = 0x002fb110   # -> current song struct:
+                                    #    +0x10 u16 repeat interval (tenths)
+                                    #    +0x1498 u32 IN   +0x149c u32 OUT   +0x14a0 u32 ...
+
+# ---- MTR server streaming (read-ahead) -------------------------------------
+srv_read_trigger     = 0x002ebc88   # u32: next disk read when srv_position >= this
+srv_read_next        = 0x002ebc90   # u32: position of the next read-ahead chunk
+srv_loop_long        = 0x002ebce4   # u8: 1 = loop longer than the ring (re-reads IN each pass)
+srv_loop_start       = 0x002ebce8   # u32
+# ring/cache buffer: slot table 0x100a58 (16 B/entry: unit, start, end, size);
+# with srv_status tracks<24 main stream slot (0x100b28) == loop cache slot
+# (0x2ebd10) == 9 -> RAM 0x440000-0x55ffff: the loop cache IS the stream ring.
+
+# ---- DSP transfer descriptor / buffer geometry -----------------------------
+srv_build_xfer       = 0x00031298   # builds the DSP transfer descriptor (patched by gapless v6)
+srv_build_rec_xfer   = 0x000310fc   # record descriptor: converts slot start word->DSP units
+dsp_xfer_desc        = 0x002ebd54   # 16 longs: list,cur,end,start,b34*b35,stride,...
+slot_table           = 0x00100a58   # 13 x {unit,start,end,size}; start/end/size = WORDS rel 0x440000 (disk side)
+disk_slot_registry   = 0x00205490   # 13 x {unit,start,end,size,frames} (disk task copy)
+dsp_units_per_word   = 0x00100b35   # u8 b35 (=2)
+main_ring_slot       = 0x00100b28   # u32 (=9)
+loop_cache_slot      = 0x002ebd10   # u32 (=9 stock, 11 with gapless v6)
+disk_addr_of         = 0x00006404   # (offset, track, &registry[slot]) -> byte address
+
+# ---- virtual file system ---------------------------------------------------
+vfs_chdrive          = 0x0001a660   # ("C:")
+vfs_getdrive         = 0x0001a190   # (char *out) name of current drive
+vfs_chdir            = 0x0001aea8   # one path component, "\\" = root
+vfs_mkdir            = 0x0001af1c
+vfs_open             = 0x0001b13c   # (name, mode): A: 0x102 create/write, 2 read; C: opens EXISTING only
+vfs_create           = 0x0001b1ec   # (name, attr): C: create (firmware uses attr 2)
+vfs_read             = 0x0001b054   # (fd, buf, len)
+vfs_write            = 0x0001b0a0   # (fd, buf, len)
+vfs_close            = 0x0001b0ec
+vfs_sync             = 0x0001b29c
+disk_task_send       = 0x0000f76c   # (type, data, p3, cb) message to the disk task (queue 3)
+
+# ---- UI messages -----------------------------------------------------------
+ui_popup             = 0x0007d570   # (id, flag) e.g. 8 = "I/O Too Short"
+ui_fatal_error       = 0x0007d6b0   # (code) + "Press HOME"; 9 = "FX Rx Failed"

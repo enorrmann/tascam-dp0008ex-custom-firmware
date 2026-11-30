@@ -1,0 +1,38 @@
+name = "wav_preview"
+description = """
+IMPORT TRACK: F3 = PLAY/STOP preview of the selected WAV before importing.
+Uses the firmware's CD-player engine (server mode 0x600, slot 8 stereo ring)
+with the CD source pointers redirected to a disk-task reader of \\WAVE\\<file>.
+Stops with F3, STOP, BACK, NEXT, HOME or moving the cursor; returns the song
+to its previous position.  Not combinable with diag_loop (0x710c, 0x10066c).
+"""
+target = "dp008ex_b22"
+sources = ["preview.c"]
+ext = true                 # all code in the app extension (no untested caves)
+prefer_caves = [0x56d4]    # only .cave.* (tick trampoline): cave proven on the unit
+cflags = ["-fno-inline-functions-called-once"]
+
+[[expect]]        # FUN_000645b0: jsr FUN_00062abc / jsr FUN_00062b44
+addr = 0x645f8
+bytes = "4ebae4c2 4ebae546"
+[[expect]]        # FUN_00064b18: move.l (4,a2),-(sp) / bsr.s FUN_00064adc
+addr = 0x64b38
+bytes = "2f2a0004 619e"
+[[expect]]        # FUN_00064b18: move.l d0,0x2f597c / jsr FUN_00063a58
+addr = 0x64b52
+bytes = "23c0002f597c 4ebaeefe"
+[[expect]]        # FUN_00064b8c: lea (2,a0),a1 / move.l a1,-(sp) / bsr.s FUN_00064b64
+addr = 0x64bae
+bytes = "43e80002 2f09 61ae"
+[[expect]]        # ui_repeat_tick: movea.l (0x90,a3),a0 / jsr (a0)   (tp_status)
+addr = 0x710c
+bytes = "206b0090 4e90"
+[[expect]]        # disk task message type 8 handler -> FUN_00015780
+addr = 0x10066c
+bytes = "00015780"
+[[expect]]        # CD source: length, track start, (set buffer), open+read, read more
+addr = 0x100684
+bytes = "00015834 000156dc 00015808 000157d8 000157ac"
+[[expect]]        # FUN_00031298, mode 0x600 branch: move.b 0x100b34,d0  (DSP step factor)
+addr = 0x313f6
+bytes = "103900100b34"

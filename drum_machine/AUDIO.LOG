@@ -1,0 +1,674 @@
+---- DP-008EX kernel 0.59, 339 lines logged ----
+[  300.849] in1 40000 30000 in3 0 0
+[  300.850] espurias 0
+[  300.851] dsp latidos 107 fifo err 0 vac 8452
+[  300.853] render 64fr: max 65 us, media 59 us (69
+[  300.855] ISTAT 03d811a1 G 6d70123a S 8a18
+[  301.968] in1 40000 40000 in3 1b9c3000 1949e000
+[  301.970] espurias 0
+[  301.971] dsp latidos 115 fifo err 0 vac 8452
+[  301.973] render 64fr: max 233 us, media 62 us (7
+[  301.975] ISTAT 03d811a1 G edf0123a S 8a18
+[  302.990] in1 40000 40000 in3 22a5a000 21a35000
+[  302.992] espurias 0
+[  302.994] dsp latidos 123 fifo err 0 vac 8452
+[  302.996] render 64fr: max 358 us, media 286 us (
+[  302.999] ISTAT 03d811a1 G 6d701238 S 8a18
+[  304.022] in1 50000 40000 in3 1a58c000 1b7a8000
+[  304.025] espurias 0
+[  304.026] dsp latidos 131 fifo err 0 vac 8452
+[  304.029] render 64fr: max 567 us, media 414 us (
+[  304.033] ISTAT 03d811a1 G fdf01238 S 8a18
+[  305.170] in1 40000 40000 in3 3a27a000 3c663000
+[  305.177] espurias 0
+[  305.183] dsp latidos 140 fifo err 0 vac 8452
+[  305.190] render 64fr: max 1129 us, media 706 us 
+[  305.199] ISTAT 03d811a1 G fff0123a S 8a18
+[  306.360] in1 40000 40000 in3 3330e000 3471f000
+[  306.373] espurias 0
+[  306.382] dsp latidos 145 fifo err 0 vac 8452
+[  306.395] render 64fr: max 1297 us, media 1115 us
+[  306.407] ISTAT 03d811a1 G fdf0123a S 8a1a
+[  307.933] in1 40000 40000 in3 4f4f2000 52b46000
+[  307.988] espurias 0
+[  308.013] dsp latidos 149 fifo err 0 vac 8452
+[  308.077] render 64fr: max 1452 us, media 1275 us
+[  308.138] ISTAT 03d811a1 G edf01238 S 8a1a
+[  309.043] in1 40000 40000 in3 46379000 56138000
+[  309.097] espurias 0
+[  309.142] dsp latidos 151 fifo err 0 vac 8452
+[  309.206] render 64fr: max 1452 us, media 1357 us
+[  309.263] ISTAT 03d811a1 G eff0123a S 8a1a
+[  310.493] in1 50000 40000 in3 56419000 5abb6000
+[  310.506] espurias 0
+[  310.517] dsp latidos 153 fifo err 0 vac 8908
+[  310.532] render 64fr: max 1598 us, media 1384 us
+[  310.545] ISTAT 03d811a1 G edf0123a S 8a18
+[  311.626] in1 40000 40000 in3 535bd000 5f08f000
+[  311.639] espurias 0
+[  311.648] dsp latidos 157 fifo err 0 vac 8908
+[  311.664] render 64fr: max 1455 us, media 1284 us
+[  311.677] ISTAT 03d811a1 G fdf01238 S 8a18
+[  312.802] in1 50000 40000 in3 2f492000 3bd61000
+[  312.809] espurias 0
+[  312.812] dsp latidos 161 fifo err 0 vac 8908
+[  312.822] render 64fr: max 1459 us, media 1287 us
+[  312.831] ISTAT 03d811a1 G edf01238 S 8a18
+[  314.104] in1 50000 50000 in3 4a409000 5acdf000
+[  314.116] espurias 0
+[  314.127] dsp latidos 168 fifo err 0 vac 8908
+[  314.142] render 64fr: max 1456 us, media 1214 us
+[  314.155] ISTAT 03d811a1 G eff0123a S 8a18
+[  315.478] in1 50000 50000 in3 47499000 47003000
+[  315.491] espurias 0
+[  315.498] dsp latidos 172 fifo err 0 vac 8908
+[  315.517] render 64fr: max 1455 us, media 1305 us
+[  315.530] ISTAT 03d811a1 G fdf01238 S 8a18
+[  317.103] in1 50000 50000 in3 5ff39000 67c52000
+[  317.163] espurias 0
+[  317.190] dsp latidos 175 fifo err 0 vac 8908
+[  317.257] render 64fr: max 1452 us, media 1350 us
+[  317.321] ISTAT 03d811a1 G eff01238 S 8a1a
+[  318.183] in1 50000 50000 in3 4bb17000 5582f000
+[  318.247] espurias 0
+[  318.283] dsp latidos 177 fifo err 0 vac 8908
+[  318.341] render 64fr: max 1455 us, media 1356 us
+[  318.415] ISTAT 03d811a1 G fdf01238 S 8a1a
+[  319.642] in1 40000 40000 in3 58b61000 626b5000
+[  319.690] espurias 0
+[  319.722] dsp latidos 180 fifo err 0 vac 8908
+[  319.776] render 64fr: max 1452 us, media 1337 us
+[  319.789] ISTAT 03d811a1 G edf01238 S 8a18
+[  320.666] in1 40000 40000 in3 4c97a000 4f0df000
+[  320.681] espurias 0
+[  320.687] dsp latidos 183 fifo err 0 vac 8908
+[  320.704] render 64fr: max 1452 us, media 1303 us
+[  320.719] ISTAT 03d811a1 G edf0123a S 8a18
+[  321.717] in1 40000 40000 in3 4be94000 50a46000
+[  321.727] espurias 0
+[  321.730] dsp latidos 189 fifo err 0 vac 8908
+[  321.740] render 64fr: max 1426 us, media 1195 us
+[  321.746] ISTAT 03d811a1 G fdf01238 S 8a18
+[  322.759] in1 50000 40000 in3 313d4000 384d6000
+[  322.772] espurias 0
+[  322.778] dsp latidos 194 fifo err 0 vac 8908
+[  322.798] render 64fr: max 1459 us, media 1237 us
+[  322.811] ISTAT 03d811a1 G eff0123a S 8a1a
+[  323.805] in1 40000 40000 in3 3c6af000 430f6000
+[  323.822] espurias 0
+[  323.828] dsp latidos 197 fifo err 0 vac 8908
+[  323.844] render 64fr: max 1452 us, media 1315 us
+[  323.859] ISTAT 03d811a1 G edf01238 S 8a18
+[  325.416] in1 50000 40000 in3 463b6000 4c09e000
+[  325.494] espurias 0
+[  325.523] dsp latidos 200 fifo err 0 vac 8908
+[  325.563] render 64fr: max 1455 us, media 1351 us
+[  325.618] ISTAT 03d811a1 G fdf01238 S 8a1a
+[  326.449] in1 40000 40000 in3 3f09c000 40740000
+[  326.468] espurias 0
+[  326.475] dsp latidos 204 fifo err 0 vac 8908
+[  326.488] render 64fr: max 1305 us, media 1206 us
+[  326.505] ISTAT 03d811a1 G edf01238 S 8a18
+[  327.578] in1 50000 40000 in3 43b7a000 4ee58000
+[  327.588] espurias 0
+[  327.591] dsp latidos 207 fifo err 0 vac 8908
+[  327.597] render 64fr: max 1308 us, media 1138 us
+[  327.607] ISTAT 03d811a1 G edf01238 S 8a18
+[  328.780] in1 50000 40000 in3 3616c000 37a8e000
+[  328.787] espurias 0
+[  328.790] dsp latidos 212 fifo err 0 vac 8908
+[  328.796] render 64fr: max 1129 us, media 966 us 
+[  328.803] ISTAT 03d811a1 G eff0123a S 8a18
+[  329.835] in1 50000 40000 in3 2499c000 236df000
+[  329.838] espurias 0
+[  329.839] dsp latidos 216 fifo err 0 vac 8908
+[  329.842] render 64fr: max 989 us, media 713 us (
+[  329.845] ISTAT 03d811a1 G fdf01238 S 8a18
+[  331.028] in1 40000 40000 in3 19b5b000 19edf000
+[  331.030] espurias 0
+[  331.031] dsp latidos 221 fifo err 0 vac 8908
+[  331.033] render 64fr: max 577 us, media 357 us (
+[  331.035] ISTAT 03d811a1 G fdf0123a S 8a18
+[  332.188] in1 40000 40000 in3 5329000 5349000
+[  332.190] espurias 0
+[  332.191] dsp latidos 226 fifo err 0 vac 8908
+[  332.193] render 64fr: max 201 us, media 164 us (
+[  332.195] ISTAT 03d811a1 G fdf01238 S 8a18
+[  333.332] in1 40000 40000 in3 0 0
+[  333.334] espurias 0
+[  333.335] dsp latidos 231 fifo err 0 vac 8908
+[  333.337] render 64fr: max 65 us, media 58 us (78
+[  333.339] ISTAT 03d811a1 G edf01238 S 8a18
+[  334.476] in1 40000 40000 in3 0 0
+[  334.478] espurias 0
+[  334.479] dsp latidos 236 fifo err 0 vac 8908
+[  334.481] render 64fr: max 65 us, media 58 us (78
+[  334.483] ISTAT 03d811a1 G edf0123a S 8a18
+[  335.620] in1 40000 40000 in3 0 0
+[  335.621] espurias 0
+[  335.623] dsp latidos 241 fifo err 0 vac 8908
+[  335.625] render 64fr: max 65 us, media 59 us (78
+[  335.627] ISTAT 03d811a1 G edf0123a S 8a18
+[  336.764] in1 40000 40000 in3 0 0
+[  336.766] espurias 0
+[  336.767] dsp latidos 246 fifo err 0 vac 8908
+[  336.769] render 64fr: max 65 us, media 58 us (78
+[  336.771] ISTAT 03d811a1 G edf01238 S 8a18
+[  337.908] in1 50000 40000 in3 0 0
+[  337.910] espurias 0
+[  337.911] dsp latidos 251 fifo err 0 vac 8908
+[  337.913] render 64fr: max 65 us, media 58 us (78
+[  337.915] ISTAT 03d811a1 G edf01238 S 8a18
+[  339.052] in1 40000 40000 in3 0 0
+[  339.054] espurias 0
+[  339.055] dsp latidos 256 fifo err 0 vac 8908
+[  339.057] render 64fr: max 65 us, media 58 us (78
+[  339.059] ISTAT 03d811a1 G fdf0123a S 8a1a
+[  340.196] in1 50000 40000 in3 0 0
+[  340.198] espurias 0
+[  340.199] dsp latidos 261 fifo err 0 vac 8908
+[  340.201] render 64fr: max 65 us, media 58 us (78
+[  340.203] ISTAT 03d811a1 G edf0123a S 8a18
+[  341.340] in1 40000 50000 in3 0 0
+[  341.341] espurias 0
+[  341.343] dsp latidos 266 fifo err 0 vac 8908
+[  341.345] render 64fr: max 65 us, media 59 us (78
+[  341.347] ISTAT 03d811a1 G edf0123a S 8a18
+[  342.484] in1 40000 40000 in3 0 0
+[  342.486] espurias 0
+[  342.487] dsp latidos 271 fifo err 0 vac 8908
+[  342.489] render 64fr: max 65 us, media 58 us (78
+[  342.491] ISTAT 03d811a1 G edf01238 S 8a18
+[  343.628] in1 40000 40000 in3 0 0
+[  343.630] espurias 0
+[  343.631] dsp latidos 276 fifo err 0 vac 8908
+[  343.633] render 64fr: max 65 us, media 58 us (78
+[  343.635] ISTAT 03d811a1 G fdf01238 S 8a18
+[  344.772] in1 40000 40000 in3 0 0
+[  344.774] espurias 0
+[  344.775] dsp latidos 282 fifo err 0 vac 8908
+[  344.777] render 64fr: max 65 us, media 59 us (78
+[  344.779] ISTAT 03d811a1 G edf0123a S 8a18
+[  345.916] in1 40000 40000 in3 0 0
+[  345.917] espurias 0
+[  345.919] dsp latidos 287 fifo err 0 vac 8908
+[  345.921] render 64fr: max 65 us, media 58 us (78
+[  345.923] ISTAT 03d811a1 G edf0123a S 8a18
+[  346.538] dsp rx total: 0 bytes
+[  346.539] salida: IIS 6290 8190 8090 8090
+[  346.541]  EBU 00004034 DIN 00050004
+[  346.542]  GLOB 17dc IEN 00000010
+[  346.544]  ISTAT 03d811a1
+---- DP-008EX kernel 0.59, 349 lines logged ----
+[  302.990] in1 40000 40000 in3 22a5a000 21a35000
+[  302.992] espurias 0
+[  302.994] dsp latidos 123 fifo err 0 vac 8452
+[  302.996] render 64fr: max 358 us, media 286 us (
+[  302.999] ISTAT 03d811a1 G 6d701238 S 8a18
+[  304.022] in1 50000 40000 in3 1a58c000 1b7a8000
+[  304.025] espurias 0
+[  304.026] dsp latidos 131 fifo err 0 vac 8452
+[  304.029] render 64fr: max 567 us, media 414 us (
+[  304.033] ISTAT 03d811a1 G fdf01238 S 8a18
+[  305.170] in1 40000 40000 in3 3a27a000 3c663000
+[  305.177] espurias 0
+[  305.183] dsp latidos 140 fifo err 0 vac 8452
+[  305.190] render 64fr: max 1129 us, media 706 us 
+[  305.199] ISTAT 03d811a1 G fff0123a S 8a18
+[  306.360] in1 40000 40000 in3 3330e000 3471f000
+[  306.373] espurias 0
+[  306.382] dsp latidos 145 fifo err 0 vac 8452
+[  306.395] render 64fr: max 1297 us, media 1115 us
+[  306.407] ISTAT 03d811a1 G fdf0123a S 8a1a
+[  307.933] in1 40000 40000 in3 4f4f2000 52b46000
+[  307.988] espurias 0
+[  308.013] dsp latidos 149 fifo err 0 vac 8452
+[  308.077] render 64fr: max 1452 us, media 1275 us
+[  308.138] ISTAT 03d811a1 G edf01238 S 8a1a
+[  309.043] in1 40000 40000 in3 46379000 56138000
+[  309.097] espurias 0
+[  309.142] dsp latidos 151 fifo err 0 vac 8452
+[  309.206] render 64fr: max 1452 us, media 1357 us
+[  309.263] ISTAT 03d811a1 G eff0123a S 8a1a
+[  310.493] in1 50000 40000 in3 56419000 5abb6000
+[  310.506] espurias 0
+[  310.517] dsp latidos 153 fifo err 0 vac 8908
+[  310.532] render 64fr: max 1598 us, media 1384 us
+[  310.545] ISTAT 03d811a1 G edf0123a S 8a18
+[  311.626] in1 40000 40000 in3 535bd000 5f08f000
+[  311.639] espurias 0
+[  311.648] dsp latidos 157 fifo err 0 vac 8908
+[  311.664] render 64fr: max 1455 us, media 1284 us
+[  311.677] ISTAT 03d811a1 G fdf01238 S 8a18
+[  312.802] in1 50000 40000 in3 2f492000 3bd61000
+[  312.809] espurias 0
+[  312.812] dsp latidos 161 fifo err 0 vac 8908
+[  312.822] render 64fr: max 1459 us, media 1287 us
+[  312.831] ISTAT 03d811a1 G edf01238 S 8a18
+[  314.104] in1 50000 50000 in3 4a409000 5acdf000
+[  314.116] espurias 0
+[  314.127] dsp latidos 168 fifo err 0 vac 8908
+[  314.142] render 64fr: max 1456 us, media 1214 us
+[  314.155] ISTAT 03d811a1 G eff0123a S 8a18
+[  315.478] in1 50000 50000 in3 47499000 47003000
+[  315.491] espurias 0
+[  315.498] dsp latidos 172 fifo err 0 vac 8908
+[  315.517] render 64fr: max 1455 us, media 1305 us
+[  315.530] ISTAT 03d811a1 G fdf01238 S 8a18
+[  317.103] in1 50000 50000 in3 5ff39000 67c52000
+[  317.163] espurias 0
+[  317.190] dsp latidos 175 fifo err 0 vac 8908
+[  317.257] render 64fr: max 1452 us, media 1350 us
+[  317.321] ISTAT 03d811a1 G eff01238 S 8a1a
+[  318.183] in1 50000 50000 in3 4bb17000 5582f000
+[  318.247] espurias 0
+[  318.283] dsp latidos 177 fifo err 0 vac 8908
+[  318.341] render 64fr: max 1455 us, media 1356 us
+[  318.415] ISTAT 03d811a1 G fdf01238 S 8a1a
+[  319.642] in1 40000 40000 in3 58b61000 626b5000
+[  319.690] espurias 0
+[  319.722] dsp latidos 180 fifo err 0 vac 8908
+[  319.776] render 64fr: max 1452 us, media 1337 us
+[  319.789] ISTAT 03d811a1 G edf01238 S 8a18
+[  320.666] in1 40000 40000 in3 4c97a000 4f0df000
+[  320.681] espurias 0
+[  320.687] dsp latidos 183 fifo err 0 vac 8908
+[  320.704] render 64fr: max 1452 us, media 1303 us
+[  320.719] ISTAT 03d811a1 G edf0123a S 8a18
+[  321.717] in1 40000 40000 in3 4be94000 50a46000
+[  321.727] espurias 0
+[  321.730] dsp latidos 189 fifo err 0 vac 8908
+[  321.740] render 64fr: max 1426 us, media 1195 us
+[  321.746] ISTAT 03d811a1 G fdf01238 S 8a18
+[  322.759] in1 50000 40000 in3 313d4000 384d6000
+[  322.772] espurias 0
+[  322.778] dsp latidos 194 fifo err 0 vac 8908
+[  322.798] render 64fr: max 1459 us, media 1237 us
+[  322.811] ISTAT 03d811a1 G eff0123a S 8a1a
+[  323.805] in1 40000 40000 in3 3c6af000 430f6000
+[  323.822] espurias 0
+[  323.828] dsp latidos 197 fifo err 0 vac 8908
+[  323.844] render 64fr: max 1452 us, media 1315 us
+[  323.859] ISTAT 03d811a1 G edf01238 S 8a18
+[  325.416] in1 50000 40000 in3 463b6000 4c09e000
+[  325.494] espurias 0
+[  325.523] dsp latidos 200 fifo err 0 vac 8908
+[  325.563] render 64fr: max 1455 us, media 1351 us
+[  325.618] ISTAT 03d811a1 G fdf01238 S 8a1a
+[  326.449] in1 40000 40000 in3 3f09c000 40740000
+[  326.468] espurias 0
+[  326.475] dsp latidos 204 fifo err 0 vac 8908
+[  326.488] render 64fr: max 1305 us, media 1206 us
+[  326.505] ISTAT 03d811a1 G edf01238 S 8a18
+[  327.578] in1 50000 40000 in3 43b7a000 4ee58000
+[  327.588] espurias 0
+[  327.591] dsp latidos 207 fifo err 0 vac 8908
+[  327.597] render 64fr: max 1308 us, media 1138 us
+[  327.607] ISTAT 03d811a1 G edf01238 S 8a18
+[  328.780] in1 50000 40000 in3 3616c000 37a8e000
+[  328.787] espurias 0
+[  328.790] dsp latidos 212 fifo err 0 vac 8908
+[  328.796] render 64fr: max 1129 us, media 966 us 
+[  328.803] ISTAT 03d811a1 G eff0123a S 8a18
+[  329.835] in1 50000 40000 in3 2499c000 236df000
+[  329.838] espurias 0
+[  329.839] dsp latidos 216 fifo err 0 vac 8908
+[  329.842] render 64fr: max 989 us, media 713 us (
+[  329.845] ISTAT 03d811a1 G fdf01238 S 8a18
+[  331.028] in1 40000 40000 in3 19b5b000 19edf000
+[  331.030] espurias 0
+[  331.031] dsp latidos 221 fifo err 0 vac 8908
+[  331.033] render 64fr: max 577 us, media 357 us (
+[  331.035] ISTAT 03d811a1 G fdf0123a S 8a18
+[  332.188] in1 40000 40000 in3 5329000 5349000
+[  332.190] espurias 0
+[  332.191] dsp latidos 226 fifo err 0 vac 8908
+[  332.193] render 64fr: max 201 us, media 164 us (
+[  332.195] ISTAT 03d811a1 G fdf01238 S 8a18
+[  333.332] in1 40000 40000 in3 0 0
+[  333.334] espurias 0
+[  333.335] dsp latidos 231 fifo err 0 vac 8908
+[  333.337] render 64fr: max 65 us, media 58 us (78
+[  333.339] ISTAT 03d811a1 G edf01238 S 8a18
+[  334.476] in1 40000 40000 in3 0 0
+[  334.478] espurias 0
+[  334.479] dsp latidos 236 fifo err 0 vac 8908
+[  334.481] render 64fr: max 65 us, media 58 us (78
+[  334.483] ISTAT 03d811a1 G edf0123a S 8a18
+[  335.620] in1 40000 40000 in3 0 0
+[  335.621] espurias 0
+[  335.623] dsp latidos 241 fifo err 0 vac 8908
+[  335.625] render 64fr: max 65 us, media 59 us (78
+[  335.627] ISTAT 03d811a1 G edf0123a S 8a18
+[  336.764] in1 40000 40000 in3 0 0
+[  336.766] espurias 0
+[  336.767] dsp latidos 246 fifo err 0 vac 8908
+[  336.769] render 64fr: max 65 us, media 58 us (78
+[  336.771] ISTAT 03d811a1 G edf01238 S 8a18
+[  337.908] in1 50000 40000 in3 0 0
+[  337.910] espurias 0
+[  337.911] dsp latidos 251 fifo err 0 vac 8908
+[  337.913] render 64fr: max 65 us, media 58 us (78
+[  337.915] ISTAT 03d811a1 G edf01238 S 8a18
+[  339.052] in1 40000 40000 in3 0 0
+[  339.054] espurias 0
+[  339.055] dsp latidos 256 fifo err 0 vac 8908
+[  339.057] render 64fr: max 65 us, media 58 us (78
+[  339.059] ISTAT 03d811a1 G fdf0123a S 8a1a
+[  340.196] in1 50000 40000 in3 0 0
+[  340.198] espurias 0
+[  340.199] dsp latidos 261 fifo err 0 vac 8908
+[  340.201] render 64fr: max 65 us, media 58 us (78
+[  340.203] ISTAT 03d811a1 G edf0123a S 8a18
+[  341.340] in1 40000 50000 in3 0 0
+[  341.341] espurias 0
+[  341.343] dsp latidos 266 fifo err 0 vac 8908
+[  341.345] render 64fr: max 65 us, media 59 us (78
+[  341.347] ISTAT 03d811a1 G edf0123a S 8a18
+[  342.484] in1 40000 40000 in3 0 0
+[  342.486] espurias 0
+[  342.487] dsp latidos 271 fifo err 0 vac 8908
+[  342.489] render 64fr: max 65 us, media 58 us (78
+[  342.491] ISTAT 03d811a1 G edf01238 S 8a18
+[  343.628] in1 40000 40000 in3 0 0
+[  343.630] espurias 0
+[  343.631] dsp latidos 276 fifo err 0 vac 8908
+[  343.633] render 64fr: max 65 us, media 58 us (78
+[  343.635] ISTAT 03d811a1 G fdf01238 S 8a18
+[  344.772] in1 40000 40000 in3 0 0
+[  344.774] espurias 0
+[  344.775] dsp latidos 282 fifo err 0 vac 8908
+[  344.777] render 64fr: max 65 us, media 59 us (78
+[  344.779] ISTAT 03d811a1 G edf0123a S 8a18
+[  345.916] in1 40000 40000 in3 0 0
+[  345.917] espurias 0
+[  345.919] dsp latidos 287 fifo err 0 vac 8908
+[  345.921] render 64fr: max 65 us, media 58 us (78
+[  345.923] ISTAT 03d811a1 G edf0123a S 8a18
+[  346.538] dsp rx total: 0 bytes
+[  346.539] salida: IIS 6290 8190 8090 8090
+[  346.541]  EBU 00004034 DIN 00050004
+[  346.542]  GLOB 17dc IEN 00000010
+[  346.544]  ISTAT 03d811a1
+[  348.150] in1 50000 40000 in3 0 0
+[  348.152] espurias 0
+[  348.153] dsp latidos 290 fifo err 0 vac 8908
+[  348.155] render 64fr: max 65 us, media 59 us (15
+[  348.157] ISTAT 03d811a1 G fdf0123a S 8a18
+[  349.058] dsp rx total: 0 bytes
+[  349.059] salida: IIS 6290 8190 8090 8090
+[  349.061]  EBU 00004034 DIN 00050004
+[  349.062]  GLOB 17dc IEN 00000010
+[  349.064]  ISTAT 03d811a1
+---- DP-008EX kernel 0.61, 28 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.61
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffff 7fff013e 1df8
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 07e8
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.895] dsp propio: 8408 B err 0 ack 1 241ms la
+[    1.054] bench sin irq audio: 1M bucle reg 23441
+[    1.176] audio: dsp ok, irq 1100/100ms -> i2s
+[    1.177] audio: IIS 6290 8190 8090 8090
+[    1.179]  EBU 00004034 DIN 00050004
+[    1.181]  GLOB 17dc IEN 00000010
+[    1.182]  ISTAT 009011b9
+[    1.246] bench con irq audio: 1M bucle reg 25541
+[    1.264] SD: FMCFG 00380f0f INT 00000a00
+[    1.269] sdh: CMD8 r0 1aa
+[    1.403] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.405] SD: SS32G 62333952 sect
+[    1.448] P1 tipo 0b 63+8385867
+[    1.450] FS: FAT32 @63, 32 KB/clu
+[    1.451] SD: escritura solo en 63..8385887
+---- DP-008EX kernel 0.61, 148 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.61
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffff 7fff013e 1df8
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 07e8
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.895] dsp propio: 8408 B err 0 ack 1 241ms la
+[    1.054] bench sin irq audio: 1M bucle reg 23441
+[    1.176] audio: dsp ok, irq 1100/100ms -> i2s
+[    1.177] audio: IIS 6290 8190 8090 8090
+[    1.179]  EBU 00004034 DIN 00050004
+[    1.181]  GLOB 17dc IEN 00000010
+[    1.182]  ISTAT 009011b9
+[    1.246] bench con irq audio: 1M bucle reg 25541
+[    1.264] SD: FMCFG 00380f0f INT 00000a00
+[    1.269] sdh: CMD8 r0 1aa
+[    1.403] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.405] SD: SS32G 62333952 sect
+[    1.448] P1 tipo 0b 63+8385867
+[    1.450] FS: FAT32 @63, 32 KB/clu
+[    1.451] SD: escritura solo en 63..8385887
+[    1.511] AUDIO.LOG: OK
+[    2.112] app start
+[    8.368] mixspan emac fallas 0 8448us
+[    8.370] mixspan muls fallas 0 9369us
+[    8.372] mixspan usa emac
+[   24.750] in1 a0000 b0000 in3 0 0
+[   24.751] espurias 0
+[   24.752] dsp latidos 5 fifo err 0 vac 8492
+[   24.755] render 64fr: max 65 us, media 58 us (11
+[   24.757] ISTAT 03d011a1 G fdf01238 S 8a18
+[   25.754] in1 40000 40000 in3 0 0
+[   25.756] espurias 0
+[   25.757] dsp latidos 10 fifo err 0 vac 8492
+[   25.759] render 64fr: max 65 us, media 58 us (68
+[   25.761] ISTAT 03d011a1 G edf01238 S 8a18
+[   26.898] in1 50000 40000 in3 0 0
+[   26.900] espurias 0
+[   26.901] dsp latidos 15 fifo err 0 vac 8492
+[   26.903] render 64fr: max 65 us, media 58 us (78
+[   26.905] ISTAT 03d011a1 G edf0123a S 8a1a
+[   27.916] in1 40000 40000 in3 322a3000 4291c000
+[   27.918] espurias 0
+[   27.920] dsp latidos 22 fifo err 0 vac 8492
+[   27.922] render 64fr: max 383 us, media 149 us (
+[   27.925] ISTAT 03d011a1 G fdf0123a S 8a18
+[   28.932] in1 40000 30000 in3 3a039000 38b27000
+[   28.937] espurias 0
+[   28.939] dsp latidos 29 fifo err 0 vac 8492
+[   28.943] render 64fr: max 871 us, media 589 us (
+[   28.948] ISTAT 03d011a1 G fdf0123a S 8a18
+[   29.970] in1 40000 40000 in3 3c0a4000 440de000
+[   29.980] espurias 0
+[   29.983] dsp latidos 37 fifo err 0 vac 8492
+[   29.989] render 64fr: max 1187 us, media 978 us 
+[   29.999] ISTAT 03d011a1 G edf01238 S 8a18
+[   31.041] in1 40000 40000 in3 549b7000 5c85c000
+[   31.051] espurias 0
+[   31.054] dsp latidos 46 fifo err 0 vac 8492
+[   31.063] render 64fr: max 1183 us, media 1071 us
+[   31.070] ISTAT 03d011a1 G eff01238 S 8a18
+[   32.112] in1 40000 40000 in3 4a665000 5123f000
+[   32.122] espurias 0
+[   32.125] dsp latidos 55 fifo err 0 vac 8492
+[   32.135] render 64fr: max 1236 us, media 1070 us
+[   32.141] ISTAT 03d011a1 G edf0123a S 8a18
+[   33.187] in1 40000 40000 in3 4efb0000 538e7000
+[   33.193] espurias 0
+[   33.199] dsp latidos 63 fifo err 0 vac 8492
+[   33.209] render 64fr: max 1183 us, media 1071 us
+[   33.216] ISTAT 03d011a1 G fdf01238 S 8a18
+[   34.258] in1 40000 40000 in3 50bbd000 5f7c2000
+[   34.268] espurias 0
+[   34.271] dsp latidos 72 fifo err 0 vac 8492
+[   34.280] render 64fr: max 1237 us, media 1070 us
+[   34.287] ISTAT 03d011a1 G edf0123a S 8a18
+[   35.332] in1 40000 40000 in3 50313000 54c6e000
+[   35.338] espurias 0
+[   35.345] dsp latidos 80 fifo err 0 vac 8492
+[   35.352] render 64fr: max 1187 us, media 1071 us
+[   35.361] ISTAT 03d011a1 G edf0123a S 8a1a
+[   36.397] in1 50000 40000 in3 467e2000 54b30000
+[   36.406] espurias 0
+[   36.410] dsp latidos 89 fifo err 0 vac 8492
+[   36.420] render 64fr: max 1223 us, media 1070 us
+[   36.426] ISTAT 03d011a1 G edf01238 S 8a18
+[   37.465] in1 40000 40000 in3 5c252000 5ee9c000
+[   37.475] espurias 0
+[   37.478] dsp latidos 98 fifo err 0 vac 8492
+[   37.487] render 64fr: max 1215 us, media 1070 us
+[   37.494] ISTAT 03d011a1 G eff0123a S 8a18
+[   38.536] in1 40000 40000 in3 42694000 495d8000
+[   38.542] espurias 0
+[   38.549] dsp latidos 106 fifo err 0 vac 8492
+[   38.556] render 64fr: max 1176 us, media 1070 us
+[   38.565] ISTAT 03d011a1 G fff01238 S 8a18
+[   39.828] in1 40000 40000 in3 5bd99000 5dbef000
+[   39.837] espurias 0
+[   39.841] dsp latidos 111 fifo err 0 vac 8492
+[   39.847] render 64fr: max 1133 us, media 1069 us
+[   39.857] ISTAT 03d011a1 G edf0123a S 8a18
+[   41.123] in1 40000 50000 in3 50ac0000 593ef000
+[   41.132] espurias 0
+[   41.136] dsp latidos 115 fifo err 0 vac 8492
+[   41.142] render 64fr: max 1133 us, media 1070 us
+[   41.152] ISTAT 03d011a1 G edf01238 S 8a18
+[   42.418] in1 40000 40000 in3 5b5e9000 5f53f000
+[   42.427] espurias 0
+[   42.431] dsp latidos 120 fifo err 0 vac 8492
+[   42.437] render 64fr: max 1129 us, media 1069 us
+[   42.447] ISTAT 03d011a1 G eff0123a S 8a18
+[   43.610] in1 50000 40000 in3 51996000 5af0c000
+[   43.615] espurias 0
+[   43.617] dsp latidos 124 fifo err 0 vac 8492
+[   43.623] render 64fr: max 1129 us, media 956 us 
+[   43.626] ISTAT 03d011a1 G eff01238 S 8a18
+[   44.642] in1 50000 40000 in3 3da2c000 44cff000
+[   44.646] espurias 0
+[   44.646] dsp latidos 128 fifo err 0 vac 8492
+[   44.650] render 64fr: max 886 us, media 654 us (
+[   44.653] ISTAT 03d011a1 G edf01238 S 8a18
+[   45.845] in1 40000 50000 in3 25a01000 27291000
+[   45.847] espurias 0
+[   45.848] dsp latidos 133 fifo err 0 vac 8492
+[   45.851] render 64fr: max 638 us, media 364 us (
+[   45.853] ISTAT 03d011a1 G edf01238 S 8a18
+[   46.997] in1 40000 40000 in3 0 0
+[   46.999] espurias 0
+[   47.000] dsp latidos 138 fifo err 0 vac 8492
+[   47.002] render 64fr: max 240 us, media 100 us (
+[   47.004] ISTAT 03d011a1 G fdf01238 S 8a18
+[   48.141] in1 40000 40000 in3 0 0
+[   48.143] espurias 0
+[   48.144] dsp latidos 144 fifo err 0 vac 8492
+[   48.146] render 64fr: max 65 us, media 58 us (78
+[   48.148] ISTAT 03d011a1 G fdf0123a S 8a18
+[   48.578] dsp rx total: 0 bytes
+[   48.579] salida: IIS 6290 8190 8090 8090
+[   48.581]  EBU 00004034 DIN 00050004
+[   48.583]  GLOB 17dc IEN 00000010
+[   48.584]  ISTAT 03d011a1
+---- DP-008EX kernel 0.62, 28 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.62
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f9f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 07ed
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.894] dsp propio: 8408 B err 0 ack 1 240ms la
+[    1.053] bench sin irq audio: 1M bucle reg 23258
+[    1.174] audio: dsp ok, irq 1100/100ms -> i2s
+[    1.176] audio: IIS 6290 8190 8090 8090
+[    1.177]  EBU 00004034 DIN 00050004
+[    1.178]  GLOB 17dc IEN 00000010
+[    1.180]  ISTAT 009011a1
+[    1.244] bench con irq audio: 1M bucle reg 25406
+[    1.261] SD: FMCFG 00380f0f INT 00000a00
+[    1.267] sdh: CMD8 r0 1aa
+[    1.406] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.408] SD: SS32G 62333952 sect
+[    1.450] P1 tipo 0b 63+8385867
+[    1.451] FS: FAT32 @63, 32 KB/clu
+[    1.452] SD: escritura solo en 63..8385887
+---- DP-008EX kernel 0.62, 64 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.62
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f9f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 07ed
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.894] dsp propio: 8408 B err 0 ack 1 240ms la
+[    1.053] bench sin irq audio: 1M bucle reg 23258
+[    1.174] audio: dsp ok, irq 1100/100ms -> i2s
+[    1.176] audio: IIS 6290 8190 8090 8090
+[    1.177]  EBU 00004034 DIN 00050004
+[    1.178]  GLOB 17dc IEN 00000010
+[    1.180]  ISTAT 009011a1
+[    1.244] bench con irq audio: 1M bucle reg 25406
+[    1.261] SD: FMCFG 00380f0f INT 00000a00
+[    1.267] sdh: CMD8 r0 1aa
+[    1.406] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.408] SD: SS32G 62333952 sect
+[    1.450] P1 tipo 0b 63+8385867
+[    1.451] FS: FAT32 @63, 32 KB/clu
+[    1.452] SD: escritura solo en 63..8385887
+[    1.509] AUDIO.LOG: OK
+[    2.110] app start
+[    8.333] mixspan emac fallas 0 8276us
+[    8.335] mixspan muls fallas 0 9308us
+[    8.337] mixspan usa emac
+[   13.526] SD A 17 11.6M: 1319/1333 KB/s ok
+[   14.628] SD B 18 11.6M: 2900/2666 KB/s ok
+[   15.510] SD C 18 17.5M: 3676/3282 KB/s ok
+[   15.529] sdh: CMD6 grupo1 0
+[   15.530] SD D HS 35M f: sin HS -90
+[   15.535] sdh: CMD8 r0 1aa
+[   15.549] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.551] SD: vuelta a modo de arranque 0
+[   27.395] FS: desmontada
+[   27.396] SD: escritura solo en 0..0
+[   27.517] USB: tarjeta -> PC
+[   27.518] USB: tarjeta a la PC
+[   58.909] USB: tarjeta -> kernel
+[   58.910] SD: FMCFG 00390202 INT 00000a00
+[   58.916] sdh: CMD8 r0 1aa
+[   58.930] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   58.932] SD: SS32G 62333952 sect
+[   58.935] P1 tipo 0b 63+8385867
+[   58.937] FS: FAT32 @63, 32 KB/clu
+[   58.938] SD: escritura solo en 63..8385887
+[   58.940] USB: vuelta 0
+[   61.109] in1 70000 c0000 in3 0 0
+[   61.110] espurias 0
+[   61.111] dsp latidos 5 fifo err 0 vac 8460
+[   61.113] render 64fr: max 65 us, media 58 us (13
+[   61.115] ISTAT 03d011a1 G 7d701238 S 8a18
+[   62.186] dsp rx total: 0 bytes
+[   62.187] salida: IIS 6290 8190 8090 8090
+[   62.189]  EBU 00004034 DIN 00050004
+[   62.190]  GLOB 17dc IEN 00000010
+[   62.192]  ISTAT 03d011a1

@@ -1,0 +1,11 @@
+name = "c_interval"
+description = """
+EXAMPLE (C): re-implements ui_set_interval (FUN_0000879c) from the Ghidra
+output with a 0..99 range.  Same effect as part 1 of gapless_repeat, so do
+not build both together.  Shows FW_REPLACE + pasted decompiled code.
+"""
+sources = ["interval.c"]
+
+[[expect]]            # entry of FUN_0000879c: link.w a6,#0 / move.l d3,-(sp)
+addr = 0x879c         # (6 bytes overwritten by `jmp ui_set_interval_c`)
+bytes = "4e560000 2f03"

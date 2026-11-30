@@ -1,0 +1,197 @@
+/* DP-008EX kernel: internal API shared by the drivers and the UI. */
+#ifndef KERNEL_H
+#define KERNEL_H
+
+#include <stdint.h>
+#include <stddef.h>
+#include <stdarg.h>
+#include "board.h"
+
+#define KERNEL_NAME     "DP-008EX kernel"
+#define KERNEL_VERSION  "1.43"
+
+#define WAIT_FOREVER    0xffffffffUL
+
+/* ---- cpu.c: interrupt mask, GPIO helpers, busy delays ---- */
+uint32_t irq_disable(void);                 /* returns the old SR */
+void     irq_restore(uint32_t sr);
+void     gpio_out_modify(uint32_t clear, uint32_t set);    /* GPIO_OUT, atomic */
+void     gpio1_out_modify(uint32_t clear, uint32_t set);   /* GPIO1_OUT, atomic */
+void     delay_loops(uint32_t n);
+void     delay_ms(uint32_t ms);             /* task delay when the scheduler runs */
+uint32_t uptime_ms(void);
+int      scheduler_running(void);
+void     hw_early_init(void);
+void     hw_reboot(void) __attribute__((noreturn));
+void     hw_reboot_stock(int update) __attribute__((noreturn));
+void     hw_power_off(void) __attribute__((noreturn));
+void     flash_probe(char *summary, size_t n);   /* read-only */
+void     cpu_timer_init(void);              /* no-op: cpu_us() uses TIMER1 */
+uint32_t cpu_us(void);                      /* microseconds, for short intervals */
+
+/* ---- main.c: registers as the stock firmware left them ---- */
+struct stock_regs {
+    uint32_t csar2, csmr2, cscr2, ide1, ide2, go, ge, gf, g1o, g1e, g1f, imr, pll;
+};
+extern struct stock_regs stock;
+
+/* ---- log.c: RAM log (+ UART0 copy) ---- */
+#define LOG_LINES   200
+#define LOG_COLS    40
+void        klog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+extern volatile int klog_uart_off;          /* 1 = log lines not copied to the UART (DSP link) */
+int         klog_count(void);               /* lines stored (<= LOG_LINES) */
+const char *klog_line(int i);               /* 0 = oldest */
+uint32_t    klog_total(void);               /* lines ever written */
+uint32_t    klog_stamp(int i);              /* ms of line i */
+
+/* ---- panic.c ---- */
+void panic(const char *fmt, ...) __attribute__((noreturn, format(printf, 1, 2)));
+
+/* ---- qspi.c ---- */
+enum qspi_dev { QSPI_LCD_CMD, QSPI_LCD_DATA, QSPI_LED };
+void qspi_init(void);
+int  qspi_lock(uint32_t timeout_ticks);     /* 1 = got it */
+void qspi_unlock(void);
+int  qspi_xfer(enum qspi_dev dev, const uint16_t *w, int n);   /* n <= 16, 0 = ok */
+
+/* ---- lcd.c / gfx.c ---- */
+extern uint8_t lcd_fb[LCD_H / 8][LCD_W];
+void lcd_init(void);
+void lcd_flush(void);
+void lcd_raw_init(void);                    /* no locks: panic screen */
+void lcd_raw_flush(void);
+void lcd_stats(uint32_t *us, uint32_t *pages, uint32_t *flushes);   /* totals: time in lcd_flush, pages sent */
+void lcd_contrast(uint8_t v);
+void lcd_off(void);
+
+#define FONT_W 6
+#define FONT_H 8
+#define TEXT_COLS (LCD_W / FONT_W)          /* 21 */
+#define TEXT_ROWS (LCD_H / FONT_H)          /* 8 */
+#define GFX_UP   "\x01"                  /* arrow glyphs for gfx_text */
+#define GFX_DOWN "\x02"
+void gfx_clear(void);
+void gfx_pixel(int x, int y, int on);
+void gfx_fill(int x, int y, int w, int h, int on);
+void gfx_invert(int x, int y, int w, int h);
+void gfx_hline(int x, int y, int w);
+void gfx_rect(int x, int y, int w, int h);
+int  gfx_text(int x, int y, const char *s);  /* pixel coords, returns end x */
+void gfx_printf(int col, int row, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
+void gfx_line_inv(int row);                   /* invert a text row */
+void gfx_softkeys(const char *f1, const char *f2, const char *f3, const char *f4);
+
+/* ---- panel.c: keys, jog, faders, LEDs, power key ---- */
+enum ev_type { EV_PRESS = 1, EV_RELEASE, EV_REPEAT, EV_JOG };
+struct panel_event { uint8_t type, code; int16_t value; };
+void panel_init(void);
+void panel_start(void);                     /* creates the scan task */
+int  panel_get(struct panel_event *ev, uint32_t timeout_ticks);  /* 1 = got one */
+const char *key_name(uint8_t code);
+int32_t  panel_jog_total(void);
+uint8_t  panel_fader(int id);               /* 0..127, id 0..27 */
+uint16_t panel_fader_raw(int id);
+uint32_t panel_keys_down(void);             /* bit = row*4+col */
+uint32_t panel_misc_inputs(void);           /* raw: GPIO_READ / GPIO1 bits of interest */
+void     panel_leds(uint16_t mask);         /* raw shift register test, 1 = on */
+enum { LED_REC1, LED_REC2, LED_REC3, LED_REC4, LED_REC5, LED_REC6, LED_REC7, LED_REC8,
+       LED_POWER, LED_PHANTOM, LED_INPUT, LED_ASSIGN, LED_UNREDO, LED_RECKEY, LED_COUNT };
+enum { LED_OFF, LED_ON, LED_BLINK, LED_FAST };
+void        led_set(int id, int mode);
+int         led_get(int id);
+const char *led_name(int id);
+int         key_led(uint8_t code);          /* LED of a key or -1 */
+void     panel_fader_log(int on);           /* log fader movements */
+enum { POT_VOL, POT_PAN, POT_REV };
+uint8_t  panel_pot(int track, int kind);    /* track 0..7, 0..127 */
+uint8_t  panel_master(void);
+int      panel_fader_last(uint32_t max_age_ticks);   /* id or -1 */
+void     panel_led_gpio(int on);
+uint32_t panel_scans(void);
+int      key_scan_boot(uint32_t *down);     /* polled scan, no scheduler */
+
+/* ---- sd.c: SD card (own driver, sdhost.c) ---- */
+struct sd_info {
+    int      present;
+    int      sdhc;
+    int      own, own_write;  /* always 1 since v0.14 */
+    uint32_t sectors;         /* 512-byte sectors */
+    uint8_t  mid;             /* CID manufacturer */
+    char     name[6];         /* CID product name */
+};
+extern struct sd_info sd;
+int  sd_init(void);                                    /* 0 = ok */
+void sd_leave(void);                                   /* soft reset: card to idle, bounded */
+void sd_release(void);                                 /* stop using the card */
+int  sd_read(uint32_t lba, uint32_t n, uint8_t *buf);   /* 0 = ok */
+int  sd_read_le16(uint32_t lba, uint32_t n, uint8_t *buf);   /* same, int16 bytes swapped; buf 4-aligned */
+int  sd_write(uint32_t lba, uint32_t n, const uint8_t *buf);
+void sd_write_window(uint32_t lo, uint32_t hi);        /* only FAT volume writable */
+uint32_t sd_stat_reads(void);
+uint32_t sd_stat_writes(void);
+/* read mode (speed test): multi = CMD18 for n > 1, div = clock count
+ * (SD clock = bus / (2 * (div + 1))), rxfall = sample on the falling edge */
+void sd_set_mode(int multi, int div, int rxfall);
+int  sd_high_speed(void);                              /* CMD6 switch, 0 = ok */
+int  sd_reinit(void);                                  /* back to the boot set-up */
+
+/* ---- sdhost.c: own SD host driver (flash media interface) ---- */
+struct sdh_info {
+    int         ok, err, sdhc;
+    const char *step;
+    uint32_t    ocr, sectors;
+    uint16_t    rca;
+    uint8_t     cid[16] __attribute__((aligned(4)));
+    uint8_t     csd[16] __attribute__((aligned(4)));
+};
+extern struct sdh_info sdh;
+int sdh_init(void);
+int sdh_read(uint32_t lba, uint32_t n, uint8_t *buf);
+void sdh_set_swap(int on);
+int sdh_write(uint32_t lba, uint32_t n, const uint8_t *buf);
+int sdh_set_preerase(int on);              /* ACMD23 on / off, returns the old state */
+void sdh_set_wdiv(int div);                 /* CMD25 clock divider (speed test); sdh_init resets it */
+void sdh_write_defaults(void);              /* CMD25 + ACMD23 on, normal write clock */
+int  sdh_probe_nodata(uint32_t lba, uint32_t ms, uint32_t *drained);   /* diag: CPU leaves DATA1 alone */
+void sdh_bench(void);                       /* diag: ns per register / memory access, logged */
+int  sd_probe_nodata(uint32_t lba, uint32_t ms, uint32_t *drained);
+void panel_suspend(int on);                 /* diag: panel scan task off (1) / on (0) */
+void sdh_set_fast_rx(int mode);             /* read loop: 0 generic (default), 1 SRAM, 2 SDRAM, 3 SRAM -O2 */
+void sdh_set_tx_loop(int mode);             /* write loop: 1 SRAM (default), 2 SDRAM, 3 SRAM -O2 */
+/* multi-block write timing (us), reset by the write test */
+struct sdh_wstat {
+    uint32_t cmds, blocks, us_pre, us_cmd, us_data, us_crc, us_busy, busy_max, us_stop, t;
+};
+extern struct sdh_wstat sdh_ws;
+/* read timing: packets and their total time (us) after the response */
+struct sdh_rstat { uint32_t slow, us_slow; };
+extern struct sdh_rstat sdh_rs;
+int sdh_write_multi_on(void);              /* 0 CMD24, 1 CMD25, 2 CMD25 + ACMD23 pre-erase */
+int sdh_recover(void);
+void sdh_release(void);
+int  sdh_to_idle(void);
+void sdh_set_mode(int multi, int div, int rxfall);
+int  sdh_high_speed(void);
+int  sdh_enable_hs(void);                   /* CMD6 + 35 MHz reads / writes; 0 = on */
+int  sdh_hs_on(void);
+
+/* ---- fs.c ---- */
+int  fs_mount(void);                       /* FatFs result */
+int  fs_mounted(void);
+void fs_unmount(void);
+uint32_t fs_volbase(void);                  /* first sector of the FAT volume */
+const char *fs_strerror(int fr);
+int  fs_log_append(const char *path);      /* writes the RAM log, FatFs result */
+
+/* ---- usb.c: hand the SD card to the USB card-reader bridge ---- */
+int  usb_cable(void);
+int  usb_active(void);
+void usb_on(void);
+int  usb_off(void);                        /* 0 = card re-initialised and mounted */
+
+/* ---- application contract: the app provides these two symbols ---- */
+extern const char app_name[];
+void app_main(void);                       /* runs in the "app" task, never returns */
+
+#endif

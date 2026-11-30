@@ -1,0 +1,34 @@
+================================================================================
+ GHIDRA CODFIRE V2 DISASSEMBLY REPORT: TASCAM DP-008EX (DP008E22.101)
+ CPU: Freescale / NXP ColdFire SCF5249 / MCF5250 (V2 Core)
+ Memory Base: 0xFF600000 (Flash NOR MX29LV800CBTC, 1MB)
+ SDRAM: 0x00000000 - 0x007FFFFF (8MB ESMT M12L64164A)
+================================================================================
+
+Total Disassembled Instructions: 15
+
+--------------------------------------------------------------------------------
+ 1. BOOTSTRAP STUBS (0xFF600060 - 0xFF6000FA)
+--------------------------------------------------------------------------------
+  0xFF600060:  sub.b D0b,D0b                 sub.b
+  0xFF6000C0:  movea.w (A0)+,A5              movea.w
+  0xFF6000C2:  movea.w A7w,A5                movea.w
+  0xFF6000C6:  movea.w (A0)+,A5              movea.w
+  0xFF6000C8:  movea.w A7w,A5                movea.w
+
+--------------------------------------------------------------------------------
+ 2. HARDWARE INIT & PLL/SDRAM SETUP (0xFF601020 onwards)
+--------------------------------------------------------------------------------
+  0xFF601020:  mvz.b: (A0),D1                mvz.b:
+  0xFF601022:  ori.l #-0x7d9f7ab5,(0x3abb,SP)  ori.l
+  0xFF60102A:  movea.w (A2)+,A5              movea.w
+  0xFF60102C:  move.w (0x0,A1,D0w*0x1),(A5)  move.w
+  0xFF601030:  move.b (0xa3,A4),(A0)         move.b
+  0xFF601034:  moveq #0x76,D3                moveq
+
+--------------------------------------------------------------------------------
+ 3. MAIN APPLICATION FIRMWARE (0xFF603030 onwards)
+--------------------------------------------------------------------------------
+  0xFF603030:  ori #0x70,CCR                 ori
+  0xFF603034:  move.w A6w,(0x30,A3)          move.w
+  0xFF603038:  mvz.w: -(A1),D7               mvz.w:

@@ -1,0 +1,15 @@
+# TASCAM DP-008EX, firmware v1.01 build 22 (2017-01-06)
+base     = "../../../DP008E22.101"     # stock update file, relative to this dir
+sha256   = "c18f5c6e377f709983110b2c3efcf43dc5b6429924b89e7a1216fd8210bcf868"
+magic    = "DP008EX"
+version  = 101
+build    = 22
+date     = "2017-01-06"
+app_base = 0x2000                       # main application section (RAM)
+# RAM right after the app section (ends 0x9580e) up to the data section
+# (0x100000).  Nothing is loaded there: BSS is 0x105250-0x4009b9 (zero table
+# at flash 0xffe0381c), stack/heap 0x4009bc-0x4109c0, and no code references
+# it.  Patches can grow the app section into it (.ext* sections, ext = true).
+# The loader decodes each LZSS section by its compressed size (no output
+# size in the table), so a longer app section just decodes further.
+app_ext  = [0x95810, 0x100000]

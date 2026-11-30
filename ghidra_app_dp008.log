@@ -1,0 +1,106 @@
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode)
+INFO  Using log config file: jar:file:/home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/emilio/.config/ghidra/ghidra_11.3.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/emilio/.config/ghidra/ghidra_11.3.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (840 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (SSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Trust manager disabled, cacerts have not been set (ApplicationTrustManagerFactory)  
+INFO  Headless startup complete (2368 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 85 extension points (39 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/SwiftDemangler/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/emilio/Documents/01_sintes/tascam/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/Jython/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/emilio/ghidras/ghidra_11.3.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Creating project: /home/emilio/Documents/01_sintes/tascam/ghidra_project_app_dp008/tascam_app_dp008 (HeadlessAnalyzer)  
+INFO  Creating project: /home/emilio/Documents/01_sintes/tascam/ghidra_project_app_dp008/tascam_app_dp008 (DefaultProject)  
+INFO  REPORT: Processing input files:  (HeadlessAnalyzer)  
+INFO       project: /home/emilio/Documents/01_sintes/tascam/ghidra_project_app_dp008/tascam_app_dp008 (HeadlessAnalyzer)  
+INFO  IMPORTING: file:///home/emilio/Documents/01_sintes/tascam/plaintext/DP008_sections/sec_00002000.bin (HeadlessAnalyzer)  
+INFO  Successfully applied "-loader-baseAddr" to "Base Address" (old: "null", new: "0x2000") (AutoImporter)  
+INFO  Using Loader: Raw Binary (AutoImporter)  
+INFO  Using Language/Compiler: 68000:BE:32:Coldfire:default (AutoImporter)  
+INFO  Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib/x86_64-linux-gnu/jni, /usr/lib/x86_64-linux-gnu, /usr/lib/jni] (AutoImporter)  
+INFO  IMPORTING: Loaded 0 additional files (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/emilio/Documents/01_sintes/tascam/ghidra_scripts/AppSetup.java (HeadlessAnalyzer)  
+INFO  AppSetup.java> AppSetup: seeded 3487 link-a6 prologues at base 0x2000 (GhidraScript)  
+INFO  ANALYZING all memory and code: file:///home/emilio/Documents/01_sintes/tascam/plaintext/DP008_sections/sec_00002000.bin (HeadlessAnalyzer)  
+INFO  Packed database cache: /home/emilio/.cache/ghidra/packed-db-cache (PackedDatabaseCache)  
+INFO  Applied data type archive: generic_clib (ApplyDataArchiveAnalyzer)  
+INFO  -----------------------------------------------------
+    68000 Constant Reference Analyzer          4.455 secs
+    ASCII Strings                              0.344 secs
+    Apply Data Archives                        0.733 secs
+    Call-Fixup Installer                       0.023 secs
+    Create Address Tables                      0.083 secs
+    Create Address Tables - One Time           0.159 secs
+    Create Function                            0.017 secs
+    Data Reference                             0.074 secs
+    Decompiler Switch Analysis                 3.023 secs
+    Demangler GNU                              0.005 secs
+    Disassemble                                0.009 secs
+    Disassemble Entry Points                   5.443 secs
+    Disassemble Entry Points - One Time        0.024 secs
+    Embedded Media                             0.032 secs
+    External Entry References                  0.049 secs
+    Function Start Search                      0.041 secs
+    Non-Returning Functions - Discovered       0.165 secs
+    Reference                                  0.562 secs
+    Shared Return Calls                        0.220 secs
+    Stack                                      4.180 secs
+    Subroutine References                      0.171 secs
+    Subroutine References - One Time           0.000 secs
+-----------------------------------------------------
+     Total Time   19 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+INFO  REPORT: Analysis succeeded for file: file:///home/emilio/Documents/01_sintes/tascam/plaintext/DP008_sections/sec_00002000.bin (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/emilio/Documents/01_sintes/tascam/ghidra_scripts/ExportDecompiledC.java (HeadlessAnalyzer)  
+WARN  Decompiling 00000000, pcode error at 00000000: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling 00001010, pcode error at 00001010: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling 00001474, pcode error at 00001474: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling 00001504, pcode error at 00001504: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling 00001720, pcode error at 00001720: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling 000017b2, pcode error at 000017b2: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling 000017be, pcode error at 000017be: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling 000017ee, pcode error at 000017ee: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling 00001818, pcode error at 00001818: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling a001dc30, pcode error at a001dc30: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling a001e300, pcode error at a001e300: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling a001e498, pcode error at a001e498: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling a001e7d0, pcode error at a001e7d0: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling a001e80c, pcode error at a001e80c: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling a001e944, pcode error at a001e944: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling a001ea10, pcode error at a001ea10: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+WARN  Decompiling a001eacc, pcode error at a001eacc: Disassembly not permitted within uninitialized memory block (DecompileCallback)  
+INFO  ExportDecompiledC.java> Decompiled OK: 3521, failed: 0 -> /home/emilio/Documents/01_sintes/tascam/decompiled/DP008_48_app.c (GhidraScript)  
+INFO  ANALYZING changes made by post scripts: file:///home/emilio/Documents/01_sintes/tascam/plaintext/DP008_sections/sec_00002000.bin (HeadlessAnalyzer)  
+INFO  REPORT: Post-analysis succeeded for file: file:///home/emilio/Documents/01_sintes/tascam/plaintext/DP008_sections/sec_00002000.bin (HeadlessAnalyzer)  
+INFO  REPORT: Save succeeded for: /sec_00002000.bin (tascam_app_dp008:/sec_00002000.bin) (HeadlessAnalyzer)  
+INFO  REPORT: Import succeeded (HeadlessAnalyzer)  

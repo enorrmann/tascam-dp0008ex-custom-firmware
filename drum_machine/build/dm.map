@@ -1,0 +1,3096 @@
+
+Secciones de salida descartadas
+
+ .text          0x00000000        0x0 build/kernel/src/main.o
+ .data          0x00000000        0x0 build/kernel/src/main.o
+ .bss           0x00000000        0x0 build/kernel/src/main.o
+ .comment       0x00000000       0x20 build/kernel/src/main.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/main.o
+ .text          0x00000000        0x0 build/kernel/src/cpu.o
+ .data          0x00000000        0x0 build/kernel/src/cpu.o
+ .bss           0x00000000        0x0 build/kernel/src/cpu.o
+ .text.irq_restore
+                0x00000000        0x8 build/kernel/src/cpu.o
+ .text.hw_reboot
+                0x00000000        0x8 build/kernel/src/cpu.o
+ .rodata.flash_probe.str1.1
+                0x00000000       0x94 build/kernel/src/cpu.o
+ .text.flash_probe
+                0x00000000       0xf8 build/kernel/src/cpu.o
+ .comment       0x00000000       0x20 build/kernel/src/cpu.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/cpu.o
+ .text          0x00000000        0x0 build/kernel/src/log.o
+ .data          0x00000000        0x0 build/kernel/src/log.o
+ .bss           0x00000000        0x0 build/kernel/src/log.o
+ .text.klog_total
+                0x00000000        0x4 build/kernel/src/log.o
+ .text.klog_stamp
+                0x00000000        0x4 build/kernel/src/log.o
+ .comment       0x00000000       0x20 build/kernel/src/log.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/log.o
+ .text          0x00000000        0x0 build/kernel/src/printf.o
+ .data          0x00000000        0x0 build/kernel/src/printf.o
+ .bss           0x00000000        0x0 build/kernel/src/printf.o
+ .comment       0x00000000       0x20 build/kernel/src/printf.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/printf.o
+ .text          0x00000000        0x0 build/kernel/src/libc.o
+ .data          0x00000000        0x0 build/kernel/src/libc.o
+ .bss           0x00000000        0x0 build/kernel/src/libc.o
+ .text.strcat   0x00000000       0x28 build/kernel/src/libc.o
+ .comment       0x00000000       0x20 build/kernel/src/libc.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/libc.o
+ .text          0x00000000        0x0 build/kernel/src/panic.o
+ .data          0x00000000        0x0 build/kernel/src/panic.o
+ .bss           0x00000000        0x0 build/kernel/src/panic.o
+ .comment       0x00000000       0x20 build/kernel/src/panic.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/panic.o
+ .text          0x00000000        0x0 build/kernel/src/qspi.o
+ .data          0x00000000        0x0 build/kernel/src/qspi.o
+ .bss           0x00000000        0x0 build/kernel/src/qspi.o
+ .comment       0x00000000       0x20 build/kernel/src/qspi.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/qspi.o
+ .text          0x00000000        0x0 build/kernel/src/lcd.o
+ .data          0x00000000        0x0 build/kernel/src/lcd.o
+ .bss           0x00000000        0x0 build/kernel/src/lcd.o
+ .text.lcd_stats
+                0x00000000       0x20 build/kernel/src/lcd.o
+ .text.lcd_contrast
+                0x00000000       0x38 build/kernel/src/lcd.o
+ .comment       0x00000000       0x20 build/kernel/src/lcd.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/lcd.o
+ .text          0x00000000        0x0 build/kernel/src/gfx.o
+ .data          0x00000000        0x0 build/kernel/src/gfx.o
+ .bss           0x00000000        0x0 build/kernel/src/gfx.o
+ .text.gfx_hline
+                0x00000000       0x20 build/kernel/src/gfx.o
+ .comment       0x00000000       0x20 build/kernel/src/gfx.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/gfx.o
+ .text          0x00000000        0x0 build/kernel/src/panel.o
+ .data          0x00000000        0x0 build/kernel/src/panel.o
+ .bss           0x00000000        0x0 build/kernel/src/panel.o
+ .text.panel_keys_down
+                0x00000000        0x8 build/kernel/src/panel.o
+ .text.panel_fader
+                0x00000000       0x1a build/kernel/src/panel.o
+ .text.panel_fader_raw
+                0x00000000       0x1a build/kernel/src/panel.o
+ .text.panel_leds
+                0x00000000       0x12 build/kernel/src/panel.o
+ .text.panel_led_gpio
+                0x00000000       0x1c build/kernel/src/panel.o
+ .text.led_name
+                0x00000000       0x1e build/kernel/src/panel.o
+ .text.led_get  0x00000000       0x20 build/kernel/src/panel.o
+ .text.panel_misc_inputs
+                0x00000000       0x34 build/kernel/src/panel.o
+ .text.panel_fader_log
+                0x00000000        0xc build/kernel/src/panel.o
+ .text.panel_fader_last
+                0x00000000       0x2a build/kernel/src/panel.o
+ .rodata.n.3    0x00000000       0x38 build/kernel/src/panel.o
+ .comment       0x00000000       0x20 build/kernel/src/panel.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/panel.o
+ .text          0x00000000        0x0 build/kernel/src/sd.o
+ .data          0x00000000        0x0 build/kernel/src/sd.o
+ .bss           0x00000000        0x0 build/kernel/src/sd.o
+ .text.sd_stat_reads
+                0x00000000        0x8 build/kernel/src/sd.o
+ .text.sd_stat_writes
+                0x00000000        0x8 build/kernel/src/sd.o
+ .comment       0x00000000       0x20 build/kernel/src/sd.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/sd.o
+ .text          0x00000000        0x0 build/kernel/src/sdhost.o
+ .data          0x00000000        0x0 build/kernel/src/sdhost.o
+ .bss           0x00000000        0x0 build/kernel/src/sdhost.o
+ .text.sdh_hs_on
+                0x00000000        0x8 build/kernel/src/sdhost.o
+ .comment       0x00000000       0x20 build/kernel/src/sdhost.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/sdhost.o
+ .text          0x00000000        0x0 build/kernel/src/usb.o
+ .data          0x00000000        0x0 build/kernel/src/usb.o
+ .bss           0x00000000        0x0 build/kernel/src/usb.o
+ .comment       0x00000000       0x20 build/kernel/src/usb.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/usb.o
+ .text          0x00000000        0x0 build/kernel/src/fs.o
+ .data          0x00000000        0x0 build/kernel/src/fs.o
+ .bss           0x00000000        0x0 build/kernel/src/fs.o
+ .text.get_fattime
+                0x00000000        0x8 build/kernel/src/fs.o
+ .comment       0x00000000       0x20 build/kernel/src/fs.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/fs.o
+ .text          0x00000000        0x0 build/kernel/src/mempool.o
+ .data          0x00000000        0x0 build/kernel/src/mempool.o
+ .bss           0x00000000        0x0 build/kernel/src/mempool.o
+ .text.pool_largest
+                0x00000000        0xe build/kernel/src/mempool.o
+ .comment       0x00000000       0x20 build/kernel/src/mempool.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/mempool.o
+ .text          0x00000000        0x0 build/kernel/src/stream.o
+ .data          0x00000000        0x0 build/kernel/src/stream.o
+ .bss           0x00000000        0x0 build/kernel/src/stream.o
+ .text.fill     0x00000000      0x110 build/kernel/src/stream.o
+ .text.stream_task
+                0x00000000      0x26a build/kernel/src/stream.o
+ .rodata.stream_service_start.str1.1
+                0x00000000        0x7 build/kernel/src/stream.o
+ .text.stream_service_start
+                0x00000000       0x3e build/kernel/src/stream.o
+ .text.stream_open
+                0x00000000       0xd0 build/kernel/src/stream.o
+ .text.stream_close
+                0x00000000       0x5e build/kernel/src/stream.o
+ .text.stream_read
+                0x00000000      0x100 build/kernel/src/stream.o
+ .text.stream_avail
+                0x00000000       0x4a build/kernel/src/stream.o
+ .text.stream_done
+                0x00000000       0x54 build/kernel/src/stream.o
+ .text.stream_restart
+                0x00000000       0x4e build/kernel/src/stream.o
+ .bss.task      0x00000000        0x4 build/kernel/src/stream.o
+ .bss.rq        0x00000000        0x4 build/kernel/src/stream.o
+ .bss.st        0x00000000     0x25e0 build/kernel/src/stream.o
+ .comment       0x00000000       0x20 build/kernel/src/stream.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/stream.o
+ .text          0x00000000        0x0 build/kernel/src/audio.o
+ .data          0x00000000        0x0 build/kernel/src/audio.o
+ .bss           0x00000000        0x0 build/kernel/src/audio.o
+ .text.audio_frames
+                0x00000000        0x8 build/kernel/src/audio.o
+ .text.audio_overruns
+                0x00000000        0x8 build/kernel/src/audio.o
+ .comment       0x00000000       0x20 build/kernel/src/audio.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/audio.o
+ .text          0x00000000        0x0 build/kernel/src/dsp.o
+ .data          0x00000000        0x0 build/kernel/src/dsp.o
+ .bss           0x00000000        0x0 build/kernel/src/dsp.o
+ .rodata.dsp_command.str1.1
+                0x00000000       0x21 build/kernel/src/dsp.o
+ .text.dsp_command
+                0x00000000       0x9e build/kernel/src/dsp.o
+ .text.dsp_osc  0x00000000       0x3e build/kernel/src/dsp.o
+ .rodata.dsp_start.str1.1
+                0x00000000       0xd6 build/kernel/src/dsp.o
+ .text.dsp_start
+                0x00000000      0x33a build/kernel/src/dsp.o
+ .rodata.byp.0  0x00000000        0x8 build/kernel/src/dsp.o
+ .rodata.rst.1  0x00000000        0x8 build/kernel/src/dsp.o
+ .rodata.open_b.2
+                0x00000000        0x2 build/kernel/src/dsp.o
+ .rodata.open_a.3
+                0x00000000        0x2 build/kernel/src/dsp.o
+ .rodata.mode7.4
+                0x00000000        0x2 build/kernel/src/dsp.o
+ .rodata.osc.5  0x00000000        0xd build/kernel/src/dsp.o
+ .rodata.ping.6
+                0x00000000        0x5 build/kernel/src/dsp.o
+ .comment       0x00000000       0x20 build/kernel/src/dsp.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/dsp.o
+ .text          0x00000000        0x0 build/kernel/src/dspprobe.o
+ .data          0x00000000        0x0 build/kernel/src/dspprobe.o
+ .bss           0x00000000        0x0 build/kernel/src/dspprobe.o
+ .comment       0x00000000       0x20 build/kernel/src/dspprobe.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/dspprobe.o
+ .text          0x00000000        0x0 build/kernel/src/uikit.o
+ .data          0x00000000        0x0 build/kernel/src/uikit.o
+ .bss           0x00000000        0x0 build/kernel/src/uikit.o
+ .comment       0x00000000       0x20 build/kernel/src/uikit.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/uikit.o
+ .text          0x00000000        0x0 build/kernel/src/sys.o
+ .data          0x00000000        0x0 build/kernel/src/sys.o
+ .bss           0x00000000        0x0 build/kernel/src/sys.o
+ .comment       0x00000000       0x20 build/kernel/src/sys.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/src/sys.o
+ .text          0x00000000        0x0 build/kernel/port/port.o
+ .data          0x00000000        0x0 build/kernel/port/port.o
+ .bss           0x00000000        0x0 build/kernel/port/port.o
+ .text.vPortEndScheduler
+                0x00000000        0x2 build/kernel/port/port.o
+ .comment       0x00000000       0x20 build/kernel/port/port.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/port/port.o
+ .text          0x00000000        0x0 build/kernel/third_party/freertos/tasks.o
+ .data          0x00000000        0x0 build/kernel/third_party/freertos/tasks.o
+ .bss           0x00000000        0x0 build/kernel/third_party/freertos/tasks.o
+ .text.vTaskEndScheduler
+                0x00000000       0x18 build/kernel/third_party/freertos/tasks.o
+ .text.xTaskGetTickCountFromISR
+                0x00000000        0x8 build/kernel/third_party/freertos/tasks.o
+ .text.uxTaskGetNumberOfTasks
+                0x00000000        0x8 build/kernel/third_party/freertos/tasks.o
+ .text.xTaskGetStaticBuffers
+                0x00000000       0x94 build/kernel/third_party/freertos/tasks.o
+ .text.xTaskPeriodicDelay
+                0x00000000       0xa4 build/kernel/third_party/freertos/tasks.o
+ .text.uxTaskCallForEachTask
+                0x00000000       0x56 build/kernel/third_party/freertos/tasks.o
+ .text.xTaskCatchUpTicks
+                0x00000000       0x4a build/kernel/third_party/freertos/tasks.o
+ .text.vTaskPlaceOnUnorderedEventList
+                0x00000000       0xb6 build/kernel/third_party/freertos/tasks.o
+ .text.vTaskRemoveFromUnorderedEventList
+                0x00000000       0xfc build/kernel/third_party/freertos/tasks.o
+ .text.vTaskSetTimeOutState
+                0x00000000       0x3c build/kernel/third_party/freertos/tasks.o
+ .text.uxTaskGetTaskNumber
+                0x00000000       0x12 build/kernel/third_party/freertos/tasks.o
+ .text.vTaskSetTaskNumber
+                0x00000000       0x10 build/kernel/third_party/freertos/tasks.o
+ .text.xTaskGetCurrentTaskHandle
+                0x00000000        0xa build/kernel/third_party/freertos/tasks.o
+ .text.xTaskGetCurrentTaskHandleForCore
+                0x00000000       0x14 build/kernel/third_party/freertos/tasks.o
+ .text.uxTaskResetEventItemValue
+                0x00000000       0x22 build/kernel/third_party/freertos/tasks.o
+ .text.ulTaskGenericNotifyTake
+                0x00000000       0xe2 build/kernel/third_party/freertos/tasks.o
+ .text.xTaskGenericNotifyWait
+                0x00000000      0x134 build/kernel/third_party/freertos/tasks.o
+ .text.xTaskGenericNotify
+                0x00000000      0x19a build/kernel/third_party/freertos/tasks.o
+ .text.xTaskGenericNotifyFromISR
+                0x00000000      0x1f8 build/kernel/third_party/freertos/tasks.o
+ .text.vTaskGenericNotifyGiveFromISR
+                0x00000000      0x16a build/kernel/third_party/freertos/tasks.o
+ .text.xTaskGenericNotifyStateClear
+                0x00000000       0x84 build/kernel/third_party/freertos/tasks.o
+ .text.ulTaskGenericNotifyValueClear
+                0x00000000       0x84 build/kernel/third_party/freertos/tasks.o
+ .text.ulTaskGetRunTimePercent
+                0x00000000       0x60 build/kernel/third_party/freertos/tasks.o
+ .text.vTaskResetState
+                0x00000000       0x50 build/kernel/third_party/freertos/tasks.o
+ .comment       0x00000000       0x20 build/kernel/third_party/freertos/tasks.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/third_party/freertos/tasks.o
+ .text          0x00000000        0x0 build/kernel/third_party/freertos/queue.o
+ .data          0x00000000        0x0 build/kernel/third_party/freertos/queue.o
+ .bss           0x00000000        0x0 build/kernel/third_party/freertos/queue.o
+ .text.xQueueGenericGetStaticBuffers
+                0x00000000       0x64 build/kernel/third_party/freertos/queue.o
+ .text.xQueueGenericSendFromISR
+                0x00000000      0x100 build/kernel/third_party/freertos/queue.o
+ .text.xQueueGiveFromISR
+                0x00000000       0xdc build/kernel/third_party/freertos/queue.o
+ .text.xQueuePeek
+                0x00000000      0x17a build/kernel/third_party/freertos/queue.o
+ .text.xQueueReceiveFromISR
+                0x00000000       0xde build/kernel/third_party/freertos/queue.o
+ .text.xQueuePeekFromISR
+                0x00000000       0x94 build/kernel/third_party/freertos/queue.o
+ .text.uxQueueMessagesWaiting
+                0x00000000       0x32 build/kernel/third_party/freertos/queue.o
+ .text.uxQueueMessagesWaitingFromISR
+                0x00000000       0x24 build/kernel/third_party/freertos/queue.o
+ .text.uxQueueGetQueueNumber
+                0x00000000        0xa build/kernel/third_party/freertos/queue.o
+ .text.vQueueSetQueueNumber
+                0x00000000        0xc build/kernel/third_party/freertos/queue.o
+ .text.ucQueueGetQueueType
+                0x00000000        0xa build/kernel/third_party/freertos/queue.o
+ .text.uxQueueGetQueueItemSize
+                0x00000000        0xa build/kernel/third_party/freertos/queue.o
+ .text.uxQueueGetQueueLength
+                0x00000000        0xa build/kernel/third_party/freertos/queue.o
+ .text.xQueueIsQueueEmptyFromISR
+                0x00000000       0x2c build/kernel/third_party/freertos/queue.o
+ .text.xQueueIsQueueFullFromISR
+                0x00000000       0x2e build/kernel/third_party/freertos/queue.o
+ .comment       0x00000000       0x20 build/kernel/third_party/freertos/queue.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/third_party/freertos/queue.o
+ .text          0x00000000        0x0 build/kernel/third_party/freertos/list.o
+ .data          0x00000000        0x0 build/kernel/third_party/freertos/list.o
+ .bss           0x00000000        0x0 build/kernel/third_party/freertos/list.o
+ .comment       0x00000000       0x20 build/kernel/third_party/freertos/list.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/third_party/freertos/list.o
+ .text          0x00000000        0x0 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .data          0x00000000        0x0 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .bss           0x00000000        0x0 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .text.xPortGetMinimumEverFreeHeapSize
+                0x00000000        0x8 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .text.xPortResetHeapMinimumEverFreeHeapSize
+                0x00000000        0xe build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .text.vPortInitialiseBlocks
+                0x00000000        0x2 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .text.pvPortCalloc
+                0x00000000       0x80 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .text.vPortGetHeapStats
+                0x00000000       0x94 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .text.vPortHeapResetState
+                0x00000000       0x20 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .comment       0x00000000       0x20 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .text          0x00000000        0x0 build/kernel/third_party/fatfs/ff.o
+ .data          0x00000000        0x0 build/kernel/third_party/fatfs/ff.o
+ .bss           0x00000000        0x0 build/kernel/third_party/fatfs/ff.o
+ .text.f_truncate
+                0x00000000      0x130 build/kernel/third_party/fatfs/ff.o
+ .comment       0x00000000       0x20 build/kernel/third_party/fatfs/ff.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/third_party/fatfs/ff.o
+ .text          0x00000000        0x0 build/kernel/third_party/fatfs/ffunicode.o
+ .data          0x00000000        0x0 build/kernel/third_party/fatfs/ffunicode.o
+ .bss           0x00000000        0x0 build/kernel/third_party/fatfs/ffunicode.o
+ .comment       0x00000000       0x20 build/kernel/third_party/fatfs/ffunicode.o
+ .note.GNU-stack
+                0x00000000        0x0 build/kernel/third_party/fatfs/ffunicode.o
+ .text          0x00000000        0x0 build/app/core/util.o
+ .data          0x00000000        0x0 build/app/core/util.o
+ .bss           0x00000000        0x0 build/app/core/util.o
+ .comment       0x00000000       0x20 build/app/core/util.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/util.o
+ .text          0x00000000        0x0 build/app/core/wav.o
+ .data          0x00000000        0x0 build/app/core/wav.o
+ .bss           0x00000000        0x0 build/app/core/wav.o
+ .comment       0x00000000       0x20 build/app/core/wav.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/wav.o
+ .text          0x00000000        0x0 build/app/core/smplib.o
+ .data          0x00000000        0x0 build/app/core/smplib.o
+ .bss           0x00000000        0x0 build/app/core/smplib.o
+ .text.smp_at   0x00000000       0x28 build/app/core/smplib.o
+ .comment       0x00000000       0x20 build/app/core/smplib.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/smplib.o
+ .text          0x00000000        0x0 build/app/core/sstream.o
+ .data          0x00000000        0x0 build/app/core/sstream.o
+ .bss           0x00000000        0x0 build/app/core/sstream.o
+ .comment       0x00000000       0x20 build/app/core/sstream.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/sstream.o
+ .text          0x00000000        0x0 build/app/core/wavconv.o
+ .data          0x00000000        0x0 build/app/core/wavconv.o
+ .bss           0x00000000        0x0 build/app/core/wavconv.o
+ .comment       0x00000000       0x20 build/app/core/wavconv.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/wavconv.o
+ .text          0x00000000        0x0 build/app/core/rstab.o
+ .data          0x00000000        0x0 build/app/core/rstab.o
+ .bss           0x00000000        0x0 build/app/core/rstab.o
+ .comment       0x00000000       0x20 build/app/core/rstab.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/rstab.o
+ .text          0x00000000        0x0 build/app/core/engine.o
+ .data          0x00000000        0x0 build/app/core/engine.o
+ .bss           0x00000000        0x0 build/app/core/engine.o
+ .text.engine_set_poly
+                0x00000000       0x2e build/app/core/engine.o
+ .text.engine_voices
+                0x00000000        0xe build/app/core/engine.o
+ .text.engine_set_prefetch
+                0x00000000       0x56 build/app/core/engine.o
+ .text.engine_prefetch_on
+                0x00000000       0x1c build/app/core/engine.o
+ .text.engine_prefetch_state
+                0x00000000       0x24 build/app/core/engine.o
+ .comment       0x00000000       0x20 build/app/core/engine.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/engine.o
+ .text          0x00000000        0x0 build/app/core/wavetable.o
+ .data          0x00000000        0x0 build/app/core/wavetable.o
+ .bss           0x00000000        0x0 build/app/core/wavetable.o
+ .comment       0x00000000       0x20 build/app/core/wavetable.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/wavetable.o
+ .text          0x00000000        0x0 build/app/core/wttab.o
+ .data          0x00000000        0x0 build/app/core/wttab.o
+ .bss           0x00000000        0x0 build/app/core/wttab.o
+ .comment       0x00000000       0x20 build/app/core/wttab.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/wttab.o
+ .text          0x00000000        0x0 build/app/core/flttab.o
+ .data          0x00000000        0x0 build/app/core/flttab.o
+ .bss           0x00000000        0x0 build/app/core/flttab.o
+ .comment       0x00000000       0x20 build/app/core/flttab.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/flttab.o
+ .text          0x00000000        0x0 build/app/core/ini.o
+ .data          0x00000000        0x0 build/app/core/ini.o
+ .bss           0x00000000        0x0 build/app/core/ini.o
+ .comment       0x00000000       0x20 build/app/core/ini.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/ini.o
+ .text          0x00000000        0x0 build/app/core/files.o
+ .data          0x00000000        0x0 build/app/core/files.o
+ .bss           0x00000000        0x0 build/app/core/files.o
+ .text.project_import_sample
+                0x00000000       0x74 build/app/core/files.o
+ .comment       0x00000000       0x20 build/app/core/files.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/files.o
+ .text          0x00000000        0x0 build/app/core/patfile.o
+ .data          0x00000000        0x0 build/app/core/patfile.o
+ .bss           0x00000000        0x0 build/app/core/patfile.o
+ .comment       0x00000000       0x20 build/app/core/patfile.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/patfile.o
+ .text          0x00000000        0x0 build/app/core/tables.o
+ .data          0x00000000        0x0 build/app/core/tables.o
+ .bss           0x00000000        0x0 build/app/core/tables.o
+ .comment       0x00000000       0x20 build/app/core/tables.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/tables.o
+ .text          0x00000000        0x0 build/app/core/mixspan_check.o
+ .data          0x00000000        0x0 build/app/core/mixspan_check.o
+ .bss           0x00000000        0x0 build/app/core/mixspan_check.o
+ .text.mixspan_compare_unity
+                0x00000000       0x2e build/app/core/mixspan_check.o
+ .comment       0x00000000       0x20 build/app/core/mixspan_check.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/core/mixspan_check.o
+ .text          0x00000000        0x0 build/app/ui/io_fatfs.o
+ .data          0x00000000        0x0 build/app/ui/io_fatfs.o
+ .bss           0x00000000        0x0 build/app/ui/io_fatfs.o
+ .text.dm_mem_free
+                0x00000000        0x6 build/app/ui/io_fatfs.o
+ .comment       0x00000000       0x20 build/app/ui/io_fatfs.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/ui/io_fatfs.o
+ .text          0x00000000        0x0 build/app/ui/app.o
+ .data          0x00000000        0x0 build/app/ui/app.o
+ .bss           0x00000000        0x0 build/app/ui/app.o
+ .comment       0x00000000       0x20 build/app/ui/app.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/ui/app.o
+ .text          0x00000000        0x0 build/app/ui/screens.o
+ .data          0x00000000        0x0 build/app/ui/screens.o
+ .bss           0x00000000        0x0 build/app/ui/screens.o
+ .comment       0x00000000       0x20 build/app/ui/screens.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/ui/screens.o
+ .text          0x00000000        0x0 build/app/ui/mixspan_sel.o
+ .data          0x00000000        0x0 build/app/ui/mixspan_sel.o
+ .bss           0x00000000        0x0 build/app/ui/mixspan_sel.o
+ .comment       0x00000000       0x20 build/app/ui/mixspan_sel.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/ui/mixspan_sel.o
+ .text          0x00000000        0x0 build/app/ui/scr_tracker.o
+ .data          0x00000000        0x0 build/app/ui/scr_tracker.o
+ .bss           0x00000000        0x0 build/app/ui/scr_tracker.o
+ .comment       0x00000000       0x20 build/app/ui/scr_tracker.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/ui/scr_tracker.o
+ .text          0x00000000        0x0 build/app/ui/scr_project.o
+ .data          0x00000000        0x0 build/app/ui/scr_project.o
+ .bss           0x00000000        0x0 build/app/ui/scr_project.o
+ .comment       0x00000000       0x20 build/app/ui/scr_project.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/ui/scr_project.o
+ .text          0x00000000        0x0 build/app/ui/bgcopy.o
+ .data          0x00000000        0x0 build/app/ui/bgcopy.o
+ .bss           0x00000000        0x0 build/app/ui/bgcopy.o
+ .comment       0x00000000       0x20 build/app/ui/bgcopy.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/ui/bgcopy.o
+ .text          0x00000000        0x0 build/app/ui/strmtask.o
+ .data          0x00000000        0x0 build/app/ui/strmtask.o
+ .bss           0x00000000        0x0 build/app/ui/strmtask.o
+ .comment       0x00000000       0x20 build/app/ui/strmtask.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/ui/strmtask.o
+ .text          0x00000000        0x0 build/app/ui/scr_sample.o
+ .data          0x00000000        0x0 build/app/ui/scr_sample.o
+ .bss           0x00000000        0x0 build/app/ui/scr_sample.o
+ .comment       0x00000000       0x20 build/app/ui/scr_sample.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/ui/scr_sample.o
+ .text          0x00000000        0x0 build/app/ui/cpulog.o
+ .data          0x00000000        0x0 build/app/ui/cpulog.o
+ .bss           0x00000000        0x0 build/app/ui/cpulog.o
+ .comment       0x00000000       0x20 build/app/ui/cpulog.o
+ .note.GNU-stack
+                0x00000000        0x0 build/app/ui/cpulog.o
+ .bss           0x00000000        0x0 build/kernel/src/start.o
+ .data          0x00000000        0x0 build/kernel/port/portasm.o
+ .bss           0x00000000        0x0 build/kernel/port/portasm.o
+ .text          0x00000000        0x0 build/kernel/src/dsp_blobs.o
+ .data          0x00000000        0x0 build/kernel/src/dsp_blobs.o
+ .bss           0x00000000        0x0 build/kernel/src/dsp_blobs.o
+ .text          0x00000000        0x0 build/app/core/mixspan_cf.o
+ .data          0x00000000        0x0 build/app/core/mixspan_cf.o
+ .bss           0x00000000        0x0 build/app/core/mixspan_cf.o
+ .text          0x00000000        0x0 build/tracker/tracker.o
+ .data          0x00000000        0x0 build/tracker/tracker.o
+ .bss           0x00000000        0x0 build/tracker/tracker.o
+ .comment       0x00000000       0x20 build/tracker/tracker.o
+ .note.GNU-stack
+                0x00000000        0x0 build/tracker/tracker.o
+ .text          0x00000000        0x0 build/tracker/trk_play.o
+ .data          0x00000000        0x0 build/tracker/trk_play.o
+ .bss           0x00000000        0x0 build/tracker/trk_play.o
+ .comment       0x00000000       0x20 build/tracker/trk_play.o
+ .note.GNU-stack
+                0x00000000        0x0 build/tracker/trk_play.o
+
+Configuración de la Memoria
+
+Nombre           Origen             Longitud           Atributos
+RAM              0x00600000         0x00200000         xrw
+*default*        0x00000000         0xffffffff
+
+Guión del enlazador y mapa de memoria
+
+
+.vectors        0x00600000      0x400
+ *(.vectors)
+ .vectors       0x00600000      0x400 build/kernel/src/start.o
+                0x00600000                _vectors
+
+.header         0x00600400       0x10
+ *(.header)
+ .header        0x00600400       0x10 build/kernel/src/start.o
+                0x00600400                _kernel_header
+
+.text           0x00600410    0x30928
+ *(.text.start)
+ .text.start    0x00600410       0x54 build/kernel/src/start.o
+                0x00600410                irq_ignore
+                0x00600412                irq_spurious
+                0x0060041a                _start
+ *(.text .text.*)
+ .text.startup.main
+                0x00600464      0x228 build/kernel/src/main.o
+                0x00600464                main
+ .text.irq_disable
+                0x0060068c        0x8 build/kernel/src/cpu.o
+                0x0060068c                irq_disable
+ .text.gpio_out_modify
+                0x00600694       0x24 build/kernel/src/cpu.o
+                0x00600694                gpio_out_modify
+ .text.gpio1_out_modify
+                0x006006b8       0x24 build/kernel/src/cpu.o
+                0x006006b8                gpio1_out_modify
+ .text.delay_loops
+                0x006006dc       0x10 build/kernel/src/cpu.o
+                0x006006dc                delay_loops
+ .text.scheduler_running
+                0x006006ec       0x12 build/kernel/src/cpu.o
+                0x006006ec                scheduler_running
+ .text.delay_ms
+                0x006006fe       0x3a build/kernel/src/cpu.o
+                0x006006fe                delay_ms
+ .text.uptime_ms
+                0x00600738       0x12 build/kernel/src/cpu.o
+                0x00600738                uptime_ms
+ .text.hw_early_init
+                0x0060074a       0xa0 build/kernel/src/cpu.o
+                0x0060074a                hw_early_init
+ .text.hw_reboot_stock
+                0x006007ea      0x22e build/kernel/src/cpu.o
+                0x006007ea                hw_reboot_stock
+ .text.hw_power_off
+                0x00600a18       0x1e build/kernel/src/cpu.o
+                0x00600a18                hw_power_off
+ .text.cpu_timer_init
+                0x00600a36        0x2 build/kernel/src/cpu.o
+                0x00600a36                cpu_timer_init
+ .text.cpu_us   0x00600a38       0x70 build/kernel/src/cpu.o
+                0x00600a38                cpu_us
+ .text.klog     0x00600aa8        0x2 build/kernel/src/log.o
+                0x00600aa8                klog
+ .text.klog_count
+                0x00600aaa        0x4 build/kernel/src/log.o
+                0x00600aaa                klog_count
+ .text.klog_line
+                0x00600aae       0x22 build/kernel/src/log.o
+                0x00600aae                klog_line
+ .text.put      0x00600ad0       0x22 build/kernel/src/printf.o
+ .text.vsnprintf
+                0x00600af2      0x424 build/kernel/src/printf.o
+                0x00600af2                vsnprintf
+ .text.snprintf
+                0x00600f16       0x22 build/kernel/src/printf.o
+                0x00600f16                snprintf
+ .text.memset   0x00600f38       0xa0 build/kernel/src/libc.o
+                0x00600f38                memset
+ .text.memcpy   0x00600fd8       0xa0 build/kernel/src/libc.o
+                0x00600fd8                memcpy
+ .text.memmove  0x00601078       0x52 build/kernel/src/libc.o
+                0x00601078                memmove
+ .text.memcmp   0x006010ca       0x32 build/kernel/src/libc.o
+                0x006010ca                memcmp
+ .text.strlen   0x006010fc       0x14 build/kernel/src/libc.o
+                0x006010fc                strlen
+ .text.strcpy   0x00601110       0x1c build/kernel/src/libc.o
+                0x00601110                strcpy
+ .text.strncpy  0x0060112c       0x3a build/kernel/src/libc.o
+                0x0060112c                strncpy
+ .text.strcmp   0x00601166       0x3c build/kernel/src/libc.o
+                0x00601166                strcmp
+ .text.strncmp  0x006011a2       0x4e build/kernel/src/libc.o
+                0x006011a2                strncmp
+ .text.strchr   0x006011f0       0x2a build/kernel/src/libc.o
+                0x006011f0                strchr
+ .text.strrchr  0x0060121a       0x2a build/kernel/src/libc.o
+                0x0060121a                strrchr
+ .text.screen   0x00601244       0x74 build/kernel/src/panic.o
+ .text.wait_power_off
+                0x006012b8       0x3e build/kernel/src/panic.o
+ .text.panic    0x006012f6       0xbc build/kernel/src/panic.o
+                0x006012f6                panic
+ .text.panic_exception
+                0x006013b2      0x222 build/kernel/src/panic.o
+                0x006013b2                panic_exception
+ .text.vAssertCalled
+                0x006015d4       0x2a build/kernel/src/panic.o
+                0x006015d4                vAssertCalled
+ .text.vApplicationStackOverflowHook
+                0x006015fe       0x10 build/kernel/src/panic.o
+                0x006015fe                vApplicationStackOverflowHook
+ .text.vApplicationMallocFailedHook
+                0x0060160e        0xc build/kernel/src/panic.o
+                0x0060160e                vApplicationMallocFailedHook
+ .text.qspi_init
+                0x0060161a       0x2c build/kernel/src/qspi.o
+                0x0060161a                qspi_init
+ .text.qspi_lock
+                0x00601646       0x32 build/kernel/src/qspi.o
+                0x00601646                qspi_lock
+ .text.qspi_unlock
+                0x00601678       0x28 build/kernel/src/qspi.o
+                0x00601678                qspi_unlock
+ .text.qspi_xfer
+                0x006016a0       0xea build/kernel/src/qspi.o
+                0x006016a0                qspi_xfer
+ .text.cmd      0x0060178a       0x50 build/kernel/src/lcd.o
+ .text.page_out
+                0x006017da       0xa0 build/kernel/src/lcd.o
+ .text.lcd_raw_init
+                0x0060187a       0x5e build/kernel/src/lcd.o
+                0x0060187a                lcd_raw_init
+ .text.lcd_raw_flush
+                0x006018d8       0x26 build/kernel/src/lcd.o
+                0x006018d8                lcd_raw_flush
+ .text.lcd_flush
+                0x006018fe       0xcc build/kernel/src/lcd.o
+                0x006018fe                lcd_flush
+ .text.lcd_init
+                0x006019ca       0x2a build/kernel/src/lcd.o
+                0x006019ca                lcd_init
+ .text.lcd_off  0x006019f4       0x20 build/kernel/src/lcd.o
+                0x006019f4                lcd_off
+ .text.gfx_clear
+                0x00601a14       0x18 build/kernel/src/gfx.o
+                0x00601a14                gfx_clear
+ .text.gfx_pixel
+                0x00601a2c       0x48 build/kernel/src/gfx.o
+                0x00601a2c                gfx_pixel
+ .text.gfx_fill
+                0x00601a74       0xba build/kernel/src/gfx.o
+                0x00601a74                gfx_fill
+ .text.gfx_invert
+                0x00601b2e       0xc6 build/kernel/src/gfx.o
+                0x00601b2e                gfx_invert
+ .text.gfx_rect
+                0x00601bf4       0x72 build/kernel/src/gfx.o
+                0x00601bf4                gfx_rect
+ .text.gfx_text
+                0x00601c66      0x138 build/kernel/src/gfx.o
+                0x00601c66                gfx_text
+ .text.gfx_printf
+                0x00601d9e       0x4a build/kernel/src/gfx.o
+                0x00601d9e                gfx_printf
+ .text.gfx_line_inv
+                0x00601de8       0x1e build/kernel/src/gfx.o
+                0x00601de8                gfx_line_inv
+ .text.gfx_softkeys
+                0x00601e06       0xaa build/kernel/src/gfx.o
+                0x00601e06                gfx_softkeys
+ .text.post     0x00601eb0       0x32 build/kernel/src/panel.o
+ .text.panel_task
+                0x00601ee2      0x6be build/kernel/src/panel.o
+ .text.key_name
+                0x006025a0       0x2e build/kernel/src/panel.o
+                0x006025a0                key_name
+ .text.panel_get
+                0x006025ce       0x24 build/kernel/src/panel.o
+                0x006025ce                panel_get
+ .text.panel_jog_total
+                0x006025f2        0x8 build/kernel/src/panel.o
+                0x006025f2                panel_jog_total
+ .text.panel_scans
+                0x006025fa        0x8 build/kernel/src/panel.o
+                0x006025fa                panel_scans
+ .text.led_set  0x00602602       0x22 build/kernel/src/panel.o
+                0x00602602                led_set
+ .text.key_led  0x00602624       0x4c build/kernel/src/panel.o
+                0x00602624                key_led
+ .text.panel_suspend
+                0x00602670       0x24 build/kernel/src/panel.o
+                0x00602670                panel_suspend
+ .text.panel_pot
+                0x00602694       0x3a build/kernel/src/panel.o
+                0x00602694                panel_pot
+ .text.panel_master
+                0x006026ce        0x8 build/kernel/src/panel.o
+                0x006026ce                panel_master
+ .text.panel_init
+                0x006026d6      0x104 build/kernel/src/panel.o
+                0x006026d6                panel_init
+ .text.panel_start
+                0x006027da       0x28 build/kernel/src/panel.o
+                0x006027da                panel_start
+ .text.lock     0x00602802       0x1a build/kernel/src/sd.o
+ .text.unlock   0x0060281c       0x1e build/kernel/src/sd.o
+ .text.sd_write_window
+                0x0060283a       0x2a build/kernel/src/sd.o
+                0x0060283a                sd_write_window
+ .text.sd_init  0x00602864       0xd4 build/kernel/src/sd.o
+                0x00602864                sd_init
+ .text.sd_release
+                0x00602938       0x18 build/kernel/src/sd.o
+                0x00602938                sd_release
+ .text.sd_leave
+                0x00602950       0x44 build/kernel/src/sd.o
+                0x00602950                sd_leave
+ .text.sd_read  0x00602994       0x5e build/kernel/src/sd.o
+                0x00602994                sd_read
+ .text.sd_read_le16
+                0x006029f2       0x80 build/kernel/src/sd.o
+                0x006029f2                sd_read_le16
+ .text.sd_write
+                0x00602a72       0x7e build/kernel/src/sd.o
+                0x00602a72                sd_write
+ .text.sd_set_mode
+                0x00602af0       0x36 build/kernel/src/sd.o
+                0x00602af0                sd_set_mode
+ .text.sd_high_speed
+                0x00602b26       0x1c build/kernel/src/sd.o
+                0x00602b26                sd_high_speed
+ .text.sd_reinit
+                0x00602b42       0x26 build/kernel/src/sd.o
+                0x00602b42                sd_reinit
+ .text.sd_probe_nodata
+                0x00602b68       0x2c build/kernel/src/sd.o
+                0x00602b68                sd_probe_nodata
+ .text.pull_sdram
+                0x00602b94       0xac build/kernel/src/sdhost.o
+ .text.push_sdram
+                0x00602c40       0xac build/kernel/src/sdhost.o
+ .text.send_cmd
+                0x00602cec      0x1d0 build/kernel/src/sdhost.o
+ .text.write_packet
+                0x00602ebc      0x21c build/kernel/src/sdhost.o
+ .text.read_data
+                0x006030d8      0x3a2 build/kernel/src/sdhost.o
+ .text.write_cmd
+                0x0060347a      0x156 build/kernel/src/sdhost.o
+ .text.cmd_r    0x006035d0      0x23e build/kernel/src/sdhost.o
+ .text.wait_tran
+                0x0060380e       0x70 build/kernel/src/sdhost.o
+ .text.write_multi
+                0x0060387e      0x320 build/kernel/src/sdhost.o
+ .text.sdh_release
+                0x00603b9e       0x30 build/kernel/src/sdhost.o
+                0x00603b9e                sdh_release
+ .text.sdh_to_idle
+                0x00603bce       0xec build/kernel/src/sdhost.o
+                0x00603bce                sdh_to_idle
+ .text.sdh_init
+                0x00603cba      0x70a build/kernel/src/sdhost.o
+                0x00603cba                sdh_init
+ .text.sdh_set_fast_rx
+                0x006043c4        0xc build/kernel/src/sdhost.o
+                0x006043c4                sdh_set_fast_rx
+ .text.sdh_set_swap
+                0x006043d0        0xc build/kernel/src/sdhost.o
+                0x006043d0                sdh_set_swap
+ .text.sdh_set_mode
+                0x006043dc       0x52 build/kernel/src/sdhost.o
+                0x006043dc                sdh_set_mode
+ .text.sdh_high_speed
+                0x0060442e      0x1f4 build/kernel/src/sdhost.o
+                0x0060442e                sdh_high_speed
+ .text.sdh_enable_hs
+                0x00604622       0x50 build/kernel/src/sdhost.o
+                0x00604622                sdh_enable_hs
+ .text.sdh_set_tx_loop
+                0x00604672        0xc build/kernel/src/sdhost.o
+                0x00604672                sdh_set_tx_loop
+ .text.sdh_recover
+                0x0060467e       0xd2 build/kernel/src/sdhost.o
+                0x0060467e                sdh_recover
+ .text.sdh_write
+                0x00604750      0x2de build/kernel/src/sdhost.o
+                0x00604750                sdh_write
+ .text.sdh_write_multi_on
+                0x00604a2e       0x18 build/kernel/src/sdhost.o
+                0x00604a2e                sdh_write_multi_on
+ .text.sdh_set_wdiv
+                0x00604a46        0xc build/kernel/src/sdhost.o
+                0x00604a46                sdh_set_wdiv
+ .text.sdh_write_defaults
+                0x00604a52       0x22 build/kernel/src/sdhost.o
+                0x00604a52                sdh_write_defaults
+ .text.sdh_set_preerase
+                0x00604a74       0x12 build/kernel/src/sdhost.o
+                0x00604a74                sdh_set_preerase
+ .text.sdh_read
+                0x00604a86      0x2aa build/kernel/src/sdhost.o
+                0x00604a86                sdh_read
+ .text.sdh_probe_nodata
+                0x00604d30      0x1e8 build/kernel/src/sdhost.o
+                0x00604d30                sdh_probe_nodata
+ .text.sdh_bench
+                0x00604f18      0x102 build/kernel/src/sdhost.o
+                0x00604f18                sdh_bench
+ .text.usb_cable
+                0x0060501a       0x10 build/kernel/src/usb.o
+                0x0060501a                usb_cable
+ .text.usb_active
+                0x0060502a        0x8 build/kernel/src/usb.o
+                0x0060502a                usb_active
+ .text.usb_on   0x00605032       0x4a build/kernel/src/usb.o
+                0x00605032                usb_on
+ .text.usb_off  0x0060507c       0x5c build/kernel/src/usb.o
+                0x0060507c                usb_off
+ .text.disk_initialize
+                0x006050d8       0x38 build/kernel/src/fs.o
+                0x006050d8                disk_initialize
+ .text.disk_status
+                0x00605110       0x12 build/kernel/src/fs.o
+                0x00605110                disk_status
+ .text.disk_read
+                0x00605122       0x36 build/kernel/src/fs.o
+                0x00605122                disk_read
+ .text.disk_write
+                0x00605158       0x36 build/kernel/src/fs.o
+                0x00605158                disk_write
+ .text.disk_ioctl
+                0x0060518e       0x5c build/kernel/src/fs.o
+                0x0060518e                disk_ioctl
+ .text.ff_memalloc
+                0x006051ea        0x6 build/kernel/src/fs.o
+                0x006051ea                ff_memalloc
+ .text.ff_memfree
+                0x006051f0        0x6 build/kernel/src/fs.o
+                0x006051f0                ff_memfree
+ .text.ff_mutex_create
+                0x006051f6       0x24 build/kernel/src/fs.o
+                0x006051f6                ff_mutex_create
+ .text.ff_mutex_delete
+                0x0060521a       0x24 build/kernel/src/fs.o
+                0x0060521a                ff_mutex_delete
+ .text.ff_mutex_take
+                0x0060523e       0x26 build/kernel/src/fs.o
+                0x0060523e                ff_mutex_take
+ .text.ff_mutex_give
+                0x00605264       0x20 build/kernel/src/fs.o
+                0x00605264                ff_mutex_give
+ .text.fs_strerror
+                0x00605284       0x1e build/kernel/src/fs.o
+                0x00605284                fs_strerror
+ .text.fs_mounted
+                0x006052a2        0x8 build/kernel/src/fs.o
+                0x006052a2                fs_mounted
+ .text.fs_mount
+                0x006052aa      0x200 build/kernel/src/fs.o
+                0x006052aa                fs_mount
+ .text.fs_volbase
+                0x006054aa       0x14 build/kernel/src/fs.o
+                0x006054aa                fs_volbase
+ .text.fs_unmount
+                0x006054be       0x3c build/kernel/src/fs.o
+                0x006054be                fs_unmount
+ .text.fs_log_append
+                0x006054fa        0xa build/kernel/src/fs.o
+                0x006054fa                fs_log_append
+ .text.lock     0x00605504       0x1a build/kernel/src/mempool.o
+ .text.unlock   0x0060551e       0x1e build/kernel/src/mempool.o
+ .text.walk     0x0060553c       0x4e build/kernel/src/mempool.o
+ .text.pool_init
+                0x0060558a       0x58 build/kernel/src/mempool.o
+                0x0060558a                pool_init
+ .text.pool_alloc
+                0x006055e2       0xb0 build/kernel/src/mempool.o
+                0x006055e2                pool_alloc
+ .text.pool_free
+                0x00605692       0xac build/kernel/src/mempool.o
+                0x00605692                pool_free
+ .text.pool_free_bytes
+                0x0060573e        0xc build/kernel/src/mempool.o
+                0x0060573e                pool_free_bytes
+ .text.pool_size
+                0x0060574a        0x6 build/kernel/src/mempool.o
+                0x0060574a                pool_size
+ .text.stream_get_stats
+                0x00605750       0x1a build/kernel/src/stream.o
+                0x00605750                stream_get_stats
+ .text.dma_out_kick
+                0x0060576a       0x48 build/kernel/src/audio.o
+ .text.bench    0x006057b2       0x60 build/kernel/src/audio.o
+ .text.audio_task
+                0x00605812      0x38e build/kernel/src/audio.o
+ .text.dma_start
+                0x00605ba0      0x16e build/kernel/src/audio.o
+ .text.audio_log_regs
+                0x00605d0e      0x18a build/kernel/src/audio.o
+                0x00605d0e                audio_log_regs
+ .text.audio_init
+                0x00605e98      0x1ec build/kernel/src/audio.o
+                0x00605e98                audio_init
+ .text.audio_start
+                0x00606084       0x2a build/kernel/src/audio.o
+                0x00606084                audio_start
+ .text.audio_stop
+                0x006060ae        0x8 build/kernel/src/audio.o
+                0x006060ae                audio_stop
+ .text.audio_pause
+                0x006060b6       0x88 build/kernel/src/audio.o
+                0x006060b6                audio_pause
+ .text.audio_tap
+                0x0060613e       0x24 build/kernel/src/audio.o
+                0x0060613e                audio_tap
+ .text.audio_tap_pos
+                0x00606162        0x8 build/kernel/src/audio.o
+                0x00606162                audio_tap_pos
+ .text.audio_dac_from_dsp
+                0x0060616a       0x1a build/kernel/src/audio.o
+                0x0060616a                audio_dac_from_dsp
+ .text.audio_rate
+                0x00606184        0x8 build/kernel/src/audio.o
+                0x00606184                audio_rate
+ .text.audio_backend
+                0x0060618c       0x18 build/kernel/src/audio.o
+                0x0060618c                audio_backend
+ .text.audio_load_pct
+                0x006061a4        0x8 build/kernel/src/audio.o
+                0x006061a4                audio_load_pct
+ .text.audio_test_tone
+                0x006061ac       0x38 build/kernel/src/audio.o
+                0x006061ac                audio_test_tone
+ .text.audio_capture_start
+                0x006061e4        0xe build/kernel/src/audio.o
+                0x006061e4                audio_capture_start
+ .text.audio_capture_done
+                0x006061f2       0x26 build/kernel/src/audio.o
+                0x006061f2                audio_capture_done
+ .text.audio_capture_arm
+                0x00606218       0x1a build/kernel/src/audio.o
+                0x00606218                audio_capture_arm
+ .text.vApplicationGetIdleTaskMemory
+                0x00606232       0x20 build/kernel/src/audio.o
+                0x00606232                vApplicationGetIdleTaskMemory
+ .text.audio_queued
+                0x00606252       0x4a build/kernel/src/audio.o
+                0x00606252                audio_queued
+ .text.uart1_init
+                0x0060629c       0x46 build/kernel/src/dsp.o
+ .text.dsp_poll_rx
+                0x006062e2       0x38 build/kernel/src/dsp.o
+                0x006062e2                dsp_poll_rx
+ .text.put      0x0060631a       0x32 build/kernel/src/dsp.o
+ .text.packet   0x0060634c       0xf2 build/kernel/src/dsp.o
+ .text.wait_edge
+                0x0060643e       0x4a build/kernel/src/dsp.o
+ .text.dsp_send_raw
+                0x00606488       0x44 build/kernel/src/dsp.o
+                0x00606488                dsp_send_raw
+ .text.dsp_log_rx
+                0x006064cc       0x98 build/kernel/src/dsp.o
+                0x006064cc                dsp_log_rx
+ .text.dsp_start_own
+                0x00606564      0x11e build/kernel/src/dsp.o
+                0x00606564                dsp_start_own
+ .text.dsp_heartbeats
+                0x00606682       0x22 build/kernel/src/dsp.o
+                0x00606682                dsp_heartbeats
+ .text.rp       0x006066a4       0x7e build/kernel/src/dspprobe.o
+ .text.scr_dspprobe
+                0x00606722     0x10e6 build/kernel/src/dspprobe.o
+                0x00606722                scr_dspprobe
+ .text.menu_item
+                0x00607808       0x28 build/kernel/src/uikit.o
+ .text.wrap2    0x00607830       0x46 build/kernel/src/uikit.o
+ .text.ui_title
+                0x00607876       0x3c build/kernel/src/uikit.o
+                0x00607876                ui_title
+ .text.ui_list_init
+                0x006078b2       0x18 build/kernel/src/uikit.o
+                0x006078b2                ui_list_init
+ .text.ui_list_move
+                0x006078ca       0x56 build/kernel/src/uikit.o
+                0x006078ca                ui_list_move
+ .text.ui_list_set
+                0x00607920       0x14 build/kernel/src/uikit.o
+                0x00607920                ui_list_set
+ .text.ui_list_draw
+                0x00607934       0x84 build/kernel/src/uikit.o
+                0x00607934                ui_list_draw
+ .text.ui_nav_delta
+                0x006079b8       0x4c build/kernel/src/uikit.o
+                0x006079b8                ui_nav_delta
+ .text.ui_pressed
+                0x00607a04       0x2a build/kernel/src/uikit.o
+                0x00607a04                ui_pressed
+ .text.ui_pressed_rep
+                0x00607a2e       0x2e build/kernel/src/uikit.o
+                0x00607a2e                ui_pressed_rep
+ .text.ui_message
+                0x00607a5c       0x84 build/kernel/src/uikit.o
+                0x00607a5c                ui_message
+ .text.ui_confirm
+                0x00607ae0       0xa8 build/kernel/src/uikit.o
+                0x00607ae0                ui_confirm
+ .text.ui_menu_k
+                0x00607b88      0x15e build/kernel/src/uikit.o
+                0x00607b88                ui_menu_k
+ .text.ui_menu  0x00607ce6       0x1e build/kernel/src/uikit.o
+                0x00607ce6                ui_menu
+ .text.ui_text_input
+                0x00607d04      0x26e build/kernel/src/uikit.o
+                0x00607d04                ui_text_input
+ .text.ui_bar   0x00607f72       0x98 build/kernel/src/uikit.o
+                0x00607f72                ui_bar
+ .text.ui_progress
+                0x0060800a       0x68 build/kernel/src/uikit.o
+                0x0060800a                ui_progress
+ .text.capture_save
+                0x00608072       0xa2 build/kernel/src/sys.o
+ .text.cpu_mark
+                0x00608114       0x24 build/kernel/src/sys.o
+ .text.cpu_log  0x00608138      0x10c build/kernel/src/sys.o
+ .text.wav_fatfs
+                0x00608244       0xd6 build/kernel/src/sys.o
+ .text.boot_line
+                0x0060831a       0x52 build/kernel/src/sys.o
+ .text.wt_pass.constprop.0
+                0x0060836c      0x2cc build/kernel/src/sys.o
+ .text.wav_find.constprop.0
+                0x00608638      0x12c build/kernel/src/sys.o
+ .text.sys_task
+                0x00608764      0x28e build/kernel/src/sys.o
+ .text.leave_step.isra.0
+                0x006089f2       0x24 build/kernel/src/sys.o
+ .text.leave_kernel
+                0x00608a16       0xba build/kernel/src/sys.o
+ .text.sdt_run.constprop.0
+                0x00608ad0       0xc2 build/kernel/src/sys.o
+ .text.sys_storage_ok
+                0x00608b92       0x10 build/kernel/src/sys.o
+                0x00608b92                sys_storage_ok
+ .text.sys_storage_gen
+                0x00608ba2        0x8 build/kernel/src/sys.o
+                0x00608ba2                sys_storage_gen
+ .text.sys_set_shutdown_hook
+                0x00608baa        0xc build/kernel/src/sys.o
+                0x00608baa                sys_set_shutdown_hook
+ .text.sys_shutdown
+                0x00608bb6       0xb8 build/kernel/src/sys.o
+                0x00608bb6                sys_shutdown
+ .text.sys_get_event
+                0x00608c6e      0x14e build/kernel/src/sys.o
+                0x00608c6e                sys_get_event
+ .text.scr_wrtest
+                0x00608dbc      0x4da build/kernel/src/sys.o
+ .text.sys_set_pad_handler
+                0x00609296        0xc build/kernel/src/sys.o
+                0x00609296                sys_set_pad_handler
+ .text.reboot_mark
+                0x006092a2       0x24 build/kernel/src/sys.o
+                0x006092a2                reboot_mark
+ .text.sys_add_app_item
+                0x006092c6       0x34 build/kernel/src/sys.o
+                0x006092c6                sys_add_app_item
+ .text.sys_menu
+                0x006092fa     0x1fc6 build/kernel/src/sys.o
+                0x006092fa                sys_menu
+ .text.sys_start
+                0x0060b2c0       0x3e build/kernel/src/sys.o
+                0x0060b2c0                sys_start
+ .text.pxPortInitialiseStack
+                0x0060b2fe       0x32 build/kernel/port/port.o
+                0x0060b2fe                pxPortInitialiseStack
+ .text.vPortTickHandler
+                0x0060b330       0x3a build/kernel/port/port.o
+                0x0060b330                vPortTickHandler
+ .text.xPortStartScheduler
+                0x0060b36a       0x4c build/kernel/port/port.o
+                0x0060b36a                xPortStartScheduler
+ .text.vPortEnterCritical
+                0x0060b3b6       0x1c build/kernel/port/port.o
+                0x0060b3b6                vPortEnterCritical
+ .text.vPortExitCritical
+                0x0060b3d2       0x24 build/kernel/port/port.o
+                0x0060b3d2                vPortExitCritical
+ .text.prvIdleTask
+                0x0060b3f6       0x10 build/kernel/third_party/freertos/tasks.o
+ .text.prvForEachTaskInList
+                0x0060b406       0x4a build/kernel/third_party/freertos/tasks.o
+ .text.prvCallForEachTask
+                0x0060b450       0x8e build/kernel/third_party/freertos/tasks.o
+ .text.prvAddNewTaskToReadyList
+                0x0060b4de      0x148 build/kernel/third_party/freertos/tasks.o
+ .text.prvAddCurrentTaskToDelayedList
+                0x0060b626       0xe6 build/kernel/third_party/freertos/tasks.o
+ .text.prvResetNextTaskUnblockTime
+                0x0060b70c       0x22 build/kernel/third_party/freertos/tasks.o
+ .text.prvInitialiseNewTask.constprop.0
+                0x0060b72e       0xe0 build/kernel/third_party/freertos/tasks.o
+ .text.xTaskCreateStatic
+                0x0060b80e       0xc6 build/kernel/third_party/freertos/tasks.o
+                0x0060b80e                xTaskCreateStatic
+ .text.xTaskCreate
+                0x0060b8d4       0x8e build/kernel/third_party/freertos/tasks.o
+                0x0060b8d4                xTaskCreate
+ .text.eTaskGetState
+                0x0060b962       0x92 build/kernel/third_party/freertos/tasks.o
+                0x0060b962                eTaskGetState
+ .text.vTaskResume
+                0x0060b9f4       0xe2 build/kernel/third_party/freertos/tasks.o
+                0x0060b9f4                vTaskResume
+ .text.vTaskStartScheduler
+                0x0060bad6       0xa4 build/kernel/third_party/freertos/tasks.o
+                0x0060bad6                vTaskStartScheduler
+ .text.vTaskSuspendAll
+                0x0060bb7a       0x10 build/kernel/third_party/freertos/tasks.o
+                0x0060bb7a                vTaskSuspendAll
+ .text.xTaskGetTickCount
+                0x0060bb8a        0x8 build/kernel/third_party/freertos/tasks.o
+                0x0060bb8a                xTaskGetTickCount
+ .text.pcTaskGetName
+                0x0060bb92       0x32 build/kernel/third_party/freertos/tasks.o
+                0x0060bb92                pcTaskGetName
+ .text.xTaskIncrementTick
+                0x0060bbc4      0x1a8 build/kernel/third_party/freertos/tasks.o
+                0x0060bbc4                xTaskIncrementTick
+ .text.xTaskResumeAll
+                0x0060bd6c      0x176 build/kernel/third_party/freertos/tasks.o
+                0x0060bd6c                xTaskResumeAll
+ .text.xTaskDelayUntil
+                0x0060bee2       0xac build/kernel/third_party/freertos/tasks.o
+                0x0060bee2                xTaskDelayUntil
+ .text.vTaskDelay
+                0x0060bf8e       0x4c build/kernel/third_party/freertos/tasks.o
+                0x0060bf8e                vTaskDelay
+ .text.uxTaskGetSystemState
+                0x0060bfda       0x60 build/kernel/third_party/freertos/tasks.o
+                0x0060bfda                uxTaskGetSystemState
+ .text.vTaskSwitchContext
+                0x0060c03a      0x106 build/kernel/third_party/freertos/tasks.o
+                0x0060c03a                vTaskSwitchContext
+ .text.vTaskSuspend
+                0x0060c140       0xfe build/kernel/third_party/freertos/tasks.o
+                0x0060c140                vTaskSuspend
+ .text.vTaskPlaceOnEventList
+                0x0060c23e       0x4a build/kernel/third_party/freertos/tasks.o
+                0x0060c23e                vTaskPlaceOnEventList
+ .text.xTaskRemoveFromEventList
+                0x0060c288      0x120 build/kernel/third_party/freertos/tasks.o
+                0x0060c288                xTaskRemoveFromEventList
+ .text.vTaskInternalSetTimeOutState
+                0x0060c3a8       0x18 build/kernel/third_party/freertos/tasks.o
+                0x0060c3a8                vTaskInternalSetTimeOutState
+ .text.xTaskCheckForTimeOut
+                0x0060c3c0       0x8e build/kernel/third_party/freertos/tasks.o
+                0x0060c3c0                xTaskCheckForTimeOut
+ .text.vTaskMissedYield
+                0x0060c44e        0xa build/kernel/third_party/freertos/tasks.o
+                0x0060c44e                vTaskMissedYield
+ .text.xTaskGetSchedulerState
+                0x0060c458       0x20 build/kernel/third_party/freertos/tasks.o
+                0x0060c458                xTaskGetSchedulerState
+ .text.xTaskPriorityInherit
+                0x0060c478       0xde build/kernel/third_party/freertos/tasks.o
+                0x0060c478                xTaskPriorityInherit
+ .text.xTaskPriorityDisinherit
+                0x0060c556       0xce build/kernel/third_party/freertos/tasks.o
+                0x0060c556                xTaskPriorityDisinherit
+ .text.vTaskPriorityDisinheritAfterTimeout
+                0x0060c624       0xec build/kernel/third_party/freertos/tasks.o
+                0x0060c624                vTaskPriorityDisinheritAfterTimeout
+ .text.pvTaskIncrementMutexHeldCount
+                0x0060c710       0x12 build/kernel/third_party/freertos/tasks.o
+                0x0060c710                pvTaskIncrementMutexHeldCount
+ .text.ulTaskGetRunTimeCounter
+                0x0060c722       0x5c build/kernel/third_party/freertos/tasks.o
+                0x0060c722                ulTaskGetRunTimeCounter
+ .text.vTaskGetInfo
+                0x0060c77e      0x124 build/kernel/third_party/freertos/tasks.o
+                0x0060c77e                vTaskGetInfo
+ .text.prvTaskStatusArrayWriter
+                0x0060c8a2       0x32 build/kernel/third_party/freertos/tasks.o
+ .text.prvIsQueueEmpty
+                0x0060c8d4       0x22 build/kernel/third_party/freertos/queue.o
+ .text.prvCopyDataToQueue
+                0x0060c8f6       0xb0 build/kernel/third_party/freertos/queue.o
+ .text.prvCopyDataFromQueue
+                0x0060c9a6       0x36 build/kernel/third_party/freertos/queue.o
+ .text.prvUnlockQueue
+                0x0060c9dc       0x92 build/kernel/third_party/freertos/queue.o
+ .text.xQueueGenericReset
+                0x0060ca6e       0xfc build/kernel/third_party/freertos/queue.o
+                0x0060ca6e                xQueueGenericReset
+ .text.xQueueGenericCreateStatic
+                0x0060cb6a       0xb6 build/kernel/third_party/freertos/queue.o
+                0x0060cb6a                xQueueGenericCreateStatic
+ .text.xQueueGenericCreate
+                0x0060cc20       0xc0 build/kernel/third_party/freertos/queue.o
+                0x0060cc20                xQueueGenericCreate
+ .text.xQueueGenericSend
+                0x0060cce0      0x1ac build/kernel/third_party/freertos/queue.o
+                0x0060cce0                xQueueGenericSend
+ .text.xQueueCreateMutexStatic
+                0x0060ce8c       0x4a build/kernel/third_party/freertos/queue.o
+                0x0060ce8c                xQueueCreateMutexStatic
+ .text.xQueueCreateMutex
+                0x0060ced6       0x44 build/kernel/third_party/freertos/queue.o
+                0x0060ced6                xQueueCreateMutex
+ .text.xQueueReceive
+                0x0060cf1a      0x18c build/kernel/third_party/freertos/queue.o
+                0x0060cf1a                xQueueReceive
+ .text.xQueueSemaphoreTake
+                0x0060d0a6      0x1c4 build/kernel/third_party/freertos/queue.o
+                0x0060d0a6                xQueueSemaphoreTake
+ .text.uxQueueSpacesAvailable
+                0x0060d26a       0x38 build/kernel/third_party/freertos/queue.o
+                0x0060d26a                uxQueueSpacesAvailable
+ .text.vQueueDelete
+                0x0060d2a2       0x62 build/kernel/third_party/freertos/queue.o
+                0x0060d2a2                vQueueDelete
+ .text.vListInitialise
+                0x0060d304       0x1e build/kernel/third_party/freertos/list.o
+                0x0060d304                vListInitialise
+ .text.vListInitialiseItem
+                0x0060d322        0xa build/kernel/third_party/freertos/list.o
+                0x0060d322                vListInitialiseItem
+ .text.vListInsertEnd
+                0x0060d32c       0x32 build/kernel/third_party/freertos/list.o
+                0x0060d32c                vListInsertEnd
+ .text.vListInsert
+                0x0060d35e       0x48 build/kernel/third_party/freertos/list.o
+                0x0060d35e                vListInsert
+ .text.uxListRemove
+                0x0060d3a6       0x38 build/kernel/third_party/freertos/list.o
+                0x0060d3a6                uxListRemove
+ .text.pvPortMalloc
+                0x0060d3de      0x214 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+                0x0060d3de                pvPortMalloc
+ .text.vPortFree
+                0x0060d5f2      0x12c build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+                0x0060d5f2                vPortFree
+ .text.xPortGetFreeHeapSize
+                0x0060d71e        0x8 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+                0x0060d71e                xPortGetFreeHeapSize
+ .text.ld_32    0x0060d726       0x2c build/kernel/third_party/fatfs/ff.o
+ .text.clst2sect
+                0x0060d752       0x28 build/kernel/third_party/fatfs/ff.o
+ .text.clmt_clust
+                0x0060d77a       0x3a build/kernel/third_party/fatfs/ff.o
+ .text.sum_sfn  0x0060d7b4       0x28 build/kernel/third_party/fatfs/ff.o
+ .text.get_ldnumber
+                0x0060d7dc       0x40 build/kernel/third_party/fatfs/ff.o
+ .text.sync_window
+                0x0060d81c       0x86 build/kernel/third_party/fatfs/ff.o
+ .text.get_fileinfo
+                0x0060d8a2      0x1ce build/kernel/third_party/fatfs/ff.o
+ .text.st_clust
+                0x0060da70       0x3a build/kernel/third_party/fatfs/ff.o
+ .text.move_window
+                0x0060daaa       0x52 build/kernel/third_party/fatfs/ff.o
+ .text.check_fs
+                0x0060dafc      0x118 build/kernel/third_party/fatfs/ff.o
+ .text.put_fat  0x0060dc14      0x186 build/kernel/third_party/fatfs/ff.o
+ .text.dir_clear
+                0x0060dd9a      0x118 build/kernel/third_party/fatfs/ff.o
+ .text.unlock_volume
+                0x0060deb2       0x30 build/kernel/third_party/fatfs/ff.o
+ .text.validate
+                0x0060dee2       0x7a build/kernel/third_party/fatfs/ff.o
+ .text.mount_volume
+                0x0060df5c      0x37c build/kernel/third_party/fatfs/ff.o
+ .text.ld_clust.isra.0
+                0x0060e2d8       0x3e build/kernel/third_party/fatfs/ff.o
+ .text.get_fat.isra.0
+                0x0060e316      0x12c build/kernel/third_party/fatfs/ff.o
+ .text.remove_chain
+                0x0060e442       0xb6 build/kernel/third_party/fatfs/ff.o
+ .text.create_chain
+                0x0060e4f8      0x150 build/kernel/third_party/fatfs/ff.o
+ .text.dir_next
+                0x0060e648      0x106 build/kernel/third_party/fatfs/ff.o
+ .text.dir_read.constprop.0
+                0x0060e74e      0x180 build/kernel/third_party/fatfs/ff.o
+ .text.dir_sdi  0x0060e8ce       0xd8 build/kernel/third_party/fatfs/ff.o
+ .text.dir_remove
+                0x0060e9a6       0x7a build/kernel/third_party/fatfs/ff.o
+ .text.dir_find
+                0x0060ea20      0x1ca build/kernel/third_party/fatfs/ff.o
+ .text.follow_path
+                0x0060ebea      0x384 build/kernel/third_party/fatfs/ff.o
+ .text.dir_register
+                0x0060ef6e      0x378 build/kernel/third_party/fatfs/ff.o
+ .text.sync_fs  0x0060f2e6       0xf4 build/kernel/third_party/fatfs/ff.o
+ .text.f_mount  0x0060f3da       0xa4 build/kernel/third_party/fatfs/ff.o
+                0x0060f3da                f_mount
+ .text.f_open   0x0060f47e      0x2d4 build/kernel/third_party/fatfs/ff.o
+                0x0060f47e                f_open
+ .text.f_read   0x0060f752      0x25a build/kernel/third_party/fatfs/ff.o
+                0x0060f752                f_read
+ .text.f_write  0x0060f9ac      0x2b0 build/kernel/third_party/fatfs/ff.o
+                0x0060f9ac                f_write
+ .text.f_sync   0x0060fc5c      0x110 build/kernel/third_party/fatfs/ff.o
+                0x0060fc5c                f_sync
+ .text.f_close  0x0060fd6c       0x4e build/kernel/third_party/fatfs/ff.o
+                0x0060fd6c                f_close
+ .text.f_lseek  0x0060fdba      0x34c build/kernel/third_party/fatfs/ff.o
+                0x0060fdba                f_lseek
+ .text.f_opendir
+                0x00610106       0xe2 build/kernel/third_party/fatfs/ff.o
+                0x00610106                f_opendir
+ .text.f_closedir
+                0x006101e8       0x3e build/kernel/third_party/fatfs/ff.o
+                0x006101e8                f_closedir
+ .text.f_readdir
+                0x00610226       0xd8 build/kernel/third_party/fatfs/ff.o
+                0x00610226                f_readdir
+ .text.f_stat   0x006102fe       0xbe build/kernel/third_party/fatfs/ff.o
+                0x006102fe                f_stat
+ .text.f_getfree
+                0x006103bc      0x11a build/kernel/third_party/fatfs/ff.o
+                0x006103bc                f_getfree
+ .text.f_unlink
+                0x006104d6      0x142 build/kernel/third_party/fatfs/ff.o
+                0x006104d6                f_unlink
+ .text.f_mkdir  0x00610618      0x1ca build/kernel/third_party/fatfs/ff.o
+                0x00610618                f_mkdir
+ .text.f_rename
+                0x006107e2      0x1d6 build/kernel/third_party/fatfs/ff.o
+                0x006107e2                f_rename
+ .text.f_expand
+                0x006109b8      0x17e build/kernel/third_party/fatfs/ff.o
+                0x006109b8                f_expand
+ .text.ff_uni2oem
+                0x00610b36       0x62 build/kernel/third_party/fatfs/ffunicode.o
+                0x00610b36                ff_uni2oem
+ .text.ff_oem2uni
+                0x00610b98       0x42 build/kernel/third_party/fatfs/ffunicode.o
+                0x00610b98                ff_oem2uni
+ .text.ff_wtoupper
+                0x00610bda       0xe0 build/kernel/third_party/fatfs/ffunicode.o
+                0x00610bda                ff_wtoupper
+ .text.dm_strlcpy
+                0x00610cba       0x34 build/app/core/util.o
+                0x00610cba                dm_strlcpy
+ .text.dm_basename_noext
+                0x00610cee       0x72 build/app/core/util.o
+                0x00610cee                dm_basename_noext
+ .text.sound_defaults
+                0x00610d60       0x62 build/app/core/util.o
+                0x00610d60                sound_defaults
+ .text.kit_defaults
+                0x00610dc2       0x72 build/app/core/util.o
+                0x00610dc2                kit_defaults
+ .text.le32     0x00610e34       0x2e build/app/core/wav.o
+ .text.one      0x00610e62       0xa8 build/app/core/wav.o
+ .text.wav_error
+                0x00610f0a       0x20 build/app/core/wav.o
+                0x00610f0a                wav_error
+ .text.wav_read_info
+                0x00610f2a      0x3d6 build/app/core/wav.o
+                0x00610f2a                wav_read_info
+ .text.wav_convert
+                0x00611300       0xc6 build/app/core/wav.o
+                0x00611300                wav_convert
+ .text.same_path
+                0x006113c6       0x78 build/app/core/smplib.o
+ .text.unhook   0x0061143e       0x32 build/app/core/smplib.o
+ .text.smp_init
+                0x00611470       0x2e build/app/core/smplib.o
+                0x00611470                smp_init
+ .text.smp_streamed
+                0x0061149e       0x28 build/app/core/smplib.o
+                0x0061149e                smp_streamed
+ .text.rings_check
+                0x006114c6       0x12 build/app/core/smplib.o
+ .text.smp_head_frames
+                0x006114d8       0x34 build/app/core/smplib.o
+                0x006114d8                smp_head_frames
+ .text.load     0x0061150c      0x2d8 build/app/core/smplib.o
+ .text.reload   0x006117e4       0xb8 build/app/core/smplib.o
+ .text.smp_reload
+                0x0061189c       0x72 build/app/core/smplib.o
+                0x0061189c                smp_reload
+ .text.smp_get  0x0061190e      0x108 build/app/core/smplib.o
+                0x0061190e                smp_get
+ .text.smp_put  0x00611a16       0xba build/app/core/smplib.o
+                0x00611a16                smp_put
+ .text.smp_ram_bytes
+                0x00611ad0       0x62 build/app/core/smplib.o
+                0x00611ad0                smp_ram_bytes
+ .text.smp_count
+                0x00611b32       0x1a build/app/core/smplib.o
+                0x00611b32                smp_count
+ .text.smp_rename
+                0x00611b4c       0x50 build/app/core/smplib.o
+                0x00611b4c                smp_rename
+ .text.sstream_rings
+                0x00611b9c       0x9c build/app/core/sstream.o
+                0x00611b9c                sstream_rings
+ .text.sstream_ring_bytes
+                0x00611c38       0x14 build/app/core/sstream.o
+                0x00611c38                sstream_ring_bytes
+ .text.sstream_rings_free
+                0x00611c4c       0x36 build/app/core/sstream.o
+                0x00611c4c                sstream_rings_free
+ .text.sstream_set_task
+                0x00611c82        0xc build/app/core/sstream.o
+                0x00611c82                sstream_set_task
+ .text.sstream_forget
+                0x00611c8e       0xae build/app/core/sstream.o
+                0x00611c8e                sstream_forget
+ .text.sstream_hold
+                0x00611d3c       0x36 build/app/core/sstream.o
+                0x00611d3c                sstream_hold
+ .text.sstream_service
+                0x00611d72      0xa78 build/app/core/sstream.o
+                0x00611d72                sstream_service
+ .text.muldiv   0x006127ea       0xea build/app/core/wavconv.o
+ .text.s24      0x006128d4      0x128 build/app/core/wavconv.o
+ .text.make_plan
+                0x006129fc      0x2de build/app/core/wavconv.o
+ .text.dm_import_size
+                0x00612cda       0xe8 build/app/core/wavconv.o
+                0x00612cda                dm_import_size
+ .text.dm_import_needed
+                0x00612dc2       0x76 build/app/core/wavconv.o
+                0x00612dc2                dm_import_needed
+ .text.dm_dither16
+                0x00612e38       0x88 build/app/core/wavconv.o
+                0x00612e38                dm_dither16
+ .text.out_val  0x00612ec0      0x130 build/app/core/wavconv.o
+ .text.convert  0x00612ff0     0x104a build/app/core/wavconv.o
+ .text.dm_import_into
+                0x0061403a       0xe0 build/app/core/wavconv.o
+                0x0061403a                dm_import_into
+ .text.dm_reimport
+                0x0061411a      0x156 build/app/core/wavconv.o
+                0x0061411a                dm_reimport
+ .text.mulq16   0x00614270       0x2e build/app/core/engine.o
+ .text.pow2_cents
+                0x0061429e       0x62 build/app/core/engine.o
+ .text.coef     0x00614300       0x4a build/app/core/engine.o
+ .text.grain_len
+                0x0061434a       0x98 build/app/core/engine.o
+ .text.pitch_now
+                0x006143e2       0x64 build/app/core/engine.o
+ .text.collect  0x00614446       0x8c build/app/core/engine.o
+ .text.rnd_pm   0x006144d2       0x3c build/app/core/engine.o
+ .text.rnd_pct  0x0061450e       0x32 build/app/core/engine.o
+ .text.auto_pan
+                0x00614540       0x78 build/app/core/engine.o
+ .text.grain_start
+                0x006145b8      0x328 build/app/core/engine.o
+ .text.fade     0x006148e0       0x40 build/app/core/engine.o
+ .text.release  0x00614920       0x38 build/app/core/engine.o
+ .text.grain_win
+                0x00614958       0xd4 build/app/core/engine.o
+ .text.grain_ivl.isra.0
+                0x00614a2c       0x52 build/app/core/engine.o
+ .text.start_voice
+                0x00614a7e      0xc5a build/app/core/engine.o
+ .text.apply_cmds
+                0x006156d8      0x1f2 build/app/core/engine.o
+ .text.post_g   0x006158ca       0x96 build/app/core/engine.o
+ .text.engine_init
+                0x00615960       0x60 build/app/core/engine.o
+                0x00615960                engine_init
+ .text.engine_grain_ms10
+                0x006159c0       0x30 build/app/core/engine.o
+                0x006159c0                engine_grain_ms10
+ .text.engine_set_kit
+                0x006159f0        0xc build/app/core/engine.o
+                0x006159f0                engine_set_kit
+ .text.engine_set_source
+                0x006159fc       0x16 build/app/core/engine.o
+                0x006159fc                engine_set_source
+ .text.engine_set_running
+                0x00615a12        0xc build/app/core/engine.o
+                0x00615a12                engine_set_running
+ .text.engine_trigger
+                0x00615a1e       0x2a build/app/core/engine.o
+                0x00615a1e                engine_trigger
+ .text.engine_trigger_gate
+                0x00615a48       0x32 build/app/core/engine.o
+                0x00615a48                engine_trigger_gate
+ .text.engine_note_off
+                0x00615a7a       0x20 build/app/core/engine.o
+                0x00615a7a                engine_note_off
+ .text.engine_set_master
+                0x00615a9a       0x20 build/app/core/engine.o
+                0x00615a9a                engine_set_master
+ .text.engine_fade_all
+                0x00615aba       0x1a build/app/core/engine.o
+                0x00615aba                engine_fade_all
+ .text.engine_sync
+                0x00615ad4       0x5e build/app/core/engine.o
+                0x00615ad4                engine_sync
+ .text.engine_kill_all
+                0x00615b32       0x1e build/app/core/engine.o
+                0x00615b32                engine_kill_all
+ .text.engine_kill_table
+                0x00615b50       0x20 build/app/core/engine.o
+                0x00615b50                engine_kill_table
+ .text.engine_kill_sample
+                0x00615b70        0x6 build/app/core/engine.o
+                0x00615b70                engine_kill_sample
+ .text.engine_params_changed
+                0x00615b76       0x10 build/app/core/engine.o
+                0x00615b76                engine_params_changed
+ .text.engine_set_env
+                0x00615b86       0x12 build/app/core/engine.o
+                0x00615b86                engine_set_env
+ .text.engine_env_on
+                0x00615b98        0xe build/app/core/engine.o
+                0x00615b98                engine_env_on
+ .text.engine_meters
+                0x00615ba6       0x32 build/app/core/engine.o
+                0x00615ba6                engine_meters
+ .text.wsin     0x00615bd8       0x74 build/app/core/wavetable.o
+ .text.fft      0x00615c4c      0x1d8 build/app/core/wavetable.o
+ .text.emit     0x00615e24       0xb4 build/app/core/wavetable.o
+ .text.wt_want_frames
+                0x00615ed8       0x12 build/app/core/wavetable.o
+                0x00615ed8                wt_want_frames
+ .text.wt_region
+                0x00615eea       0x62 build/app/core/wavetable.o
+                0x00615eea                wt_region
+ .text.wt_frame_size
+                0x00615f4c       0x82 build/app/core/wavetable.o
+                0x00615f4c                wt_frame_size
+ .text.wt_build
+                0x00615fce      0x8e4 build/app/core/wavetable.o
+                0x00615fce                wt_build
+ .text.wt_free  0x006168b2       0x14 build/app/core/wavetable.o
+                0x006168b2                wt_free
+ .text.wt_level
+                0x006168c6       0x52 build/app/core/wavetable.o
+                0x006168c6                wt_level
+ .text.trim     0x00616918       0x5c build/app/core/ini.o
+ .text.ini_parse
+                0x00616974      0x126 build/app/core/ini.o
+                0x00616974                ini_parse
+ .text.ini_next_int
+                0x00616a9a       0x90 build/app/core/ini.o
+                0x00616a9a                ini_next_int
+ .text.ini_int  0x00616b2a       0x1c build/app/core/ini.o
+                0x00616b2a                ini_int
+ .text.same_ci  0x00616b46       0x42 build/app/core/files.o
+ .text.kit_uses
+                0x00616b88       0x46 build/app/core/files.o
+ .text.settings_save
+                0x00616bce       0x8a build/app/core/files.o
+ .text.copy_data
+                0x00616c58      0x126 build/app/core/files.o
+ .text.proj_key
+                0x00616d7e       0xe4 build/app/core/files.o
+ .text.last_key
+                0x00616e62       0xb8 build/app/core/files.o
+ .text.two_ints
+                0x00616f1a       0x4c build/app/core/files.o
+ .text.project_dir.part.0
+                0x00616f66       0x24 build/app/core/files.o
+ .text.name_index.constprop.0
+                0x00616f8a       0x32 build/app/core/files.o
+ .text.kit_key  0x00616fbc      0xb6a build/app/core/files.o
+ .text.mode_name
+                0x00617b26       0x1e build/app/core/files.o
+                0x00617b26                mode_name
+ .text.env_mode_name
+                0x00617b44       0x1e build/app/core/files.o
+                0x00617b44                env_mode_name
+ .text.filter_name
+                0x00617b62       0x1e build/app/core/files.o
+                0x00617b62                filter_name
+ .text.autopan_name
+                0x00617b80       0x1e build/app/core/files.o
+                0x00617b80                autopan_name
+ .text.kit_save
+                0x00617b9e      0x320 build/app/core/files.o
+                0x00617b9e                kit_save
+ .text.kit_load
+                0x00617ebe       0x94 build/app/core/files.o
+                0x00617ebe                kit_load
+ .text.kit_release
+                0x00617f52       0x68 build/app/core/files.o
+                0x00617f52                kit_release
+ .text.project_dir
+                0x00617fba       0x46 build/app/core/files.o
+                0x00617fba                project_dir
+ .text.sample_used
+                0x00618000      0x10c build/app/core/files.o
+ .text.project_save
+                0x0061810c       0xa6 build/app/core/files.o
+                0x0061810c                project_save
+ .text.project_load
+                0x006181b2       0x8c build/app/core/files.o
+                0x006181b2                project_load
+ .text.project_create
+                0x0061823e       0xfe build/app/core/files.o
+                0x0061823e                project_create
+ .text.project_plan_sample
+                0x0061833c      0x1f6 build/app/core/files.o
+                0x0061833c                project_plan_sample
+ .text.project_unused_samples
+                0x00618532      0x17a build/app/core/files.o
+                0x00618532                project_unused_samples
+ .text.project_rename
+                0x006186ac       0x84 build/app/core/files.o
+                0x006186ac                project_rename
+ .text.last_project
+                0x00618730       0x6c build/app/core/files.o
+                0x00618730                last_project
+ .text.set_last_project
+                0x0061879c       0x1e build/app/core/files.o
+                0x0061879c                set_last_project
+ .text.set_import_16
+                0x006187ba       0x20 build/app/core/files.o
+                0x006187ba                set_import_16
+ .text.set_ram_limit
+                0x006187da       0x26 build/app/core/files.o
+                0x006187da                set_ram_limit
+ .text.stream_by_size
+                0x00618800       0x24 build/app/core/files.o
+                0x00618800                stream_by_size
+ .text.kit_resolve
+                0x00618824       0xd4 build/app/core/files.o
+                0x00618824                kit_resolve
+ .text.dm_list  0x006188f8      0x16a build/app/core/files.o
+                0x006188f8                dm_list
+ .text.dm_copy_file
+                0x00618a62       0x1a build/app/core/files.o
+                0x00618a62                dm_copy_file
+ .text.dm_copy_into
+                0x00618a7c       0x72 build/app/core/files.o
+                0x00618a7c                dm_copy_into
+ .text.dm_copy_tree
+                0x00618aee       0xcc build/app/core/files.o
+                0x00618aee                dm_copy_tree
+ .text.project_copy
+                0x00618bba       0x84 build/app/core/files.o
+                0x00618bba                project_copy
+ .text.dm_remove_tree
+                0x00618c3e       0x9c build/app/core/files.o
+                0x00618c3e                dm_remove_tree
+ .text.project_remove
+                0x00618cda       0x3c build/app/core/files.o
+                0x00618cda                project_remove
+ .text.parse_hex
+                0x00618d16       0x7c build/app/core/patfile.o
+ .text.pat_key  0x00618d92      0x2c2 build/app/core/patfile.o
+ .text.trkpat_save
+                0x00619054      0x126 build/app/core/patfile.o
+                0x00619054                trkpat_save
+ .text.trkpat_load
+                0x0061917a       0x28 build/app/core/patfile.o
+                0x0061917a                trkpat_load
+ .text.rnd      0x006191a2       0x1e build/app/core/mixspan_check.o
+ .text.ref_mono
+                0x006191c0       0x94 build/app/core/mixspan_check.o
+ .text.ref_stereo
+                0x00619254       0xae build/app/core/mixspan_check.o
+ .text.mixspan_compare
+                0x00619302      0x248 build/app/core/mixspan_check.o
+                0x00619302                mixspan_compare
+ .text.mixspan_check
+                0x0061954a       0x24 build/app/core/mixspan_check.o
+                0x0061954a                mixspan_check
+ .text.mixspan_check_unity
+                0x0061956e       0x32 build/app/core/mixspan_check.o
+                0x0061956e                mixspan_check_unity
+ .text.dmf_open
+                0x006195a0       0x5e build/app/ui/io_fatfs.o
+                0x006195a0                dmf_open
+ .text.dmf_close
+                0x006195fe       0x2e build/app/ui/io_fatfs.o
+                0x006195fe                dmf_close
+ .text.dmf_fastseek
+                0x0061962c       0x86 build/app/ui/io_fatfs.o
+                0x0061962c                dmf_fastseek
+ .text.dm_us    0x006196b2        0x6 build/app/ui/io_fatfs.o
+                0x006196b2                dm_us
+ .text.dm_fragments
+                0x006196b8       0x7c build/app/ui/io_fatfs.o
+                0x006196b8                dm_fragments
+ .text.dmf_read_le16
+                0x00619734       0xec build/app/ui/io_fatfs.o
+                0x00619734                dmf_read_le16
+ .text.dmf_expand
+                0x00619820       0x1e build/app/ui/io_fatfs.o
+                0x00619820                dmf_expand
+ .text.dm_lock  0x0061983e       0x64 build/app/ui/io_fatfs.o
+                0x0061983e                dm_lock
+ .text.dmf_read
+                0x006198a2       0x3c build/app/ui/io_fatfs.o
+                0x006198a2                dmf_read
+ .text.dmf_write
+                0x006198de       0x32 build/app/ui/io_fatfs.o
+                0x006198de                dmf_write
+ .text.dmf_seek
+                0x00619910       0x22 build/app/ui/io_fatfs.o
+                0x00619910                dmf_seek
+ .text.dmf_size
+                0x00619932        0xa build/app/ui/io_fatfs.o
+                0x00619932                dmf_size
+ .text.dmf_gets
+                0x0061993c       0xa0 build/app/ui/io_fatfs.o
+                0x0061993c                dmf_gets
+ .text.dmf_printf
+                0x006199dc       0x4a build/app/ui/io_fatfs.o
+                0x006199dc                dmf_printf
+ .text.dmd_open
+                0x00619a26       0x3a build/app/ui/io_fatfs.o
+                0x00619a26                dmd_open
+ .text.dmd_read
+                0x00619a60       0x7e build/app/ui/io_fatfs.o
+                0x00619a60                dmd_read
+ .text.dmd_close
+                0x00619ade       0x1c build/app/ui/io_fatfs.o
+                0x00619ade                dmd_close
+ .text.dm_mkdir
+                0x00619afa       0x1e build/app/ui/io_fatfs.o
+                0x00619afa                dm_mkdir
+ .text.dm_exists
+                0x00619b18       0x30 build/app/ui/io_fatfs.o
+                0x00619b18                dm_exists
+ .text.dm_stat  0x00619b48       0x32 build/app/ui/io_fatfs.o
+                0x00619b48                dm_stat
+ .text.dm_remove
+                0x00619b7a       0x14 build/app/ui/io_fatfs.o
+                0x00619b7a                dm_remove
+ .text.dm_rename
+                0x00619b8e       0x18 build/app/ui/io_fatfs.o
+                0x00619b8e                dm_rename
+ .text.dm_alloc
+                0x00619ba6        0x6 build/app/ui/io_fatfs.o
+                0x00619ba6                dm_alloc
+ .text.dm_free  0x00619bac        0x6 build/app/ui/io_fatfs.o
+                0x00619bac                dm_free
+ .text.dm_sleep_ms
+                0x00619bb2       0x14 build/app/ui/io_fatfs.o
+                0x00619bb2                dm_sleep_ms
+ .text.dm_progress
+                0x00619bc6       0x56 build/app/ui/io_fatfs.o
+                0x00619bc6                dm_progress
+ .text.same_ci  0x00619c1c       0x42 build/app/ui/app.o
+ .text.scale_pos
+                0x00619c5e       0x34 build/app/ui/app.o
+ .text.resample_label
+                0x00619c92       0x1a build/app/ui/app.o
+ .text.import16_label
+                0x00619cac       0x34 build/app/ui/app.o
+ .text.pat_hash
+                0x00619ce0       0x30 build/app/ui/app.o
+ .text.sig_take
+                0x00619d10       0x2a build/app/ui/app.o
+ .text.sig_same
+                0x00619d3a       0x52 build/app/ui/app.o
+ .text.pad_play
+                0x00619d8c       0x6e build/app/ui/app.o
+ .text.env_toggle
+                0x00619dfa       0x62 build/app/ui/app.o
+ .text.env_label
+                0x00619e5c       0x32 build/app/ui/app.o
+ .text.import16_toggle
+                0x00619e8e       0x56 build/app/ui/app.o
+ .text.render_cb
+                0x00619ee4        0x6 build/app/ui/app.o
+ .text.kit_hash
+                0x00619eea       0x26 build/app/ui/app.o
+ .text.mark_saved
+                0x00619f10       0x2e build/app/ui/app.o
+ .text.fmt_secs
+                0x00619f3e       0x48 build/app/ui/app.o
+                0x00619f3e                fmt_secs
+ .text.app_kit_path
+                0x00619f86       0x46 build/app/ui/app.o
+                0x00619f86                app_kit_path
+ .text.app_sample_path
+                0x00619fcc       0x1e build/app/ui/app.o
+                0x00619fcc                app_sample_path
+ .text.app_mark_kit
+                0x00619fea       0x36 build/app/ui/app.o
+                0x00619fea                app_mark_kit
+ .text.app_set_stream
+                0x0061a020      0x130 build/app/ui/app.o
+                0x0061a020                app_set_stream
+ .text.app_mark_pattern
+                0x0061a150       0x30 build/app/ui/app.o
+                0x0061a150                app_mark_pattern
+ .text.app_pattern_path
+                0x0061a180       0x46 build/app/ui/app.o
+                0x0061a180                app_pattern_path
+ .text.app_save_now
+                0x0061a1c6      0x198 build/app/ui/app.o
+                0x0061a1c6                app_save_now
+ .text.app_resample_imported
+                0x0061a35e      0x420 build/app/ui/app.o
+                0x0061a35e                app_resample_imported
+ .text.app_power_off
+                0x0061a77e       0x2c build/app/ui/app.o
+ .text.storage_back
+                0x0061a7aa      0x30a build/app/ui/app.o
+ .text.app_save_all
+                0x0061aab4       0xb8 build/app/ui/app.o
+                0x0061aab4                app_save_all
+ .text.app_pattern_discard
+                0x0061ab6c       0x24 build/app/ui/app.o
+                0x0061ab6c                app_pattern_discard
+ .text.app_log_streams
+                0x0061ab90       0x64 build/app/ui/app.o
+                0x0061ab90                app_log_streams
+ .text.app_sys_menu
+                0x0061abf4       0x6c build/app/ui/app.o
+                0x0061abf4                app_sys_menu
+ .text.app_open_pattern
+                0x0061ac60       0xec build/app/ui/app.o
+                0x0061ac60                app_open_pattern
+ .text.app_open_project
+                0x0061ad4c      0x1de build/app/ui/app.o
+                0x0061ad4c                app_open_project
+ .text.open_project.part.0
+                0x0061af2a       0x80 build/app/ui/app.o
+ .text.app_close_project
+                0x0061afaa       0x40 build/app/ui/app.o
+                0x0061afaa                app_close_project
+ .text.app_sample_converted
+                0x0061afea       0xa6 build/app/ui/app.o
+                0x0061afea                app_sample_converted
+ .text.app_set_slot
+                0x0061b090      0x2fc build/app/ui/app.o
+                0x0061b090                app_set_slot
+ .text.app_idle
+                0x0061b38c      0x436 build/app/ui/app.o
+                0x0061b38c                app_idle
+ .text.app_common_event
+                0x0061b7c2       0xe6 build/app/ui/app.o
+                0x0061b7c2                app_common_event
+ .text.app_redraw
+                0x0061b8a8       0x9a build/app/ui/app.o
+                0x0061b8a8                app_redraw
+ .text.app_main
+                0x0061b942      0x2b8 build/app/ui/app.o
+                0x0061b942                app_main
+ .text.sel_clamp
+                0x0061bbfa       0x46 build/app/ui/screens.o
+ .text.home_item
+                0x0061bc40       0xce build/app/ui/screens.o
+ .text.br_load  0x0061bd0e      0x208 build/app/ui/screens.o
+ .text.br_item  0x0061bf16       0x88 build/app/ui/screens.o
+ .text.br_path.constprop.0
+                0x0061bf9e       0x4a build/app/ui/screens.o
+ .text.home_draw
+                0x0061bfe8      0x10e build/app/ui/screens.o
+                0x0061bfe8                home_draw
+ .text.browser_pick
+                0x0061c0f6      0x724 build/app/ui/screens.o
+                0x0061c0f6                browser_pick
+ .text.home_event
+                0x0061c81a      0x1a8 build/app/ui/screens.o
+                0x0061c81a                home_event
+ .text.mixspan_select
+                0x0061c9c2      0x1c6 build/app/ui/mixspan_sel.o
+                0x0061c9c2                mixspan_select
+ .text.sync_kit
+                0x0061cb88       0x3e build/app/ui/scr_tracker.o
+ .text.tracker_source
+                0x0061cbc6       0x32 build/app/ui/scr_tracker.o
+ .text.lcd_text
+                0x0061cbf8       0x6e build/app/ui/scr_tracker.o
+ .text.rec_write
+                0x0061cc66       0x72 build/app/ui/scr_tracker.o
+ .text.pat_exists
+                0x0061ccd8       0x3a build/app/ui/scr_tracker.o
+ .text.free_pat_name
+                0x0061cd12       0x4a build/app/ui/scr_tracker.o
+ .text.result   0x0061cd5c       0xd4 build/app/ui/scr_tracker.o
+ .text.input    0x0061ce30       0x7a build/app/ui/scr_tracker.o
+ .text.trk_emit
+                0x0061ceaa       0x7a build/app/ui/scr_tracker.o
+ .text.tracker_init
+                0x0061cf24       0x62 build/app/ui/scr_tracker.o
+                0x0061cf24                tracker_init
+ .text.tracker_song
+                0x0061cf86        0xa build/app/ui/scr_tracker.o
+                0x0061cf86                tracker_song
+ .text.tracker_stop
+                0x0061cf90       0x30 build/app/ui/scr_tracker.o
+                0x0061cf90                tracker_stop
+ .text.tracker_draw
+                0x0061cfc0       0xc2 build/app/ui/scr_tracker.o
+                0x0061cfc0                tracker_draw
+ .text.tracker_rec_on
+                0x0061d082        0x8 build/app/ui/scr_tracker.o
+                0x0061d082                tracker_rec_on
+ .text.tracker_pad
+                0x0061d08a      0x14a build/app/ui/scr_tracker.o
+                0x0061d08a                tracker_pad
+ .text.tracker_pattern_menu
+                0x0061d1d4      0x344 build/app/ui/scr_tracker.o
+                0x0061d1d4                tracker_pattern_menu
+ .text.tracker_event
+                0x0061d518      0x1d0 build/app/ui/scr_tracker.o
+                0x0061d518                tracker_event
+ .text.exists   0x0061d6e8       0x3c build/app/ui/scr_project.o
+ .text.app_ask_name
+                0x0061d724       0x98 build/app/ui/scr_project.o
+                0x0061d724                app_ask_name
+ .text.app_pick
+                0x0061d7bc       0xcc build/app/ui/scr_project.o
+                0x0061d7bc                app_pick
+ .text.project_menu
+                0x0061d888      0x8d8 build/app/ui/scr_project.o
+                0x0061d888                project_menu
+ .text.bg_task  0x0061e160      0x118 build/app/ui/bgcopy.o
+ .text.bg_init  0x0061e278       0x3a build/app/ui/bgcopy.o
+                0x0061e278                bg_init
+ .text.bg_copy  0x0061e2b2       0xd6 build/app/ui/bgcopy.o
+                0x0061e2b2                bg_copy
+ .text.bg_pending_src
+                0x0061e388       0x8e build/app/ui/bgcopy.o
+                0x0061e388                bg_pending_src
+ .text.bg_taken
+                0x0061e416       0x70 build/app/ui/bgcopy.o
+                0x0061e416                bg_taken
+ .text.bg_busy  0x0061e486       0x4a build/app/ui/bgcopy.o
+                0x0061e486                bg_busy
+ .text.bg_poll  0x0061e4d0       0xd0 build/app/ui/bgcopy.o
+                0x0061e4d0                bg_poll
+ .text.bg_wait  0x0061e5a0      0x104 build/app/ui/bgcopy.o
+                0x0061e5a0                bg_wait
+ .text.strm_task
+                0x0061e6a4       0x20 build/app/ui/strmtask.o
+ .text.strm_task_start
+                0x0061e6c4       0x2e build/app/ui/strmtask.o
+                0x0061e6c4                strm_task_start
+ .text.change   0x0061e6f2      0x748 build/app/ui/scr_sample.o
+ .text.fmt_ms.constprop.0
+                0x0061ee3a       0x68 build/app/ui/scr_sample.o
+ .text.item     0x0061eea2      0x74a build/app/ui/scr_sample.o
+ .text.sample_settings
+                0x0061f5ec      0x528 build/app/ui/scr_sample.o
+                0x0061f5ec                sample_settings
+ .text.cpulog_flush
+                0x0061fb14        0x2 build/app/ui/cpulog.o
+                0x0061fb14                cpulog_flush
+ .text.cpulog_start
+                0x0061fb16        0x2 build/app/ui/cpulog.o
+                0x0061fb16                cpulog_start
+ .text          0x0061fb18       0x16 build/kernel/src/start.o
+                0x0061fb18                exc_default
+ *fill*         0x0061fb2e        0x2 
+ .text          0x0061fb30       0xe0 build/kernel/port/portasm.o
+                0x0061fb30                ulPortSetIPL
+                0x0061fb58                vPortYieldTrap
+                0x0061fb94                vPortTickISR
+                0x0061fbf2                vPortStartFirstTask
+ .text.vis      0x0061fc10       0x3a build/tracker/tracker.o
+ .text.next_in  0x0061fc4a       0x38 build/tracker/tracker.o
+ .text.prev_in  0x0061fc82       0x3c build/tracker/tracker.o
+ .text.line_index
+                0x0061fcbe       0x6e build/tracker/tracker.o
+ .text.normalize
+                0x0061fd2c       0xba build/tracker/tracker.o
+ .text.remember
+                0x0061fde6       0x1a build/tracker/tracker.o
+ .text.l_ch     0x0061fe00       0x2a build/tracker/tracker.o
+ .text.l_str    0x0061fe2a       0x26 build/tracker/tracker.o
+ .text.l_dec    0x0061fe50       0x86 build/tracker/tracker.o
+ .text.l_hex2   0x0061fed6       0x4c build/tracker/tracker.o
+ .text.l_out    0x0061ff22       0x7c build/tracker/tracker.o
+ .text.gap      0x0061ff9e       0x2a build/tracker/tracker.o
+ .text.new_track
+                0x0061ffc8       0x4c build/tracker/tracker.o
+ .text.up.part.0
+                0x00620014       0x78 build/tracker/tracker.o
+ .text.down     0x0062008c       0x72 build/tracker/tracker.o
+ .text.insert   0x006200fe       0xc6 build/tracker/tracker.o
+ .text.edit_cell
+                0x006201c4      0x180 build/tracker/tracker.o
+ .text.trk_song_init
+                0x00620344       0x5e build/tracker/tracker.o
+                0x00620344                trk_song_init
+ .text.trk_note_name
+                0x006203a2       0x5e build/tracker/tracker.o
+                0x006203a2                trk_note_name
+ .text.trk_edit_init
+                0x00620400       0x5a build/tracker/tracker.o
+                0x00620400                trk_edit_init
+ .text.trk_edit_set_filter
+                0x0062045a       0x26 build/tracker/tracker.o
+                0x0062045a                trk_edit_set_filter
+ .text.trk_edit_input
+                0x00620480      0x23c build/tracker/tracker.o
+                0x00620480                trk_edit_input
+ .text.trk_edit_put
+                0x006206bc       0xd6 build/tracker/tracker.o
+                0x006206bc                trk_edit_put
+ .text.trk_view_draw
+                0x00620792      0x66a build/tracker/tracker.o
+                0x00620792                trk_view_draw
+ .text.recalc   0x00620dfc       0x72 build/tracker/trk_play.o
+ .text.trk_play_init
+                0x00620e6e       0x38 build/tracker/trk_play.o
+                0x00620e6e                trk_play_init
+ .text.trk_play_start
+                0x00620ea6        0xc build/tracker/trk_play.o
+                0x00620ea6                trk_play_start
+ .text.trk_play_stop
+                0x00620eb2        0xc build/tracker/trk_play.o
+                0x00620eb2                trk_play_stop
+ .text.trk_play_step
+                0x00620ebe       0x3a build/tracker/trk_play.o
+                0x00620ebe                trk_play_step
+ .text.trk_play_process
+                0x00620ef8      0x170 build/tracker/trk_play.o
+                0x00620ef8                trk_play_process
+ .text.trk_play_nearest
+                0x00621068       0xb2 build/tracker/trk_play.o
+                0x00621068                trk_play_nearest
+ *(.rodata .rodata.*)
+ .rodata.main.str1.1
+                0x0062111a     0x36f6 build/kernel/src/main.o
+                                0x149 (tamaño antes de la relajación)
+ .rodata.vsnprintf.str1.1
+                0x00624810       0x29 build/kernel/src/printf.o
+ .rodata.screen.str1.1
+                0x00624810        0xb build/kernel/src/panic.o
+ .rodata.panic.str1.1
+                0x00624810        0xe build/kernel/src/panic.o
+ .rodata        0x00624810       0x42 build/kernel/src/panic.o
+ .rodata.panic_exception.str1.1
+                0x00624852       0xe6 build/kernel/src/panic.o
+ .rodata.vAssertCalled.str1.1
+                0x00624852        0xd build/kernel/src/panic.o
+ .rodata.vApplicationStackOverflowHook.str1.1
+                0x00624852       0x13 build/kernel/src/panic.o
+ .rodata.vApplicationMallocFailedHook.str1.1
+                0x00624852       0x15 build/kernel/src/panic.o
+ .rodata.setup  0x00624852       0x12 build/kernel/src/qspi.o
+ .rodata.off.0  0x00624864        0x3 build/kernel/src/lcd.o
+ .rodata.init_seq
+                0x00624867        0xb build/kernel/src/lcd.o
+ .rodata.extra5x7
+                0x00624872        0xa build/kernel/src/gfx.o
+ .rodata.font5x7
+                0x0062487c      0x1db build/kernel/src/gfx.o
+ .rodata.panel_task.str1.1
+                0x00624a57       0x13 build/kernel/src/panel.o
+ .rodata.key_name.str1.1
+                0x00624a57        0x6 build/kernel/src/panel.o
+ .rodata.panel_init.str1.1
+                0x00624a57       0x1b build/kernel/src/panel.o
+ .rodata.panel_start.str1.1
+                0x00624a57        0x6 build/kernel/src/panel.o
+ .rodata.CSWTCH.108
+                0x00624a57       0x17 build/kernel/src/panel.o
+ .rodata.base.2
+                0x00624a6e        0x3 build/kernel/src/panel.o
+ .rodata.str1.1
+                0x00624a71       0xad build/kernel/src/panel.o
+ *fill*         0x00624a71        0x1 
+ .rodata.led_bits
+                0x00624a72       0x1c build/kernel/src/panel.o
+ .rodata.names  0x00624a8e       0x88 build/kernel/src/panel.o
+ .rodata.adcmap
+                0x00624b16       0x28 build/kernel/src/panel.o
+ .rodata.colmask
+                0x00624b3e       0x10 build/kernel/src/panel.o
+ .rodata.keymap
+                0x00624b4e       0x20 build/kernel/src/panel.o
+ .rodata.sd_write_window.str1.1
+                0x00624b6e       0x1d build/kernel/src/sd.o
+ .rodata.sd_init.str1.1
+                0x00624b6e       0x27 build/kernel/src/sd.o
+ .rodata.sd_write.str1.1
+                0x00624b6e       0x25 build/kernel/src/sd.o
+ .rodata.write_packet.str1.1
+                0x00624b6e       0x13 build/kernel/src/sdhost.o
+ .rodata.write_multi.str1.1
+                0x00624b6e       0x3b build/kernel/src/sdhost.o
+ .rodata.sdh_init.str1.1
+                0x00624b6e       0x88 build/kernel/src/sdhost.o
+ .rodata.sdh_high_speed.str1.1
+                0x00624b6e       0x3a build/kernel/src/sdhost.o
+ .rodata.sdh_enable_hs.str1.1
+                0x00624b6e       0x3b build/kernel/src/sdhost.o
+ .rodata.sdh_recover.str1.1
+                0x00624b6e       0x2b build/kernel/src/sdhost.o
+ .rodata.sdh_write.str1.1
+                0x00624b6e       0x67 build/kernel/src/sdhost.o
+ .rodata.sdh_read.str1.1
+                0x00624b6e       0x19 build/kernel/src/sdhost.o
+ .rodata.sdh_bench.str1.1
+                0x00624b6e       0x40 build/kernel/src/sdhost.o
+ .rodata.str1.1
+                0x00624b6e       0x74 build/kernel/src/sdhost.o
+ .rodata.t.1    0x00624b6e       0x90 build/kernel/src/sdhost.o
+ .rodata.usb_on.str1.1
+                0x00624bfe       0x13 build/kernel/src/usb.o
+ .rodata.usb_off.str1.1
+                0x00624bfe       0x17 build/kernel/src/usb.o
+ .rodata.fs_strerror.str1.1
+                0x00624bfe        0x2 build/kernel/src/fs.o
+ .rodata.fs_mount.str1.1
+                0x00624bfe       0x86 build/kernel/src/fs.o
+ .rodata.fs_unmount.str1.1
+                0x00624bfe        0xf build/kernel/src/fs.o
+ .rodata.str1.1
+                0x00624bfe       0xef build/kernel/src/fs.o
+ .rodata.t.1    0x00624bfe       0x14 build/kernel/src/fs.o
+ .rodata.fr_names
+                0x00624c12       0x50 build/kernel/src/fs.o
+ .rodata.pool_init.str1.1
+                0x00624c62        0xf build/kernel/src/mempool.o
+ .rodata.pool_alloc.str1.1
+                0x00624c62       0x13 build/kernel/src/mempool.o
+ .rodata.pool_free.str1.1
+                0x00624c62       0x13 build/kernel/src/mempool.o
+ .rodata.bench.str1.1
+                0x00624c62       0x2d build/kernel/src/audio.o
+ .rodata.audio_task.str1.1
+                0x00624c62       0x19 build/kernel/src/audio.o
+ .rodata.audio_log_regs.str1.1
+                0x00624c62       0xb5 build/kernel/src/audio.o
+ .rodata.audio_init.str1.1
+                0x00624c62       0x5d build/kernel/src/audio.o
+ .rodata.sine256
+                0x00624c62      0x202 build/kernel/src/audio.o
+ .rodata.packet.str1.1
+                0x00624e64       0x17 build/kernel/src/dsp.o
+ .rodata.dsp_log_rx.str1.1
+                0x00624e64       0x16 build/kernel/src/dsp.o
+ .rodata.dsp_start_own.str1.1
+                0x00624e64       0x35 build/kernel/src/dsp.o
+ .rodata.scr_dspprobe.str1.1
+                0x00624e64      0xbfc build/kernel/src/dspprobe.o
+ .rodata.str1.1
+                0x00624e64       0x72 build/kernel/src/dspprobe.o
+ .rodata.nm.0   0x00624e64       0x14 build/kernel/src/dspprobe.o
+ .rodata.nm.1   0x00624e78       0x14 build/kernel/src/dspprobe.o
+ .rodata.ix.2   0x00624e8c        0x5 build/kernel/src/dspprobe.o
+ .rodata.menu_item.str1.1
+                0x00624e91        0x4 build/kernel/src/uikit.o
+ .rodata.wrap2.str1.1
+                0x00624e91        0x6 build/kernel/src/uikit.o
+ .rodata.ui_list_draw.str1.1
+                0x00624e91        0x3 build/kernel/src/uikit.o
+ .rodata.ui_message.str1.1
+                0x00624e91        0x4 build/kernel/src/uikit.o
+ .rodata.ui_confirm.str1.1
+                0x00624e91        0x7 build/kernel/src/uikit.o
+ .rodata.ui_menu_k.str1.1
+                0x00624e91        0xe build/kernel/src/uikit.o
+ .rodata.ui_text_input.str1.1
+                0x00624e91       0x2c build/kernel/src/uikit.o
+ .rodata.charset
+                0x00624e91       0x49 build/kernel/src/uikit.o
+ .rodata.capture_save.str1.1
+                0x00624eda       0x2e build/kernel/src/sys.o
+ .rodata.cpu_log.str1.1
+                0x00624eda       0x15 build/kernel/src/sys.o
+ .rodata.boot_line.str1.1
+                0x00624eda        0xb build/kernel/src/sys.o
+ .rodata.wt_pass.constprop.0.str1.1
+                0x00624eda       0x34 build/kernel/src/sys.o
+ .rodata.wav_find.constprop.0.str1.1
+                0x00624eda        0xa build/kernel/src/sys.o
+ .rodata.sys_task.str1.1
+                0x00624eda       0x9c build/kernel/src/sys.o
+ .rodata.leave_step.isra.0.str1.1
+                0x00624eda        0xe build/kernel/src/sys.o
+ .rodata.leave_kernel.str1.1
+                0x00624eda       0x1c build/kernel/src/sys.o
+ .rodata.sys_shutdown.str1.1
+                0x00624eda       0x1a build/kernel/src/sys.o
+ .rodata.sys_get_event.str1.1
+                0x00624eda       0x1d build/kernel/src/sys.o
+ .rodata.scr_wrtest.str1.1
+                0x00624eda      0x11e build/kernel/src/sys.o
+ .rodata.sys_menu.str1.1
+                0x00624eda      0x6f3 build/kernel/src/sys.o
+ .rodata.sys_start.str1.1
+                0x00624eda        0x4 build/kernel/src/sys.o
+ .rodata.vals.0
+                0x00624eda       0x1f build/kernel/src/sys.o
+ .rodata.str1.1
+                0x00624ef9       0xa1 build/kernel/src/sys.o
+ *fill*         0x00624ef9        0x1 
+ .rodata.name.2
+                0x00624efa       0x14 build/kernel/src/sys.o
+ .rodata.chunks.3
+                0x00624f0e       0x14 build/kernel/src/sys.o
+ .rodata.nm.4   0x00624f22       0x10 build/kernel/src/sys.o
+ .rodata.ln.7   0x00624f32       0x10 build/kernel/src/sys.o
+ .rodata.dv.8   0x00624f42        0x3 build/kernel/src/sys.o
+ *fill*         0x00624f45        0x1 
+ .rodata.m.9    0x00624f46       0x32 build/kernel/src/sys.o
+ .rodata.menu_items
+                0x00624f78       0x1e build/kernel/src/sys.o
+ .rodata.prvInitialiseNewTask.constprop.0.str1.1
+                0x00624f96       0x24 build/kernel/third_party/freertos/tasks.o
+ .rodata.vTaskStartScheduler.str1.1
+                0x00624f96        0x5 build/kernel/third_party/freertos/tasks.o
+ .rodata.uxTopUsedPriority
+                0x00624f96        0x4 build/kernel/third_party/freertos/tasks.o
+ .rodata.xQueueGenericReset.str1.1
+                0x00624f9a       0x24 build/kernel/third_party/freertos/queue.o
+ .rodata.pvPortMalloc.str1.1
+                0x00624f9a       0x36 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .rodata.check_fs.str1.1
+                0x00624f9a        0x9 build/kernel/third_party/fatfs/ff.o
+ .rodata.follow_path.str1.1
+                0x00624f9a       0x10 build/kernel/third_party/fatfs/ff.o
+ .rodata.ExCvt  0x00624f9a       0x80 build/kernel/third_party/fatfs/ff.o
+ .rodata.LfnOfs
+                0x0062501a        0xd build/kernel/third_party/fatfs/ff.o
+ *fill*         0x00625027        0x1 
+ .rodata.cvt2.0
+                0x00625028       0xbc build/kernel/third_party/fatfs/ffunicode.o
+ .rodata.cvt1.1
+                0x006250e4      0x1f2 build/kernel/third_party/fatfs/ffunicode.o
+ .rodata.uc850  0x006252d6      0x100 build/kernel/third_party/fatfs/ffunicode.o
+ .rodata.wav_error.str1.1
+                0x006253d6        0x3 build/app/core/wav.o
+ .rodata.wav_read_info.str1.1
+                0x006253d6       0x22 build/app/core/wav.o
+ .rodata.str1.1
+                0x006253d6       0x49 build/app/core/wav.o
+ .rodata.CSWTCH.19
+                0x006253d6       0x18 build/app/core/wav.o
+ .rodata.load.str1.1
+                0x006253ee       0x35 build/app/core/smplib.o
+ .rodata.smp_get.str1.1
+                0x006253ee       0x12 build/app/core/smplib.o
+ .rodata.convert.str1.1
+                0x006253ee       0x42 build/app/core/wavconv.o
+ .rodata.dm_import_into.str1.1
+                0x006253ee        0x8 build/app/core/wavconv.o
+ .rodata.rs_kernel
+                0x006253ee     0x2002 build/app/core/rstab.o
+                0x006253ee                rs_kernel
+ .rodata.sw.0   0x006273f0        0x8 build/app/core/engine.o
+ .rodata.ss_zero
+                0x006273f8        0x4 build/app/core/engine.o
+ .rodata.wt_build.str1.1
+                0x006273fc       0x3e build/app/core/wavetable.o
+ .rodata.wt_sin_q
+                0x006273fc      0x802 build/app/core/wttab.o
+                0x006273fc                wt_sin_q
+ .rodata.flt_hz
+                0x00627bfe      0x100 build/app/core/flttab.o
+                0x00627bfe                flt_hz
+ .rodata.flt_g  0x00627cfe      0x204 build/app/core/flttab.o
+                0x00627cfe                flt_g
+ .rodata.settings_save.str1.1
+                0x00627f02      0x149 build/app/core/files.o
+ .rodata.copy_data.str1.1
+                0x00627f02        0x8 build/app/core/files.o
+ .rodata.proj_key.str1.1
+                0x00627f02       0x1f build/app/core/files.o
+ .rodata.last_key.str1.1
+                0x00627f02       0x1a build/app/core/files.o
+ .rodata.project_dir.part.0.str1.1
+                0x00627f02       0x16 build/app/core/files.o
+ .rodata.kit_key.str1.1
+                0x00627f02      0x189 build/app/core/files.o
+ .rodata.mode_name.str1.1
+                0x00627f02        0x2 build/app/core/files.o
+ .rodata.kit_save.str1.1
+                0x00627f02      0x390 build/app/core/files.o
+ .rodata.project_dir.str1.1
+                0x00627f02        0x9 build/app/core/files.o
+ .rodata.sample_used.str1.1
+                0x00627f02        0xa build/app/core/files.o
+ .rodata.project_save.str1.1
+                0x00627f02       0xbb build/app/core/files.o
+ .rodata.project_load.str1.1
+                0x00627f02        0xf build/app/core/files.o
+ .rodata.project_create.str1.1
+                0x00627f02       0x26 build/app/core/files.o
+ .rodata.project_plan_sample.str1.1
+                0x00627f02       0x18 build/app/core/files.o
+ .rodata.dm_copy_into.str1.1
+                0x00627f02        0x8 build/app/core/files.o
+ .rodata.str1.1
+                0x00627f02       0x4b build/app/core/files.o
+ .rodata.apans  0x00627f02       0x10 build/app/core/files.o
+ .rodata.ftypes
+                0x00627f12       0x14 build/app/core/files.o
+ .rodata.emodes
+                0x00627f26        0xc build/app/core/files.o
+ .rodata.modes  0x00627f32       0x14 build/app/core/files.o
+ .rodata.pat_key.str1.1
+                0x00627f46       0x23 build/app/core/patfile.o
+ .rodata.trkpat_save.str1.1
+                0x00627f46       0xe8 build/app/core/patfile.o
+ .rodata.base.0
+                0x00627f46        0x7 build/app/core/patfile.o
+ *fill*         0x00627f4d        0x1 
+ .rodata.tab_vol
+                0x00627f4e      0x100 build/app/core/tables.o
+                0x00627f4e                tab_vol
+ .rodata.tab_time_ms
+                0x0062804e      0x100 build/app/core/tables.o
+                0x0062804e                tab_time_ms
+ .rodata.tab_semi
+                0x0062814e       0x30 build/app/core/tables.o
+                0x0062814e                tab_semi
+ .rodata.tab_cents
+                0x0062817e      0x190 build/app/core/tables.o
+                0x0062817e                tab_cents
+ .rodata.tab_pan_r
+                0x0062830e      0x100 build/app/core/tables.o
+                0x0062830e                tab_pan_r
+ .rodata.tab_pan_l
+                0x0062840e      0x100 build/app/core/tables.o
+                0x0062840e                tab_pan_l
+ .rodata.CSWTCH.18
+                0x0062850e        0x6 build/app/core/mixspan_check.o
+ .rodata.dmd_read.str1.1
+                0x00628514        0x3 build/app/ui/io_fatfs.o
+ .rodata.dm_progress.str1.1
+                0x00628514        0xc build/app/ui/io_fatfs.o
+ .rodata.resample_label.str1.1
+                0x00628514       0x12 build/app/ui/app.o
+ .rodata.import16_label.str1.1
+                0x00628514       0x12 build/app/ui/app.o
+ .rodata.env_toggle.str1.1
+                0x00628514        0xe build/app/ui/app.o
+ .rodata.env_label.str1.1
+                0x00628514        0xf build/app/ui/app.o
+ .rodata.import16_toggle.str1.1
+                0x00628514       0x1f build/app/ui/app.o
+ .rodata.fmt_secs.str1.1
+                0x00628514        0x9 build/app/ui/app.o
+ .rodata.app_kit_path.str1.1
+                0x00628514        0xc build/app/ui/app.o
+ .rodata.app_set_stream.str1.1
+                0x00628514       0x40 build/app/ui/app.o
+ .rodata.app_pattern_path.str1.1
+                0x00628514       0x10 build/app/ui/app.o
+ .rodata.app_save_now.str1.1
+                0x00628514       0x44 build/app/ui/app.o
+ .rodata.app_resample_imported.str1.1
+                0x00628514       0xe8 build/app/ui/app.o
+ .rodata.storage_back.str1.1
+                0x00628514      0x155 build/app/ui/app.o
+ .rodata.app_save_all.str1.1
+                0x00628514       0x18 build/app/ui/app.o
+ .rodata.app_log_streams.str1.1
+                0x00628514       0x36 build/app/ui/app.o
+ .rodata.app_sys_menu.str1.1
+                0x00628514       0x26 build/app/ui/app.o
+ .rodata.app_open_pattern.str1.1
+                0x00628514       0x17 build/app/ui/app.o
+ .rodata.app_open_project.str1.1
+                0x00628514       0x5d build/app/ui/app.o
+ .rodata.app_close_project.str1.1
+                0x00628514        0x6 build/app/ui/app.o
+ .rodata.app_set_slot.str1.1
+                0x00628514       0x45 build/app/ui/app.o
+ .rodata.app_idle.str1.1
+                0x00628514       0x22 build/app/ui/app.o
+ .rodata.app_redraw.str1.1
+                0x00628514       0x21 build/app/ui/app.o
+ .rodata.str1.1
+                0x00628514       0x3d build/app/ui/app.o
+ .rodata.opt.2  0x00628514        0xc build/app/ui/app.o
+ .rodata.imp_name
+                0x00628520        0xc build/app/ui/app.o
+ .rodata.app_name
+                0x0062852c       0x12 build/app/ui/app.o
+                0x0062852c                app_name
+ .rodata.home_item.str1.1
+                0x0062853e       0x25 build/app/ui/screens.o
+ .rodata.br_load.str1.1
+                0x0062853e       0x3f build/app/ui/screens.o
+ .rodata.br_item.str1.1
+                0x0062853e       0x1a build/app/ui/screens.o
+ .rodata.br_path.constprop.0.str1.1
+                0x0062853e        0xa build/app/ui/screens.o
+ .rodata.home_draw.str1.1
+                0x0062853e       0x35 build/app/ui/screens.o
+ .rodata.browser_pick.str1.1
+                0x0062853e      0x11a build/app/ui/screens.o
+ .rodata.home_event.str1.1
+                0x0062853e       0x42 build/app/ui/screens.o
+ .rodata.mixspan_select.str1.1
+                0x0062853e       0x49 build/app/ui/mixspan_sel.o
+ .rodata.str1.1
+                0x0062853e        0xa build/app/ui/mixspan_sel.o
+ .rodata.v.0    0x0062853e       0x18 build/app/ui/mixspan_sel.o
+ .rodata.free_pat_name.str1.1
+                0x00628556        0xb build/app/ui/scr_tracker.o
+ .rodata.tracker_draw.str1.1
+                0x00628556        0xd build/app/ui/scr_tracker.o
+ .rodata        0x00628556       0x10 build/app/ui/scr_tracker.o
+ .rodata.tracker_pattern_menu.str1.1
+                0x00628566       0xb6 build/app/ui/scr_tracker.o
+ .rodata.str1.1
+                0x00628566       0x18 build/app/ui/scr_tracker.o
+ .rodata.items.0
+                0x00628566       0x14 build/app/ui/scr_tracker.o
+ .rodata.app_ask_name.str1.1
+                0x0062857a        0xe build/app/ui/scr_project.o
+ .rodata.app_pick.str1.1
+                0x0062857a        0xb build/app/ui/scr_project.o
+ .rodata.project_menu.str1.1
+                0x0062857a      0x314 build/app/ui/scr_project.o
+ .rodata.kb.2   0x0062857a       0x34 build/app/ui/scr_project.o
+ .rodata.str1.1
+                0x006285ae       0x3c build/app/ui/scr_project.o
+ .rodata.items.5
+                0x006285ae       0x2c build/app/ui/scr_project.o
+ .rodata.bg_task.str1.1
+                0x006285da       0x1f build/app/ui/bgcopy.o
+ .rodata.bg_init.str1.1
+                0x006285da        0x7 build/app/ui/bgcopy.o
+ .rodata.bg_poll.str1.1
+                0x006285da       0x3b build/app/ui/bgcopy.o
+ .rodata.bg_wait.str1.1
+                0x006285da       0x20 build/app/ui/bgcopy.o
+ .rodata.strm_task_start.str1.1
+                0x006285da        0x8 build/app/ui/strmtask.o
+ .rodata.fmt_ms.constprop.0.str1.1
+                0x006285da        0xe build/app/ui/scr_sample.o
+ .rodata.item.str1.1
+                0x006285da       0xe3 build/app/ui/scr_sample.o
+ .rodata.sample_settings.str1.1
+                0x006285da       0x2e build/app/ui/scr_sample.o
+ .rodata.str1.1
+                0x006285da      0x1a1 build/app/ui/scr_sample.o
+ .rodata.pname  0x006285da       0xdc build/app/ui/scr_sample.o
+ *fill*         0x006286b6        0x2 
+ .rodata.dsp    0x006286b8     0x8654 build/kernel/src/dsp_blobs.o
+                0x006286b8                dsp_part0
+                0x0062a790                dsp_part0_end
+                0x0062a790                dsp_part1
+                0x0062e000                dsp_own
+                0x0062e000                dsp_part1_end
+                0x006300d8                dsp_probe
+                0x006300d8                dsp_own_end
+                0x00630d0c                dsp_probe_end
+ .rodata.trk_view_draw.str1.1
+                0x00630d0c       0x1c build/tracker/tracker.o
+ .rodata.hx.0   0x00630d0c       0x11 build/tracker/tracker.o
+ .rodata.nm.1   0x00630d1d       0x19 build/tracker/tracker.o
+                0x00630d38                        . = ALIGN (0x4)
+ *fill*         0x00630d36        0x2 
+
+.data           0x00630d38      0x15c
+ *(.data .data.*)
+ .data.cur      0x00630d38        0x4 build/kernel/src/qspi.o
+ .data.sent.1   0x00630d3c        0x2 build/kernel/src/panel.o
+ *fill*         0x00630d3e        0x2 
+ .data.rep_code
+                0x00630d40        0x1 build/kernel/src/panel.o
+ *fill*         0x00630d41        0x3 
+ .data.led_named
+                0x00630d44        0x4 build/kernel/src/panel.o
+ .data.fader_last
+                0x00630d48        0x4 build/kernel/src/panel.o
+ .data.wr_multi
+                0x00630d4c        0x4 build/kernel/src/sdhost.o
+ .data.wr_pre   0x00630d50        0x4 build/kernel/src/sdhost.o
+ .data.tx_loop  0x00630d54        0x4 build/kernel/src/sdhost.o
+ .data.rx_loop  0x00630d58        0x4 build/kernel/src/sdhost.o
+ .data.wrm_div  0x00630d5c        0x1 build/kernel/src/sdhost.o
+ *fill*         0x00630d5d        0x3 
+ .data.rx_fall  0x00630d60        0x4 build/kernel/src/sdhost.o
+ .data.clk_div  0x00630d64        0x1 build/kernel/src/sdhost.o
+ *fill*         0x00630d65        0x3 
+ .data.rd_multi
+                0x00630d68        0x4 build/kernel/src/sdhost.o
+ .data.dstat    0x00630d6c        0x1 build/kernel/src/fs.o
+ *fill*         0x00630d6d        0x3 
+ .data.cap_ipos
+                0x00630d70        0x4 build/kernel/src/audio.o
+ .data.cap_pos  0x00630d74        0x4 build/kernel/src/audio.o
+ .data.rate     0x00630d78        0x4 build/kernel/src/audio.o
+ .data.appname  0x00630d7c        0x4 build/kernel/src/sys.o
+ .data.ulCriticalNesting
+                0x00630d80        0x4 build/kernel/port/port.o
+                0x00630d80                ulCriticalNesting
+ .data.rng      0x00630d84        0x4 build/app/core/wavconv.o
+ .data.dm_ram_limit_kb
+                0x00630d88        0x4 build/app/core/files.o
+                0x00630d88                dm_ram_limit_kb
+ .data.br_info_for
+                0x00630d8c        0x4 build/app/ui/screens.o
+ .data.br_cwd   0x00630d90      0x100 build/app/ui/screens.o
+ .data          0x00630e90        0x4 build/kernel/src/start.o
+                0x00630e90                spurious_count
+                0x00630e94                        . = ALIGN (0x4)
+
+.sram           0xa0000000     0x6e70 dirección de carga 0x00630e94
+                0xa0000000                        _sram_start = .
+ *(.sram.text .sram.text.*)
+ .sram.text     0xa0000000      0x3d4 build/kernel/src/sdhost.o
+ .sram.text     0xa00003d4      0x34e build/kernel/src/audio.o
+                0xa00003d4                audio_dma_out_isr
+                0xa0000490                audio_dma_in_isr
+ *fill*         0xa0000722        0x2 
+ .sram.text     0xa0000724      0x260 build/app/core/sstream.o
+ .sram.text     0xa0000984      0x19c build/app/core/wavconv.o
+ .sram.text     0xa0000b20     0x20e4 build/app/core/engine.o
+                0xa000279c                engine_render
+ .sram.text     0xa0002c04      0x3b8 build/app/core/mixspan_cf.o
+                0xa0002c04                mix_span_mono_emac
+                0xa0002ca6                mix_span_stereo_emac
+                0xa0002d62                mix_span_mono_u_emac
+                0xa0002dee                mix_span_stereo_u_emac
+                0xa0002e7a                mix_span_mono_mul
+                0xa0002f0a                mix_span_stereo_mul
+ *(.sram.data .sram.data.*)
+ .sram.data     0xa0002fbc      0xe1c build/kernel/src/audio.o
+                0xa00031bc                audio_in_irqs
+                0xa00031c0                audio_dmaerr
+                0xa00031c4                audio_underruns
+                0xa00031c8                audio_irqs
+ .sram.data     0xa0003dd8      0x2b8 build/app/core/sstream.o
+                0xa0003dd8                dm_streams
+ .sram.data     0xa0004090     0x2cd0 build/app/core/engine.o
+ .sram.data     0xa0006d60      0x110 build/app/ui/mixspan_sel.o
+                0xa0006e60                mix_span_stereo_u
+                0xa0006e64                mix_span_mono_u
+                0xa0006e68                mix_span_stereo
+                0xa0006e6c                mix_span_mono
+                0xa0006e70                        . = ALIGN (0x4)
+                0xa0006e70                        _sram_end = .
+                0x00630e94                        _sram_load = LOADADDR (.sram)
+                0x00000001                        ASSERT ((_sram_end <= 0xa0008000), SRAM0 (32 KB) overflow)
+                0x00637d04                        _image_end = (_sram_load + SIZEOF (.sram))
+                0x00037d04                        _image_size = (_image_end - ADDR (.vectors))
+
+.bss            0x00637d10   0x192cbc
+                0x00637d10                        _bss_start = .
+ *(.bss .bss.*)
+ .bss.stock     0x00637d10       0x34 build/kernel/src/main.o
+                0x00637d10                stock
+ .bss.last.0    0x00637d44        0x4 build/kernel/src/cpu.o
+ .bss.klog_uart_off
+                0x00637d48        0x4 build/kernel/src/log.o
+                0x00637d48                klog_uart_off
+ .bss.lines     0x00637d4c     0x1f40 build/kernel/src/log.o
+ .bss.mtx       0x00639c8c        0x4 build/kernel/src/qspi.o
+ .bss.st_flushes
+                0x00639c90        0x4 build/kernel/src/lcd.o
+ .bss.st_pages  0x00639c94        0x4 build/kernel/src/lcd.o
+ .bss.st_us     0x00639c98        0x4 build/kernel/src/lcd.o
+ .bss.sent_ok   0x00639c9c        0x4 build/kernel/src/lcd.o
+ .bss.sent      0x00639ca0      0x400 build/kernel/src/lcd.o
+ .bss.lcd_fb    0x0063a0a0      0x400 build/kernel/src/lcd.o
+                0x0063a0a0                lcd_fb
+ .bss.n.0       0x0063a4a0        0x4 build/kernel/src/panel.o
+ .bss.panel_th  0x0063a4a4        0x4 build/kernel/src/panel.o
+ .bss.foot      0x0063a4a8        0xc build/kernel/src/panel.o
+ .bss.pwr       0x0063a4b4        0xc build/kernel/src/panel.o
+ .bss.rep_t     0x0063a4c0        0x4 build/kernel/src/panel.o
+ .bss.jog_half  0x0063a4c4        0x4 build/kernel/src/panel.o
+ .bss.jog_acc   0x0063a4c8        0x4 build/kernel/src/panel.o
+ .bss.jog_cnt   0x0063a4cc        0x4 build/kernel/src/panel.o
+ .bss.jog_cand  0x0063a4d0        0x4 build/kernel/src/panel.o
+ .bss.jog_a     0x0063a4d4        0x4 build/kernel/src/panel.o
+ .bss.led_mode  0x0063a4d8        0xe build/kernel/src/panel.o
+ *fill*         0x0063a4e6        0x2 
+ .bss.adc_state
+                0x0063a4e8        0x4 build/kernel/src/panel.o
+ .bss.row       0x0063a4ec        0x4 build/kernel/src/panel.o
+ .bss.scans     0x0063a4f0        0x4 build/kernel/src/panel.o
+ .bss.led_mask  0x0063a4f4        0x2 build/kernel/src/panel.o
+ *fill*         0x0063a4f6        0x2 
+ .bss.adc_rounds
+                0x0063a4f8        0x4 build/kernel/src/panel.o
+ .bss.fader_last_t
+                0x0063a4fc        0x4 build/kernel/src/panel.o
+ .bss.fader_log_on
+                0x0063a500        0x4 build/kernel/src/panel.o
+ .bss.fader_log_t
+                0x0063a504       0x74 build/kernel/src/panel.o
+ .bss.fader_logged
+                0x0063a578       0x1d build/kernel/src/panel.o
+ *fill*         0x0063a595        0x3 
+ .bss.fader_f   0x0063a598       0x3a build/kernel/src/panel.o
+ *fill*         0x0063a5d2        0x2 
+ .bss.fader7    0x0063a5d4       0x1d build/kernel/src/panel.o
+ *fill*         0x0063a5f1        0x3 
+ .bss.fader_raw
+                0x0063a5f4       0x3a build/kernel/src/panel.o
+ *fill*         0x0063a62e        0x2 
+ .bss.keys_prev
+                0x0063a630        0x4 build/kernel/src/panel.o
+ .bss.keys_stable
+                0x0063a634        0x4 build/kernel/src/panel.o
+ .bss.jog_total
+                0x0063a638        0x4 build/kernel/src/panel.o
+ .bss.evq       0x0063a63c        0x4 build/kernel/src/panel.o
+ .bss.wr_hi     0x0063a640        0x4 build/kernel/src/sd.o
+ .bss.wr_lo     0x0063a644        0x4 build/kernel/src/sd.o
+ .bss.n_writes  0x0063a648        0x4 build/kernel/src/sd.o
+ .bss.n_reads   0x0063a64c        0x4 build/kernel/src/sd.o
+ .bss.mtx       0x0063a650        0x4 build/kernel/src/sd.o
+ .bss.sd        0x0063a654       0x1c build/kernel/src/sd.o
+                0x0063a654                sd
+ .bss.sdram_word.0
+                0x0063a670        0x4 build/kernel/src/sdhost.o
+ .bss.wr_pre_logged
+                0x0063a674        0x4 build/kernel/src/sdhost.o
+ .bss.sdh_ws    0x0063a678       0x28 build/kernel/src/sdhost.o
+                0x0063a678                sdh_ws
+ .bss.rx_swap   0x0063a6a0        0x4 build/kernel/src/sdhost.o
+ .bss.sdh_rs    0x0063a6a4        0x8 build/kernel/src/sdhost.o
+                0x0063a6a4                sdh_rs
+ .bss.hs_on     0x0063a6ac        0x4 build/kernel/src/sdhost.o
+ .bss.sdh       0x0063a6b0       0x3c build/kernel/src/sdhost.o
+                0x0063a6b0                sdh
+ .bss.on        0x0063a6ec        0x4 build/kernel/src/usb.o
+ .bss.s0.0      0x0063a6f0      0x200 build/kernel/src/fs.o
+ .bss.ffmtx     0x0063a8f0        0x8 build/kernel/src/fs.o
+ .bss.mounted   0x0063a8f8        0x4 build/kernel/src/fs.o
+ .bss.fatfs     0x0063a8fc      0x234 build/kernel/src/fs.o
+ .bss.mtx       0x0063ab30        0x4 build/kernel/src/mempool.o
+ .bss.stats     0x0063ab34       0x14 build/kernel/src/stream.o
+ .bss.idle_stack.0
+                0x0063ab48      0x400 build/kernel/src/audio.o
+ .bss.idle_tcb.1
+                0x0063af48       0x5a build/kernel/src/audio.o
+ *fill*         0x0063afa2        0x2 
+ .bss.trash.2   0x0063afa4      0x100 build/kernel/src/audio.o
+ .bss.wd_t0     0x0063b0a4        0x4 build/kernel/src/audio.o
+ .bss.wd_irqs   0x0063b0a8        0x4 build/kernel/src/audio.o
+ .bss.audio_in_meter
+                0x0063b0ac        0x4 build/kernel/src/audio.o
+                0x0063b0ac                audio_in_meter
+ .bss.tone_inc  0x0063b0b0        0x4 build/kernel/src/audio.o
+ .bss.tone_phase
+                0x0063b0b4        0x4 build/kernel/src/audio.o
+ .bss.audio_tone_left_only
+                0x0063b0b8        0x4 build/kernel/src/audio.o
+                0x0063b0b8                audio_tone_left_only
+ .bss.tone_left
+                0x0063b0bc        0x4 build/kernel/src/audio.o
+ .bss.tap_w     0x0063b0c0        0x4 build/kernel/src/audio.o
+ .bss.tap_mask  0x0063b0c4        0x4 build/kernel/src/audio.o
+ .bss.tap_buf   0x0063b0c8        0x4 build/kernel/src/audio.o
+ .bss.cap_in3   0x0063b0cc     0x8000 build/kernel/src/audio.o
+                0x0063b0cc                cap_in3
+ .bss.cap_in1   0x006430cc     0x8000 build/kernel/src/audio.o
+                0x006430cc                cap_in1
+ .bss.cap_out   0x0064b0cc     0x8000 build/kernel/src/audio.o
+                0x0064b0cc                cap_out
+ .bss.audio_in_peak
+                0x006530cc       0x10 build/kernel/src/audio.o
+                0x006530cc                audio_in_peak
+ .bss.audio_render_n
+                0x006530dc        0x4 build/kernel/src/audio.o
+                0x006530dc                audio_render_n
+ .bss.audio_render_sum_us
+                0x006530e0        0x4 build/kernel/src/audio.o
+                0x006530e0                audio_render_sum_us
+ .bss.audio_render_max_us
+                0x006530e4        0x4 build/kernel/src/audio.o
+                0x006530e4                audio_render_max_us
+ .bss.audio_kicks
+                0x006530e8        0x4 build/kernel/src/audio.o
+                0x006530e8                audio_kicks
+ .bss.audio_txerr
+                0x006530ec        0x4 build/kernel/src/audio.o
+                0x006530ec                audio_txerr
+ .bss.i_tail    0x006530f0        0x4 build/kernel/src/audio.o
+ .bss.audio_step
+                0x006530f4        0x4 build/kernel/src/audio.o
+                0x006530f4                audio_step
+ .bss.b24       0x006530f8        0x4 build/kernel/src/audio.o
+ .bss.hw        0x006530fc        0x4 build/kernel/src/audio.o
+ .bss.audio_tcb
+                0x00653100       0x5a build/kernel/src/audio.o
+ *fill*         0x0065315a        0x2 
+ .bss.task      0x0065315c        0x4 build/kernel/src/audio.o
+ .bss.running   0x00653160        0x4 build/kernel/src/audio.o
+ .bss.overruns  0x00653164        0x4 build/kernel/src/audio.o
+ .bss.load_pct  0x00653168        0x4 build/kernel/src/audio.o
+ .bss.frames_total
+                0x0065316c        0x4 build/kernel/src/audio.o
+ .bss.render_ctx
+                0x00653170        0x4 build/kernel/src/audio.o
+ .bss.render    0x00653174        0x4 build/kernel/src/audio.o
+ .bss.dsp       0x00653178       0x8c build/kernel/src/dsp.o
+                0x00653178                dsp
+ .bss.low_mem   0x00653204        0x4 build/kernel/src/dspprobe.o
+ .bss.t8_state  0x00653208        0x4 build/kernel/src/dspprobe.o
+ .bss.t8_err1   0x0065320c        0x4 build/kernel/src/dspprobe.o
+ .bss.t8_err0   0x00653210        0x4 build/kernel/src/dspprobe.o
+ .bss.t8_on     0x00653214        0x4 build/kernel/src/dspprobe.o
+ .bss.t5_begin  0x00653218        0x4 build/kernel/src/dspprobe.o
+ .bss.t7_begin  0x0065321c        0x4 build/kernel/src/dspprobe.o
+ .bss.mt_ms     0x00653220      0x100 build/kernel/src/dspprobe.o
+ .bss.mt_id     0x00653320      0x100 build/kernel/src/dspprobe.o
+ .bss.mt_n      0x00653420        0x4 build/kernel/src/dspprobe.o
+ .bss.probe_t0  0x00653424        0x4 build/kernel/src/dspprobe.o
+ .bss.tps       0x00653428        0x4 build/kernel/src/dspprobe.o
+ .bss.msgs      0x0065342c        0x4 build/kernel/src/dspprobe.o
+ .bss.bad_sums  0x00653430        0x4 build/kernel/src/dspprobe.o
+ .bss.done      0x00653434        0x4 build/kernel/src/dspprobe.o
+ .bss.last_ann  0x00653438        0x4 build/kernel/src/dspprobe.o
+ .bss.last_id   0x0065343c        0x4 build/kernel/src/dspprobe.o
+ .bss.last_msg_ms
+                0x00653440        0x4 build/kernel/src/dspprobe.o
+ .bss.t5_active
+                0x00653444        0x4 build/kernel/src/dspprobe.o
+ .bss.t5_words  0x00653448        0x4 build/kernel/src/dspprobe.o
+ .bss.t5_peak_r
+                0x0065344c        0x4 build/kernel/src/dspprobe.o
+ .bss.t5_peak_l
+                0x00653450        0x4 build/kernel/src/dspprobe.o
+ .bss.main0     0x00653454       0x10 build/kernel/src/dspprobe.o
+ .bss.sig       0x00653464       0x10 build/kernel/src/dspprobe.o
+ .bss.ps        0x00653474      0x11c build/kernel/src/dspprobe.o
+ .bss.rep_max   0x00653590        0x4 build/kernel/src/dspprobe.o
+ .bss.rep_n     0x00653594        0x4 build/kernel/src/dspprobe.o
+ .bss.rep       0x00653598        0x4 build/kernel/src/dspprobe.o
+ .bss.hist.1    0x0065359c       0x84 build/kernel/src/sys.o
+ .bss.clmt.5    0x00653620      0x100 build/kernel/src/sys.o
+ .bss.b.6       0x00653720      0x1b0 build/kernel/src/sys.o
+ .bss.last_log.10
+                0x006538d0        0x4 build/kernel/src/sys.o
+ .bss.rate.11   0x006538d4        0x4 build/kernel/src/sys.o
+ .bss.last_err.12
+                0x006538d8        0x4 build/kernel/src/sys.o
+ .bss.last_t.13
+                0x006538dc        0x4 build/kernel/src/sys.o
+ .bss.app_of.14
+                0x006538e0        0x9 build/kernel/src/sys.o
+ *fill*         0x006538e9        0x3 
+ .bss.app_lab.15
+                0x006538ec       0x58 build/kernel/src/sys.o
+ .bss.ids.16    0x00653944        0x9 build/kernel/src/sys.o
+ *fill*         0x0065394d        0x3 
+ .bss.items.17  0x00653950       0x24 build/kernel/src/sys.o
+ .bss.app_items
+                0x00653974        0x4 build/kernel/src/sys.o
+ .bss.app_item_fn
+                0x00653978       0x10 build/kernel/src/sys.o
+ .bss.app_item_label
+                0x00653988       0x10 build/kernel/src/sys.o
+ .bss.pad_handler
+                0x00653998        0x4 build/kernel/src/sys.o
+ .bss.cpu_t0    0x0065399c        0x4 build/kernel/src/sys.o
+ .bss.cpu_a     0x006539a0      0x1b0 build/kernel/src/sys.o
+ .bss.wav_best  0x00653b50       0x80 build/kernel/src/sys.o
+ .bss.wav_best_size
+                0x00653bd0        0x4 build/kernel/src/sys.o
+ .bss.cap_pending
+                0x00653bd4        0x4 build/kernel/src/sys.o
+ .bss.shutdown_hook
+                0x00653bd8        0x4 build/kernel/src/sys.o
+ .bss.power_asking
+                0x00653bdc        0x4 build/kernel/src/sys.o
+ .bss.power_seen_up
+                0x00653be0        0x4 build/kernel/src/sys.o
+ .bss.power_down_at
+                0x00653be4        0x4 build/kernel/src/sys.o
+ .bss.storage_gen
+                0x00653be8        0x4 build/kernel/src/sys.o
+ .bss.storage_state
+                0x00653bec        0x4 build/kernel/src/sys.o
+ .bss.app_entry
+                0x00653bf0        0x4 build/kernel/src/sys.o
+ .bss.ulPortInterruptNesting
+                0x00653bf4        0x4 build/kernel/port/port.o
+                0x00653bf4                ulPortInterruptNesting
+ .bss.ulPortYieldPending
+                0x00653bf8        0x4 build/kernel/port/port.o
+                0x00653bf8                ulPortYieldPending
+ .bss.ulTotalRunTime
+                0x00653bfc        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.ulTaskSwitchedInTime
+                0x00653c00        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.uxSchedulerSuspended
+                0x00653c04        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.xNextTaskUnblockTime
+                0x00653c08        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.uxTaskNumber
+                0x00653c0c        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.xNumOfOverflows
+                0x00653c10        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.xYieldPendings
+                0x00653c14        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.xPendedTicks
+                0x00653c18        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.xSchedulerRunning
+                0x00653c1c        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.uxTopReadyPriority
+                0x00653c20        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.xTickCount
+                0x00653c24        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.uxCurrentNumberOfTasks
+                0x00653c28        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.xSuspendedTaskList
+                0x00653c2c       0x14 build/kernel/third_party/freertos/tasks.o
+ .bss.xPendingReadyList
+                0x00653c40       0x14 build/kernel/third_party/freertos/tasks.o
+ .bss.pxOverflowDelayedTaskList
+                0x00653c54        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.pxDelayedTaskList
+                0x00653c58        0x4 build/kernel/third_party/freertos/tasks.o
+ .bss.xDelayedTaskList2
+                0x00653c5c       0x14 build/kernel/third_party/freertos/tasks.o
+ .bss.xDelayedTaskList1
+                0x00653c70       0x14 build/kernel/third_party/freertos/tasks.o
+ .bss.pxReadyTasksLists
+                0x00653c84       0xa0 build/kernel/third_party/freertos/tasks.o
+ .bss.pxCurrentTCB
+                0x00653d24        0x4 build/kernel/third_party/freertos/tasks.o
+                0x00653d24                pxCurrentTCB
+ .bss.xNumberOfSuccessfulFrees
+                0x00653d28        0x4 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.xNumberOfSuccessfulAllocations
+                0x00653d2c        0x4 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.xMinimumEverFreeBytesRemaining
+                0x00653d30        0x4 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.xFreeBytesRemaining
+                0x00653d34        0x4 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.pxEnd     0x00653d38        0x4 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.xStart    0x00653d3c        0x8 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.ucHeap    0x00653d44   0x100000 build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.Fsid      0x00753d44        0x2 build/kernel/third_party/fatfs/ff.o
+ *fill*         0x00753d46        0x2 
+ .bss.FatFs     0x00753d48        0x4 build/kernel/third_party/fatfs/ff.o
+ .bss.chunk.0   0x00753d4c     0x2000 build/app/core/smplib.o
+ .bss.t.1       0x00755d4c      0x15a build/app/core/smplib.o
+ *fill*         0x00755ea6        0x2 
+ .bss.pool      0x00755ea8     0xad00 build/app/core/smplib.o
+ .bss.tab       0x00760ba8      0x200 build/app/core/smplib.o
+ .bss.task_on   0x00760da8        0x4 build/app/core/sstream.o
+ .bss.busy      0x00760dac        0x4 build/app/core/sstream.o
+ .bss.hold      0x00760db0        0x4 build/app/core/sstream.o
+ .bss.buf       0x00760db4        0x4 build/app/core/sstream.o
+ .bss.rings     0x00760db8        0x4 build/app/core/sstream.o
+ .bss.ss_stats  0x00760dbc       0x3e build/app/core/sstream.o
+                0x00760dbc                ss_stats
+ *fill*         0x00760dfa        0x2 
+ .bss.out_bg.0  0x00760dfc     0x8008 build/app/core/wavconv.o
+ .bss.out_ui.1  0x00768e04     0x8008 build/app/core/wavconv.o
+ .bss.in_bg.2   0x00770e0c     0x6000 build/app/core/wavconv.o
+ .bss.in_ui.3   0x00776e0c     0x6000 build/app/core/wavconv.o
+ .bss.io_us     0x0077ce0c        0x4 build/app/core/wavconv.o
+ .bss.dm_conv_io_ms
+                0x0077ce10        0x4 build/app/core/wavconv.o
+                0x0077ce10                dm_conv_io_ms
+ .bss.dm_conv_ms
+                0x0077ce14        0x4 build/app/core/wavconv.o
+                0x0077ce14                dm_conv_ms
+ .bss.dm_import_16
+                0x0077ce18        0x4 build/app/core/wavconv.o
+                0x0077ce18                dm_import_16
+ .bss.buf_bg.0  0x0077ce1c     0x8000 build/app/core/files.o
+ .bss.buf_ui.1  0x00784e1c     0x8000 build/app/core/files.o
+ .bss.tmp.2     0x0078ce1c     0xa41a build/app/core/files.o
+ *fill*         0x00797236        0x2 
+ .bss.c.3       0x00797238        0x8 build/app/core/files.o
+ .bss.last_name
+                0x00797240       0x18 build/app/core/files.o
+ .bss.unity     0x00797258        0x4 build/app/core/mixspan_check.o
+ .bss.rng       0x0079725c        0x4 build/app/core/mixspan_check.o
+ .bss.mix_b     0x00797260      0x100 build/app/core/mixspan_check.o
+ .bss.mix_a     0x00797360      0x100 build/app/core/mixspan_check.o
+ .bss.smp       0x00797460     0x1000 build/app/core/mixspan_check.o
+ .bss.last.0    0x00798460        0x4 build/app/ui/io_fatfs.o
+ .bss.buf.1     0x00798464       0x4e build/app/ui/io_fatfs.o
+ *fill*         0x007984b2        0x2 
+ .bss.lock_mtx  0x007984b4        0x4 build/app/ui/io_fatfs.o
+ .bss.tmps.0    0x007984b8      0x808 build/app/ui/app.o
+ .bss.tmpk.1    0x00798cc0     0xa41a build/app/ui/app.o
+ *fill*         0x007a30da        0x2 
+ .bss.last.3    0x007a30dc        0x4 build/app/ui/app.o
+ .bss.names.4   0x007a30e0     0x6400 build/app/ui/app.o
+ .bss.tmp.5     0x007a94e0      0x808 build/app/ui/app.o
+ .bss.wtp       0x007a9ce8      0x600 build/app/ui/app.o
+ .bss.pat_sig   0x007aa2e8        0xc build/app/ui/app.o
+ .bss.kit_sig   0x007aa2f4        0xc build/app/ui/app.o
+ .bss.dirty_at  0x007aa300        0x4 build/app/ui/app.o
+ .bss.pat_mark  0x007aa304        0x1 build/app/ui/app.o
+ *fill*         0x007aa305        0x3 
+ .bss.kit_mark  0x007aa308        0x1 build/app/ui/app.o
+ *fill*         0x007aa309        0x3 
+ .bss.pat_saved
+                0x007aa30c        0x4 build/app/ui/app.o
+ .bss.kit_saved
+                0x007aa310        0x4 build/app/ui/app.o
+ .bss.led_until
+                0x007aa314       0x20 build/app/ui/app.o
+ .bss.master_last
+                0x007aa334        0x1 build/app/ui/app.o
+ *fill*         0x007aa335        0x3 
+ .bss.pot_last  0x007aa338       0x10 build/app/ui/app.o
+ .bss.app_where
+                0x007aa348        0x1 build/app/ui/app.o
+                0x007aa348                app_where
+ *fill*         0x007aa349        0x3 
+ .bss.app_save_us
+                0x007aa34c        0x4 build/app/ui/app.o
+                0x007aa34c                app_save_us
+ .bss.app_ctl_us
+                0x007aa350        0x4 build/app/ui/app.o
+                0x007aa350                app_ctl_us
+ .bss.app_draw_us
+                0x007aa354        0x4 build/app/ui/app.o
+                0x007aa354                app_draw_us
+ .bss.app_draws
+                0x007aa358        0x4 build/app/ui/app.o
+                0x007aa358                app_draws
+ .bss.app_events
+                0x007aa35c        0x4 build/app/ui/app.o
+                0x007aa35c                app_events
+ .bss.A         0x007aa360     0xa47c build/app/ui/app.o
+                0x007aa360                A
+ .bss.br_info   0x007b47dc       0x16 build/app/ui/screens.o
+ *fill*         0x007b47f2        0x2 
+ .bss.br_n      0x007b47f4        0x4 build/app/ui/screens.o
+ .bss.br        0x007b47f8    0x105b8 build/app/ui/screens.o
+ .bss.bench_smp
+                0x007c4db0      0x200 build/app/ui/mixspan_sel.o
+ .bss.rec_npend
+                0x007c4fb0        0x4 build/app/ui/scr_tracker.o
+ .bss.rec_pend  0x007c4fb4       0x80 build/app/ui/scr_tracker.o
+ .bss.edit_on   0x007c5034        0x4 build/app/ui/scr_tracker.o
+ .bss.ed        0x007c5038       0x3a build/app/ui/scr_tracker.o
+ *fill*         0x007c5072        0x2 
+ .bss.player    0x007c5074       0x22 build/app/ui/scr_tracker.o
+ *fill*         0x007c5096        0x2 
+ .bss.song      0x007c5098      0x808 build/app/ui/scr_tracker.o
+ .bss.opt.0     0x007c58a0       0x34 build/app/ui/scr_project.o
+ .bss.lab.1     0x007c58d4      0x138 build/app/ui/scr_project.o
+ .bss.opt.3     0x007c5a0c       0x40 build/app/ui/scr_project.o
+ .bss.lab.4     0x007c5a4c      0x180 build/app/ui/scr_project.o
+ .bss.ptrs      0x007c5bcc      0x400 build/app/ui/scr_project.o
+ .bss.names     0x007c5fcc     0x1800 build/app/ui/scr_project.o
+ .bss.wake      0x007c77cc        0x4 build/app/ui/bgcopy.o
+ .bss.seq       0x007c77d0        0x4 build/app/ui/bgcopy.o
+ .bss.jobs      0x007c77d4     0x3100 build/app/ui/bgcopy.o
+ .bss.l.0       0x007ca8d4       0x10 build/app/ui/scr_sample.o
+ .bss.inited.1  0x007ca8e4        0x4 build/app/ui/scr_sample.o
+ .bss.nvis      0x007ca8e8        0x4 build/app/ui/scr_sample.o
+ .bss.vis       0x007ca8ec       0xdc build/app/ui/scr_sample.o
+ .bss.edit_on   0x007ca9c8        0x4 build/app/ui/scr_sample.o
+ *(COMMON)
+                0x007ca9cc                        . = ALIGN (0x4)
+                0x007ca9cc                        _bss_end = .
+
+.stack          0x007ca9cc     0x2004
+                0x007ca9d0                        . = ALIGN (0x10)
+ *fill*         0x007ca9cc        0x4 
+                0x007ca9d0                        _stack_bottom = .
+                0x007cc9d0                        . = (. + 0x2000)
+ *fill*         0x007ca9d0     0x2000 
+                0x007cc9d0                        _stack_top = .
+                0x007cc9d0                        _end = .
+
+.sram1          0xa0010000     0x6210 dirección de carga 0x00640e94
+                0xa0010000                        _sram1_start = .
+ *(.sram1.bss .sram1.bss.*)
+ .sram1.bss     0xa0010000     0x2200 build/kernel/src/audio.o
+ .sram1.bss     0xa0012200     0x4002 build/app/core/wavconv.o
+                0xa0016210                        . = ALIGN (0x10)
+ *fill*         0xa0016202        0xe 
+                0xa0016210                        _sram1_end = .
+                0x00000001                        ASSERT ((_sram1_end <= 0xa0017000), SRAM1 DMA area overflow)
+
+.sram1hi        0xa0018000     0x1680 dirección de carga 0x00648e94
+ *(.sram1hi.bss .sram1hi.bss.*)
+ .sram1hi.bss   0xa0018000     0x1680 build/app/core/engine.o
+                0xa0019680                        . = ALIGN (0x10)
+                0xa0019680                        _sram1hi_end = .
+                0x00000001                        ASSERT ((_sram1hi_end <= 0xa001d000), SRAM1 high area overflow)
+
+/DISCARD/
+ *(.comment)
+ *(.note*)
+ *(.eh_frame*)
+ *(.debug*)
+LOAD build/kernel/src/main.o
+LOAD build/kernel/src/cpu.o
+LOAD build/kernel/src/log.o
+LOAD build/kernel/src/printf.o
+LOAD build/kernel/src/libc.o
+LOAD build/kernel/src/panic.o
+LOAD build/kernel/src/qspi.o
+LOAD build/kernel/src/lcd.o
+LOAD build/kernel/src/gfx.o
+LOAD build/kernel/src/panel.o
+LOAD build/kernel/src/sd.o
+LOAD build/kernel/src/sdhost.o
+LOAD build/kernel/src/usb.o
+LOAD build/kernel/src/fs.o
+LOAD build/kernel/src/mempool.o
+LOAD build/kernel/src/stream.o
+LOAD build/kernel/src/audio.o
+LOAD build/kernel/src/dsp.o
+LOAD build/kernel/src/dspprobe.o
+LOAD build/kernel/src/uikit.o
+LOAD build/kernel/src/sys.o
+LOAD build/kernel/port/port.o
+LOAD build/kernel/third_party/freertos/tasks.o
+LOAD build/kernel/third_party/freertos/queue.o
+LOAD build/kernel/third_party/freertos/list.o
+LOAD build/kernel/third_party/freertos/portable/MemMang/heap_4.o
+LOAD build/kernel/third_party/fatfs/ff.o
+LOAD build/kernel/third_party/fatfs/ffunicode.o
+LOAD build/app/core/util.o
+LOAD build/app/core/wav.o
+LOAD build/app/core/smplib.o
+LOAD build/app/core/sstream.o
+LOAD build/app/core/wavconv.o
+LOAD build/app/core/rstab.o
+LOAD build/app/core/engine.o
+LOAD build/app/core/wavetable.o
+LOAD build/app/core/wttab.o
+LOAD build/app/core/flttab.o
+LOAD build/app/core/ini.o
+LOAD build/app/core/files.o
+LOAD build/app/core/patfile.o
+LOAD build/app/core/tables.o
+LOAD build/app/core/mixspan_check.o
+LOAD build/app/ui/io_fatfs.o
+LOAD build/app/ui/app.o
+LOAD build/app/ui/screens.o
+LOAD build/app/ui/mixspan_sel.o
+LOAD build/app/ui/scr_tracker.o
+LOAD build/app/ui/scr_project.o
+LOAD build/app/ui/bgcopy.o
+LOAD build/app/ui/strmtask.o
+LOAD build/app/ui/scr_sample.o
+LOAD build/app/ui/cpulog.o
+LOAD build/kernel/src/start.o
+LOAD build/kernel/port/portasm.o
+LOAD build/kernel/src/dsp_blobs.o
+LOAD build/app/core/mixspan_cf.o
+LOAD build/tracker/tracker.o
+LOAD build/tracker/trk_play.o
+OUTPUT(build/dm.elf elf32-m68k)

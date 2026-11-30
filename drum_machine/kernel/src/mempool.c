@@ -1,0 +1,112 @@
+/* Sample memory pool (see mempool.h): first fit, boundary tags, coalescing. */
+#include "kernel.h"
+#include "mempool.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
+
+struct blk {                    /* 16 bytes, keeps the payload 16-byte aligned */
+    uint32_t size;              /* whole block, header included */
+    uint32_t prev;              /* size of the previous block, 0 = first */
+    uint32_t used;
+    uint32_t magic;
+};
+#define MAGIC   0x504f4f4cUL     /* "POOL" */
+#define HDR     sizeof(struct blk)
+
+static SemaphoreHandle_t mtx;
+
+static struct blk *first(void) { return (struct blk *)POOL_BASE; }
+static struct blk *next(struct blk *b) { return (struct blk *)((uint8_t *)b + b->size); }
+static int is_end(struct blk *b) { return (uint32_t)(uintptr_t)b >= POOL_END; }
+static struct blk *prevb(struct blk *b) { return b->prev ? (struct blk *)((uint8_t *)b - b->prev) : 0; }
+
+static void lock(void)   { if (mtx) xSemaphoreTake(mtx, portMAX_DELAY); }
+static void unlock(void) { if (mtx) xSemaphoreGive(mtx); }
+
+void pool_init(void)
+{
+    struct blk *b = first();
+    b->size = POOL_END - POOL_BASE;
+    b->prev = 0;
+    b->used = 0;
+    b->magic = MAGIC;
+    if (!mtx)
+        mtx = xSemaphoreCreateMutex();
+    klog("pool %uK @%06x", (unsigned)((POOL_END - POOL_BASE) / 1024), (unsigned)POOL_BASE);
+}
+
+void *pool_alloc(uint32_t bytes)
+{
+    struct blk *b, *n;
+    uint32_t need = ((bytes + 15) & ~15UL) + HDR;
+    void *res = 0;
+    if (!bytes)
+        return 0;
+    lock();
+    for (b = first(); !is_end(b); b = next(b)) {
+        if (b->magic != MAGIC)
+            panic("pool corrupt @%08x", (unsigned)(uintptr_t)b);
+        if (b->used || b->size < need)
+            continue;
+        if (b->size - need >= HDR + 64) {          /* split */
+            n = (struct blk *)((uint8_t *)b + need);
+            n->size = b->size - need;
+            n->prev = need;
+            n->used = 0;
+            n->magic = MAGIC;
+            b->size = need;
+            if (!is_end(next(n)))
+                next(n)->prev = n->size;
+        }
+        b->used = 1;
+        res = (uint8_t *)b + HDR;
+        break;
+    }
+    unlock();
+    return res;
+}
+
+void pool_free(void *p)
+{
+    struct blk *b, *n, *pv;
+    if (!p)
+        return;
+    b = (struct blk *)((uint8_t *)p - HDR);
+    if (b->magic != MAGIC || !b->used)
+        panic("pool_free bad %08x", (unsigned)(uintptr_t)p);
+    lock();
+    b->used = 0;
+    n = next(b);
+    if (!is_end(n) && !n->used) {                  /* merge with the next */
+        b->size += n->size;
+        n->magic = 0;
+        if (!is_end(next(b)))
+            next(b)->prev = b->size;
+    }
+    pv = prevb(b);
+    if (pv && !pv->used) {                         /* merge with the previous */
+        pv->size += b->size;
+        b->magic = 0;
+        if (!is_end(next(pv)))
+            next(pv)->prev = pv->size;
+    }
+    unlock();
+}
+
+static uint32_t walk(int largest)
+{
+    struct blk *b;
+    uint32_t tot = 0, big = 0;
+    lock();
+    for (b = first(); !is_end(b); b = next(b))
+        if (!b->used) {
+            tot += b->size - HDR;
+            if (b->size - HDR > big) big = b->size - HDR;
+        }
+    unlock();
+    return largest ? big : tot;
+}
+
+uint32_t pool_free_bytes(void) { return walk(0); }
+uint32_t pool_largest(void)    { return walk(1); }
+uint32_t pool_size(void)       { return POOL_END - POOL_BASE; }

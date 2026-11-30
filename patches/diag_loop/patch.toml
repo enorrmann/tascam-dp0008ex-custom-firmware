@@ -1,0 +1,28 @@
+name = "diag_loop"
+description = """
+DIAGNOSTIC log for the native loop (no LCD).  While a native loop is armed,
+events and samples are logged in RAM; when the loop is disarmed (STOP) the
+disk task writes \\LOOPDIAG.BIN to the root of the card (same calls the
+firmware uses for SNG_LIST).  Copy it over USB and decode it with
+fwkit/tools/loopdiag.py.  Not for normal use.
+"""
+sources = ["diag.c"]
+prefer_caves = [0x954b0]
+cflags = ["-fno-inline-functions", "-fno-inline-small-functions", "-fno-inline-functions-called-once"]
+
+[[expect]]        # FUN_00032428: move.l #FUN_00030bc0,-(sp)  (precache callback)
+addr = 0x32484
+bytes = "2f3c00030bc0"
+[[expect]]        # FUN_00030ed0: move.l #FUN_00030b30,-(sp)  (IN re-read callback)
+addr = 0x30f3a
+bytes = "2f3c00030b30"
+[[expect]]        # ui_repeat_tick: movea.l (0x90,a3),a0 / jsr (a0)   (tp_status)
+addr = 0x710c
+bytes = "206b0090 4e90"
+[[expect]]        # disk task message type 8 handler pointer -> FUN_00015780
+addr = 0x10066c
+bytes = "00015780"
+
+[[allow_pointer]]
+value = 0x440000
+why = "read-only: base of the audio buffer word->byte mapping, used to sum samples"

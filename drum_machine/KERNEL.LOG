@@ -1,0 +1,728 @@
+---- DP-008EX kernel 0.93, 60 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.93
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f9f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0f71
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.895] dsp propio: 8408 B err 0 ack 1 241ms la
+[    1.054] bench sin irq audio: 1M bucle reg 23409
+[    1.176] audio: dsp ok, irq 1099/100ms -> i2s
+[    1.177] audio: IIS 6290 8190 8090 8090
+[    1.179]  EBU 00004034 DIN 00050004
+[    1.181]  GLOB 17dc IEN 00000010
+[    1.182]  ISTAT 008011a1
+[    1.246] bench con irq audio: 1M bucle reg 25573
+[    1.264] SD: FMCFG 00380f0f INT 00000a00
+[    1.270] sdh: CMD8 r0 1aa
+[    1.409] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.411] SD: SS32G 62333952 sect
+[    1.453] P1 tipo 0b 63+8385867
+[    1.454] FS: FAT32 @63, 32 KB/clu
+[    1.455] SD: escritura solo en 63..8385887
+[    1.508] AUDIO.LOG: OK
+[    2.109] app start
+[    6.513] mixspan emac fallas 0 8566us
+[    6.515] mixspan muls fallas 0 9512us
+[    6.516] mixspan usa emac
+[    6.598] project DEFAULT
+[   10.397] kit Kit 1: 0 missing
+[  151.473] sdh: read 2144 err -50
+[  163.927] menu: proj DEFAULT kit Kit 1
+[  163.928] menu: pattern Pattern 1
+[  165.175] FS: desmontada
+[  165.176] SD: escritura solo en 0..0
+[  165.297] USB: tarjeta -> PC
+[  165.298] USB: tarjeta a la PC
+[  189.170] USB: tarjeta -> kernel
+[  189.171] SD: FMCFG 00390101 INT 00000a00
+[  189.177] sdh: CMD8 r0 1aa
+[  189.191] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[  189.193] SD: SS32G 62333952 sect
+[  189.196] P1 tipo 0b 63+8385867
+[  189.197] FS: FAT32 @63, 32 KB/clu
+[  189.199] SD: escritura solo en 63..8385887
+[  189.201] USB: vuelta 0
+[  190.761] kit SD 0 3B 608146
+[  190.762] kit ant 1 1005B 5c210000
+[  190.766] USB back: kit missing on SD, memory kep
+[  190.777] kit: 4 sample(s) missing
+[  190.781] pat SD 0 3B 608146
+[  190.782] pat ant 1 919B 5c210000
+[  190.786] USB back: pattern missing on SD, memory
+[  190.808] kit: SAVE ERROR
+[  190.811] pattern: SAVE ERROR
+---- DP-008EX kernel 0.94, 49 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.94
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f8f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0f69
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.895] dsp propio: 8408 B err 0 ack 1 241ms la
+[    1.054] bench sin irq audio: 1M bucle reg 23369
+[    1.175] audio: dsp ok, irq 1100/100ms -> i2s
+[    1.177] audio: IIS 6290 8190 8090 8090
+[    1.178]  EBU 00004034 DIN 00050004
+[    1.180]  GLOB 17dc IEN 00000010
+[    1.181]  ISTAT 008011a1
+[    1.245] bench con irq audio: 1M bucle reg 25480
+[    1.263] SD: FMCFG 00380f0f INT 00000a00
+[    1.268] sdh: CMD8 r0 1aa
+[    1.407] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.409] SD: SS32G 62333952 sect
+[    1.451] P1 tipo 0b 63+8385867
+[    1.452] FS: FAT32 @63, 32 KB/clu
+[    1.453] SD: escritura solo en 63..8385887
+[    1.510] AUDIO.LOG: OK
+[    2.111] app start
+[    6.501] mixspan emac fallas 0 8380us
+[    6.503] mixspan muls fallas 0 9520us
+[    6.504] mixspan usa emac
+[    6.645] project Project 1
+[    6.652] kit Kit 1: 0 missing
+[    8.150] menu: proj Project 1 kit Kit 1
+[    8.152] menu: pattern Patron 1
+[   12.272] SD A 17 11.6M: 1322/1329 KB/s ok
+[   13.631] SD B 18 11.6M: 2337/2178 KB/s ok
+[   15.001] SD C 18 17.5M: 2298/2197 KB/s ok
+[   15.018] CMD6 q mA200 sop8003 sel1 v0
+[   15.021] CMD6 c mA200 sop8003 sel1 v0
+[   16.352] SD D HS 35M f: 2367/2211 KB/s ok
+[   17.705] SD E HS 35M r: 2335/2211 KB/s ok
+[   17.730] sdh: ACMD23 ok (64 blocks)
+[   20.638] SD HS write 35M (E rx): W1726 R1203 r0 
+[   20.644] sdh: CMD8 r0 1aa
+[   20.658] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   20.660] SD: back to boot mode 0
+---- DP-008EX kernel 0.94, 59 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.94
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f8f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0f69
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.895] dsp propio: 8408 B err 0 ack 1 241ms la
+[    1.054] bench sin irq audio: 1M bucle reg 23369
+[    1.175] audio: dsp ok, irq 1100/100ms -> i2s
+[    1.177] audio: IIS 6290 8190 8090 8090
+[    1.178]  EBU 00004034 DIN 00050004
+[    1.180]  GLOB 17dc IEN 00000010
+[    1.181]  ISTAT 008011a1
+[    1.245] bench con irq audio: 1M bucle reg 25480
+[    1.263] SD: FMCFG 00380f0f INT 00000a00
+[    1.268] sdh: CMD8 r0 1aa
+[    1.407] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.409] SD: SS32G 62333952 sect
+[    1.451] P1 tipo 0b 63+8385867
+[    1.452] FS: FAT32 @63, 32 KB/clu
+[    1.453] SD: escritura solo en 63..8385887
+[    1.510] AUDIO.LOG: OK
+[    2.111] app start
+[    6.501] mixspan emac fallas 0 8380us
+[    6.503] mixspan muls fallas 0 9520us
+[    6.504] mixspan usa emac
+[    6.645] project Project 1
+[    6.652] kit Kit 1: 0 missing
+[    8.150] menu: proj Project 1 kit Kit 1
+[    8.152] menu: pattern Patron 1
+[   12.272] SD A 17 11.6M: 1322/1329 KB/s ok
+[   13.631] SD B 18 11.6M: 2337/2178 KB/s ok
+[   15.001] SD C 18 17.5M: 2298/2197 KB/s ok
+[   15.018] CMD6 q mA200 sop8003 sel1 v0
+[   15.021] CMD6 c mA200 sop8003 sel1 v0
+[   16.352] SD D HS 35M f: 2367/2211 KB/s ok
+[   17.705] SD E HS 35M r: 2335/2211 KB/s ok
+[   17.730] sdh: ACMD23 ok (64 blocks)
+[   20.638] SD HS write 35M (E rx): W1726 R1203 r0 
+[   20.644] sdh: CMD8 r0 1aa
+[   20.658] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   20.660] SD: back to boot mode 0
+[   38.542] SDw 8KP W1458 R1374 n256 b4113
+[   38.544]  ms pre32 cmd14 dat556 crc70
+[   38.546]  ms bsy103 max4 stp196161
+[   38.548] SDw 32KP W1726 R1269 n64 b4105
+[   38.550]  ms pre10 cmd4 dat547 crc71
+[   38.551]  ms bsy85 max12 stp52834
+[   38.553] SDw 32KM W1760 R1269 n64 b4113
+[   38.555]  ms pre0 cmd5 dat551 crc71
+[   38.556]  ms bsy81 max3 stp52862
+[   38.558] SD verify ok 4294967295, free ok
+---- DP-008EX kernel 0.95, 55 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.95
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f8f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0f73
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.899] dsp propio: 8408 B err 0 ack 1 245ms la
+[    1.060] bench sin irq audio: 1M bucle reg 23667
+[    1.181] audio: dsp ok, irq 1099/100ms -> i2s
+[    1.182] audio: IIS 6290 8190 8090 8090
+[    1.184]  EBU 00004034 DIN 00050004
+[    1.186]  GLOB 17dc IEN 00000010
+[    1.187]  ISTAT 008011a1
+[    1.252] bench con irq audio: 1M bucle reg 25921
+[    1.270] SD: FMCFG 00380f0f INT 00000a00
+[    1.275] sdh: CMD8 r0 1aa
+[    1.414] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.416] SD: SS32G 62333952 sect
+[    1.458] P1 tipo 0b 63+8385867
+[    1.459] FS: FAT32 @63, 32 KB/clu
+[    1.460] SD: escritura solo en 63..8385887
+[    1.510] AUDIO.LOG: OK
+[    2.111] app start
+[    6.593] mixspan emac fallas 0 8577us
+[    6.594] mixspan muls fallas 0 9513us
+[    6.596] mixspan usa emac
+[    6.645] project Project 1
+[    6.653] kit Kit 1: 0 missing
+[    8.359] menu: proj Project 1 kit Kit 1
+[    8.361] menu: pattern Patron 1
+[   11.479] cpu A: app85 panel5 audio8 strea1
+[   12.283] SD A 17 11.6M: 1288/1276 KB/s ok
+[   13.266] cpu B: app85 panel5 audio8 strea1
+[   13.751] SD B 18 11.6M: 2144/2124 KB/s ok
+[   14.701] cpu C: app85 panel5 audio8 strea1
+[   15.176] SD C 18 17.5M: 2221/2164 KB/s ok
+[   15.193] CMD6 q mA200 sop8003 sel1 v0
+[   15.197] CMD6 c mA200 sop8003 sel1 v0
+[   16.132] cpu D: app85 panel5 audio8 strea1
+[   16.607] SD D HS 35M f: 2233/2169 KB/s ok
+[   17.534] cpu E: app85 panel5 audio8 strea1
+[   18.008] SD E HS 35M r: 2278/2169 KB/s ok
+[   18.033] sdh: ACMD23 ok (64 blocks)
+[   20.849] SD HS wr 35M E: W1919 R1185
+[   20.850]  HS wr r0 step2 ok
+[   20.855] sdh: CMD8 r0 1aa
+[   20.869] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   20.871] SD: back to boot mode 0
+---- DP-008EX kernel 0.95, 68 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.95
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f8f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0f73
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.899] dsp propio: 8408 B err 0 ack 1 245ms la
+[    1.060] bench sin irq audio: 1M bucle reg 23667
+[    1.181] audio: dsp ok, irq 1099/100ms -> i2s
+[    1.182] audio: IIS 6290 8190 8090 8090
+[    1.184]  EBU 00004034 DIN 00050004
+[    1.186]  GLOB 17dc IEN 00000010
+[    1.187]  ISTAT 008011a1
+[    1.252] bench con irq audio: 1M bucle reg 25921
+[    1.270] SD: FMCFG 00380f0f INT 00000a00
+[    1.275] sdh: CMD8 r0 1aa
+[    1.414] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.416] SD: SS32G 62333952 sect
+[    1.458] P1 tipo 0b 63+8385867
+[    1.459] FS: FAT32 @63, 32 KB/clu
+[    1.460] SD: escritura solo en 63..8385887
+[    1.510] AUDIO.LOG: OK
+[    2.111] app start
+[    6.593] mixspan emac fallas 0 8577us
+[    6.594] mixspan muls fallas 0 9513us
+[    6.596] mixspan usa emac
+[    6.645] project Project 1
+[    6.653] kit Kit 1: 0 missing
+[    8.359] menu: proj Project 1 kit Kit 1
+[    8.361] menu: pattern Patron 1
+[   11.479] cpu A: app85 panel5 audio8 strea1
+[   12.283] SD A 17 11.6M: 1288/1276 KB/s ok
+[   13.266] cpu B: app85 panel5 audio8 strea1
+[   13.751] SD B 18 11.6M: 2144/2124 KB/s ok
+[   14.701] cpu C: app85 panel5 audio8 strea1
+[   15.176] SD C 18 17.5M: 2221/2164 KB/s ok
+[   15.193] CMD6 q mA200 sop8003 sel1 v0
+[   15.197] CMD6 c mA200 sop8003 sel1 v0
+[   16.132] cpu D: app85 panel5 audio8 strea1
+[   16.607] SD D HS 35M f: 2233/2169 KB/s ok
+[   17.534] cpu E: app85 panel5 audio8 strea1
+[   18.008] SD E HS 35M r: 2278/2169 KB/s ok
+[   18.033] sdh: ACMD23 ok (64 blocks)
+[   20.849] SD HS wr 35M E: W1919 R1185
+[   20.850]  HS wr r0 step2 ok
+[   20.855] sdh: CMD8 r0 1aa
+[   20.869] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   20.871] SD: back to boot mode 0
+[   27.479] cpu 8K: app85 strea1 panel5 audio8
+[   30.337] cpu 32K: app85 panel5 audio8 strea1
+[   33.176] cpu 32K: app85 panel5 audio8 strea1
+[   33.178] SDw 8KP W1492 R1352 n256 b4113
+[   33.180]  ms pre34 cmd14 dat528 crc69
+[   33.181]  ms bsy106 max4 stp216
+[   33.183] SDw 32KP W1750 R1258 n64 b4105
+[   33.185]  ms pre10 cmd4 dat526 crc70
+[   33.186]  ms bsy84 max12 stp97
+[   33.188] SDw 32KM W1787 R1256 n64 b4113
+[   33.190]  ms pre0 cmd6 dat527 crc73
+[   33.191]  ms bsy79 max3 stp83
+[   33.193] SD verify ok 4294967295, free ok
+---- DP-008EX kernel 0.96, 147 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.96
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f8f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0f72
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.899] dsp propio: 8408 B err 0 ack 1 245ms la
+[    1.059] bench sin irq audio: 1M bucle reg 23628
+[    1.181] audio: dsp ok, irq 1099/100ms -> i2s
+[    1.182] audio: IIS 6290 8190 8090 8090
+[    1.184]  EBU 00004034 DIN 00050004
+[    1.186]  GLOB 17dc IEN 00000010
+[    1.187]  ISTAT 008011a1
+[    1.252] bench con irq audio: 1M bucle reg 25917
+[    1.270] SD: FMCFG 00380f0f INT 00000a00
+[    1.275] sdh: CMD8 r0 1aa
+[    1.414] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.416] SD: SS32G 62333952 sect
+[    1.458] P1 tipo 0b 63+8385867
+[    1.459] FS: FAT32 @63, 32 KB/clu
+[    1.461] SD: escritura solo en 63..8385887
+[    1.520] AUDIO.LOG: OK
+[    2.121] app start
+[    6.571] mixspan emac fallas 0 8569us
+[    6.573] mixspan muls fallas 0 9495us
+[    6.574] mixspan usa emac
+[    6.626] project Project 1
+[    6.634] kit Kit 1: 0 missing
+[    8.007] menu: proj Project 1 kit Kit 1
+[    8.008] menu: pattern Patron 1
+[   14.007] dmaprobe: MPARK 41 DMAROUTE 00000000
+[   14.053] dma ff: r-1 left520 dsr00 dr130 eq0
+[   14.059] sdh: CMD8 r0 1aa
+[   14.073] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.115] dma 00: r-1 left0 dsr01 dr130 eq0
+[   14.121] sdh: CMD8 r0 1aa
+[   14.130] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.172] dma 01: r-1 left0 dsr01 dr130 eq0
+[   14.178] sdh: CMD8 r0 1aa
+[   14.187] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.229] dma 02: r-1 left0 dsr01 dr130 eq0
+[   14.235] sdh: CMD8 r0 1aa
+[   14.244] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.286] dma 03: r-1 left0 dsr01 dr130 eq0
+[   14.292] sdh: CMD8 r0 1aa
+[   14.301] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.344] dma 04: r-1 left0 dsr01 dr129 eq0
+[   14.350] sdh: CMD8 r0 1aa
+[   14.359] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.401] dma 05: r-1 left0 dsr01 dr130 eq0
+[   14.407] sdh: CMD8 r0 1aa
+[   14.416] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.458] dma 06: r-1 left0 dsr01 dr130 eq0
+[   14.464] sdh: CMD8 r0 1aa
+[   14.473] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.515] dma 07: r-1 left0 dsr01 dr130 eq0
+[   14.521] sdh: CMD8 r0 1aa
+[   14.530] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.572] dma 08: r-1 left520 dsr00 dr130 eq0
+[   14.578] sdh: CMD8 r0 1aa
+[   14.587] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.629] dma 09: r-1 left520 dsr00 dr130 eq0
+[   14.635] sdh: CMD8 r0 1aa
+[   14.644] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.686] dma 0a: r-1 left520 dsr00 dr129 eq0
+[   14.692] sdh: CMD8 r0 1aa
+[   14.701] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.743] dma 0b: r-1 left520 dsr00 dr130 eq0
+[   14.749] sdh: CMD8 r0 1aa
+[   14.758] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.800] dma 0c: r-1 left520 dsr00 dr130 eq0
+[   14.806] sdh: CMD8 r0 1aa
+[   14.815] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.857] dma 0d: r-1 left520 dsr00 dr131 eq0
+[   14.863] sdh: CMD8 r0 1aa
+[   14.872] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.914] dma 0e: r-1 left520 dsr00 dr129 eq0
+[   14.920] sdh: CMD8 r0 1aa
+[   14.929] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   14.971] dma 0f: r-1 left520 dsr00 dr130 eq0
+[   14.977] sdh: CMD8 r0 1aa
+[   14.986] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.028] dma 82: r-1 left520 dsr00 dr130 eq0
+[   15.034] sdh: CMD8 r0 1aa
+[   15.043] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.085] dma 83: r-1 left520 dsr00 dr130 eq0
+[   15.091] sdh: CMD8 r0 1aa
+[   15.100] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.142] dma 84: r-1 left520 dsr00 dr130 eq0
+[   15.148] sdh: CMD8 r0 1aa
+[   15.157] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.199] dma 85: r-1 left520 dsr00 dr131 eq0
+[   15.205] sdh: CMD8 r0 1aa
+[   15.214] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.256] dma 86: r-1 left520 dsr00 dr129 eq0
+[   15.262] sdh: CMD8 r0 1aa
+[   15.271] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.313] dma 87: r-1 left520 dsr00 dr131 eq0
+[   15.319] sdh: CMD8 r0 1aa
+[   15.328] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.370] dma 88: r-1 left520 dsr00 dr130 eq0
+[   15.376] sdh: CMD8 r0 1aa
+[   15.385] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.427] dma 89: r-1 left520 dsr00 dr130 eq0
+[   15.433] sdh: CMD8 r0 1aa
+[   15.442] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.484] dma 8a: r-1 left520 dsr00 dr129 eq0
+[   15.490] sdh: CMD8 r0 1aa
+[   15.499] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.541] dma 8b: r-1 left520 dsr00 dr131 eq0
+[   15.547] sdh: CMD8 r0 1aa
+[   15.556] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.598] dma 8c: r-1 left520 dsr00 dr130 eq0
+[   15.604] sdh: CMD8 r0 1aa
+[   15.613] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.655] dma 8d: r-1 left520 dsr00 dr129 eq0
+[   15.661] sdh: CMD8 r0 1aa
+[   15.670] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.712] dma 8e: r-1 left520 dsr00 dr130 eq0
+[   15.718] sdh: CMD8 r0 1aa
+[   15.727] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.770] dma 8f: r-1 left520 dsr00 dr130 eq0
+[   15.776] sdh: CMD8 r0 1aa
+[   15.785] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.787] dmaprobe: 0 value(s) with equal data
+[   15.801] bench loop           66 ns   9 cyc
+[   15.805] bench rd FM_INT      85 ns  11 cyc
+[   15.809] bench rd FM_STAT     85 ns  11 cyc
+[   15.813] bench rd FM_DATA1    74 ns  10 cyc
+[   15.816] bench rd FM_CFG      85 ns  11 cyc
+[   15.820] bench wr FM_INT 0    42 ns   5 cyc
+[   15.824] bench rd GPIO       101 ns  14 cyc
+[   15.828] bench rd MBAR IPR   101 ns  14 cyc
+[   15.833] bench rd SDRAM      183 ns  25 cyc
+[   15.836] bench wr SDRAM       70 ns   9 cyc
+[   15.840] bench rd SRAM0       31 ns   4 cyc
+[   15.843] bench rd SRAM1       31 ns   4 cyc
+[   15.845] bench: n256, 1 us step = 3 ns/access
+[   15.851] sdh: CMD8 r0 1aa
+[   15.860] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+---- DP-008EX kernel 0.97, 60 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.97
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f8f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0f6a
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.899] dsp propio: 8408 B err 0 ack 1 245ms la
+[    1.059] bench sin irq audio: 1M bucle reg 23642
+[    1.181] audio: dsp ok, irq 1099/100ms -> i2s
+[    1.182] audio: IIS 6290 8190 8090 8090
+[    1.184]  EBU 00004034 DIN 00050004
+[    1.186]  GLOB 17dc IEN 00000010
+[    1.187]  ISTAT 008011a1
+[    1.252] bench con irq audio: 1M bucle reg 25921
+[    1.270] SD: FMCFG 00380f0f INT 00000a00
+[    1.275] sdh: CMD8 r0 1aa
+[    1.409] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.411] SD: SS32G 62333952 sect
+[    1.453] P1 tipo 0b 63+8385867
+[    1.454] FS: FAT32 @63, 32 KB/clu
+[    1.456] SD: escritura solo en 63..8385887
+[    1.507] AUDIO.LOG: OK
+[    2.108] app start
+[    6.581] mixspan emac fallas 0 8606us
+[    6.583] mixspan muls fallas 0 9519us
+[    6.585] mixspan usa emac
+[    6.636] project Project 1
+[    6.644] kit Kit 1: 0 missing
+[   15.942] menu: proj Project 1 kit Kit 1
+[   15.944] menu: pattern Patron 1
+[   35.096] cpu A: app85 strea1 panel5 audio8
+[   35.098] rd A pk0 gap0 lat0 wd0 tl0 ms
+[   35.884] SD A 17 11.6M: 1261/1306 KB/s ok
+[   36.888] cpu B: app86 panel5 audio8 strea1
+[   36.890] rd B pk4064 gap33 lat19 wd648 tl34 ms
+[   37.408] SD B 18 11.6M: 2098/1988 KB/s ok
+[   38.399] cpu C: app85 panel5 audio8 strea1
+[   38.400] rd C pk4064 gap36 lat18 wd640 tl36 ms
+[   38.919] SD C 18 17.5M: 2126/1988 KB/s ok
+[   38.935] CMD6 q mA200 sop8003 sel1 v0
+[   38.939] CMD6 c mA200 sop8003 sel1 v0
+[   39.921] cpu D: app85 strea1 panel5 audio8
+[   39.922] rd D pk4064 gap36 lat18 wd640 tl39 ms
+[   40.441] SD D HS 35M f: 2124/1988 KB/s ok
+[   41.431] cpu E: app86 panel5 audio8 strea1
+[   41.433] rd E pk4064 gap34 lat18 wd636 tl41 ms
+[   41.952] SD E HS 35M r: 2126/1988 KB/s ok
+[   41.976] sdh: ACMD23 ok (64 blocks)
+[   44.902] SD HS wr 35M E: W1878 R1127
+[   44.904]  HS wr r0 step2 ok
+[   44.909] sdh: CMD8 r0 1aa
+[   44.923] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   44.925] SD: back to boot mode 0
+---- DP-008EX kernel 0.98, 64 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.98
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ff9a 5f8f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0f6a
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.900] dsp propio: 8408 B err 0 ack 1 245ms la
+[    1.060] bench sin irq audio: 1M bucle reg 23692
+[    1.181] audio: dsp ok, irq 1100/100ms -> i2s
+[    1.182] audio: IIS 6290 8190 8090 8090
+[    1.184]  EBU 00004034 DIN 00050004
+[    1.186]  GLOB 17dc IEN 00000010
+[    1.187]  ISTAT 008011a1
+[    1.252] bench con irq audio: 1M bucle reg 26025
+[    1.270] SD: FMCFG 00380f0f INT 00000a00
+[    1.276] sdh: CMD8 r0 1aa
+[    1.415] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.417] SD: SS32G 62333952 sect
+[    1.459] P1 tipo 0b 63+8385867
+[    1.461] FS: FAT32 @63, 32 KB/clu
+[    1.462] SD: escritura solo en 63..8385887
+[    1.516] AUDIO.LOG: OK
+[    2.117] app start
+[    6.621] mixspan emac fallas 0 8642us
+[    6.623] mixspan muls fallas 0 9567us
+[    6.625] mixspan usa emac
+[    6.677] project Project 1
+[    6.685] kit Kit 1: 0 missing
+[    7.302] menu: proj Project 1 kit Kit 1
+[    7.304] menu: pattern Patron 1
+[   11.628] cpu A: app84 panel6 audio8 strea1
+[   11.630] rd A pk0 gap0 lat0 wd0 tl0 ms
+[   12.436] SD A 17 11.6M: 1284/1275 KB/s ok
+[   13.442] cpu B: app85 panel5 audio8 strea1
+[   13.443] rd B pk4064 gap35 lat19 wd647 tl37 ms
+[   13.962] SD B 18 11.6M: 2096/1984 KB/s ok
+[   14.954] cpu C: app85 strea1 panel5 audio8
+[   14.956] rd C pk4064 gap32 lat20 wd648 tl33 ms
+[   15.474] SD C 18 17.5M: 2124/1988 KB/s ok
+[   15.491] CMD6 q mA200 sop8003 sel1 v0
+[   15.494] CMD6 c mA200 sop8003 sel1 v0
+[   16.476] cpu D: app85 strea1 panel5 audio8
+[   16.478] rd D pk4064 gap31 lat18 wd646 tl36 ms
+[   16.996] SD D HS 35M f: 2124/1988 KB/s ok
+[   17.988] cpu E: app85 strea1 panel5 audio8
+[   17.990] rd E pk4064 gap33 lat22 wd640 tl35 ms
+[   18.508] SD E HS 35M r: 2124/1988 KB/s ok
+[   19.470] rdx normal   2135 KB/s wd642 ms ok
+[   20.287] rdx no audio 2566 KB/s wd532 ms ok
+[   21.229] rdx no panel 2290 KB/s wd597 ms ok
+[   22.021] rdx neither  2767 KB/s wd493 ms ok
+[   22.045] sdh: ACMD23 ok (64 blocks)
+[   24.991] SD HS wr 35M E: W1853 R1125
+[   24.993]  HS wr r0 step2 ok
+[   24.998] sdh: CMD8 r0 1aa
+[   25.012] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   25.014] SD: back to boot mode 0
+---- DP-008EX kernel 0.99, 72 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 0.99
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f9f0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0f69
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.900] dsp propio: 8408 B err 0 ack 1 245ms la
+[    1.059] bench sin irq audio: 1M bucle reg 23659
+[    1.181] audio: dsp ok, irq 1100/100ms -> i2s
+[    1.182] audio: IIS 6290 8190 8090 8090
+[    1.184]  EBU 00004034 DIN 00050004
+[    1.186]  GLOB 17dc IEN 00000010
+[    1.187]  ISTAT 008011a1
+[    1.252] bench con irq audio: 1M bucle reg 25968
+[    1.270] SD: FMCFG 00380f0f INT 00000a00
+[    1.276] sdh: CMD8 r0 1aa
+[    1.410] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.412] SD: SS32G 62333952 sect
+[    1.454] P1 tipo 0b 63+8385867
+[    1.456] FS: FAT32 @63, 32 KB/clu
+[    1.457] SD: escritura solo en 63..8385887
+[    1.509] AUDIO.LOG: OK
+[    2.111] app start
+[    6.606] mixspan emac fallas 0 8645us
+[    6.607] mixspan muls fallas 0 9548us
+[    6.609] mixspan usa emac
+[    6.661] project Project 1
+[    6.668] kit Kit 1: 0 missing
+[   18.343] menu: proj Project 1 kit Kit 1
+[   18.345] menu: pattern Patron 1
+[   28.862] cpu A: app84 strea1 panel6 audio8
+[   28.864] rd A pk0 gap0 lat0 wd0 tl0 ms
+[   29.675] SD A 17 11.6M: 1257/1265 KB/s ok
+[   30.688] cpu B: app85 panel5 audio8 strea1
+[   30.690] rd B pk4064 gap34 lat20 wd647 tl36 ms
+[   31.207] SD B 18 11.6M: 2081/1988 KB/s ok
+[   32.219] cpu C: app85 strea1 panel5 audio8
+[   32.221] rd C pk4064 gap32 lat20 wd646 tl38 ms
+[   32.738] SD C 18 17.5M: 2083/1988 KB/s ok
+[   32.756] CMD6 q mA200 sop8003 sel1 v0
+[   32.759] CMD6 c mA200 sop8003 sel1 v0
+[   33.760] cpu D: app85 strea1 panel5 audio8
+[   33.762] rd D pk4064 gap35 lat21 wd645 tl35 ms
+[   34.280] SD D HS 35M f: 2083/1988 KB/s ok
+[   35.286] cpu E: app85 panel5 audio8 strea1
+[   35.288] rd E pk4064 gap34 lat20 wd651 tl34 ms
+[   35.806] SD E HS 35M r: 2094/1988 KB/s ok
+[   36.788] rdx normal   2089 KB/s wd649 ms ok
+[   37.608] rdx no audio 2560 KB/s wd532 ms ok
+[   38.554] rdx no panel 2280 KB/s wd598 ms ok
+[   39.349] rdx neither  2760 KB/s wd493 ms ok
+[   40.334] gap0  17M 2083 KB/s wd648 ms ok
+[   41.322] gap4  17M 2079 KB/s wd645 ms ok
+[   42.319] gap16 17M 2058 KB/s wd649 ms ok
+[   43.332] gap64 17M 2027 KB/s wd643 ms ok
+[   44.318] gap0  35M 2083 KB/s wd646 ms ok
+[   45.306] gap4  35M 2079 KB/s wd647 ms ok
+[   46.311] gap16 35M 2041 KB/s wd648 ms ok
+[   47.315] gap64 35M 2045 KB/s wd644 ms ok
+[   47.339] sdh: ACMD23 ok (64 blocks)
+[   50.386] SD HS wr 35M E: W1706 R1122
+[   50.387]  HS wr r0 step2 ok
+[   50.393] sdh: CMD8 r0 1aa
+[   50.407] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   50.409] SD: back to boot mode 0
+---- DP-008EX kernel 1.00, 84 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0000 ffff
+[    0.000] DP-008EX kernel 1.00
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5fcf0016 2d78
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0f74
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.899] dsp propio: 8408 B err 0 ack 1 245ms la
+[    1.059] bench sin irq audio: 1M bucle reg 23631
+[    1.181] audio: dsp ok, irq 1100/100ms -> i2s
+[    1.182] audio: IIS 6290 8190 8090 8090
+[    1.184]  EBU 00004034 DIN 00050004
+[    1.186]  GLOB 17dc IEN 00000010
+[    1.187]  ISTAT 008011a1
+[    1.252] bench con irq audio: 1M bucle reg 25989
+[    1.270] SD: FMCFG 00380f0f INT 00000a00
+[    1.276] sdh: CMD8 r0 1aa
+[    1.410] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.412] SD: SS32G 62333952 sect
+[    1.454] P1 tipo 0b 63+8385867
+[    1.455] FS: FAT32 @63, 32 KB/clu
+[    1.457] SD: escritura solo en 63..8385887
+[    1.509] AUDIO.LOG: OK
+[    2.110] app start
+[    6.570] mixspan emac fallas 0 8473us
+[    6.571] mixspan muls fallas 0 9667us
+[    6.573] mixspan usa emac
+[    6.626] project Project 1
+[    6.634] kit Kit 1: 0 missing
+[    7.895] menu: proj Project 1 kit Kit 1
+[    7.897] menu: pattern Patron 1
+[   11.971] cpu A: app85 panel5 audio8 strea1
+[   11.973] rd A pk0 gap0 lat0 wd0 tl0 ms
+[   12.798] SD A 17 11.6M: 1253/1244 KB/s ok
+[   13.809] cpu B: app85 panel5 audio8 strea1
+[   13.811] rd B pk4064 gap33 lat21 wd643 tl37 ms
+[   14.329] SD B 18 11.6M: 2083/1988 KB/s ok
+[   15.333] cpu C: app85 panel5 audio8 strea1
+[   15.335] rd C pk4064 gap33 lat22 wd646 tl35 ms
+[   15.854] SD C 18 17.5M: 2098/1984 KB/s ok
+[   15.871] CMD6 q mA200 sop8003 sel1 v0
+[   15.874] CMD6 c mA200 sop8003 sel1 v0
+[   16.863] cpu D: app85 panel5 audio8 strea1
+[   16.865] rd D pk4064 gap32 lat19 wd649 tl35 ms
+[   17.383] SD D HS 35M f: 2109/1988 KB/s ok
+[   18.382] cpu E: app85 panel5 audio8 strea1
+[   18.384] rd E pk4064 gap33 lat20 wd646 tl34 ms
+[   18.902] SD E HS 35M r: 2109/1988 KB/s ok
+[   19.878] rdx normal   2102 KB/s wd644 ms ok
+[   20.698] rdx no audio 2560 KB/s wd531 ms ok
+[   21.642] rdx no panel 2283 KB/s wd597 ms ok
+[   22.438] rdx neither  2752 KB/s wd494 ms ok
+[   22.628] clk0  sram 2723 KB/s 121.6 us/pk ok
+[   22.815] clk1  sram 2767 KB/s 121.6 us/pk ok
+[   23.003] clk2  sram 2767 KB/s 121.4 us/pk ok
+[   23.193] clk3  sram 2708 KB/s 124.7 us/pk ok
+[   23.450] clk5  sram 2015 KB/s 184.6 us/pk ok
+[   23.798] clk8  sram 1479 KB/s 274.6 us/pk ok
+[   24.391] clk16 sram  866 KB/s 515.4 us/pk ok
+[   24.502] clk0  gen 4697 KB/s 66.7 us/pk ok
+[   24.619] clk1  gen 4491 KB/s 72.7 us/pk ok
+[   24.767] clk2  gen 3506 KB/s 103.6 us/pk ok
+[   24.951] clk3  gen 2813 KB/s 138.3 us/pk ok
+[   25.194] clk5  gen 2133 KB/s 195.3 us/pk ok
+[   25.534] clk8  gen 1519 KB/s 290.1 us/pk ok
+[   26.119] clk16 gen  878 KB/s 529.4 us/pk ok
+[   26.305] rx rise 17M 2767 KB/s ok
+[   26.464] sram1 dst clk1 3261 KB/s ok
+[   26.623] sram1 dst clk2 3261 KB/s ok
+[   26.625] irqoff clk0 8K 2486 us 3218 KB/s r0
+[   26.628] irqoff clk1 8K 2497 us 3203 KB/s r0
+[   26.632] irqoff clk3 8K 2604 us 3072 KB/s r0
+[   26.932] sdh: ACMD23 ok (64 blocks)
+[   30.029] SD HS wr 35M E: W1629 R1125
+[   30.031]  HS wr r0 step2 ok
+[   30.036] sdh: CMD8 r0 1aa
+[   30.050] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   30.052] SD: back to boot mode 0

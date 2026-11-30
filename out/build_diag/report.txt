@@ -1,0 +1,78 @@
+patches: gapless_repeat, diag_loop
+
+writes:
+  0x0056d4   144 B
+  0x005764   138 B
+  0x0057ee    34 B
+  0x005810     4 B
+  0x006fcc    12 B
+  0x00707a     6 B
+  0x00710c     6 B
+  0x0078b8    30 B
+  0x0078d6    22 B
+  0x0078ec     4 B
+  0x0078f0     4 B
+  0x0078f4     4 B
+  0x0087bb     1 B
+  0x00882f     1 B
+  0x008845     1 B
+  0x00894a     8 B
+  0x008c04    18 B
+  0x008c16     4 B
+  0x008c1a     4 B
+  0x008c1e     4 B
+  0x008c22     4 B
+  0x008c26     4 B
+  0x00bdc8   104 B
+  0x00dc34   320 B
+  0x00e518    94 B
+  0x023e10   250 B
+  0x0299a8   222 B
+  0x02a784   190 B
+  0x030f3a     6 B
+  0x031788     2 B
+  0x032484     6 B
+  0x0324ae     6 B
+  0x04f2bc   896 B
+  0x04f63c   422 B
+  0x050864   418 B
+  0x0954b0   354 B
+  0x095612     8 B
+  0x09561a     4 B
+  0x09561e     1 B
+  0x10066c     4 B
+  0x100944     4 B
+  0x100ae8    16 B
+  0x100b08    16 B
+
+symbols:
+  0x0056d4 gl_tick
+  0x00571e gl_arm
+  0x005764 take_snap
+  0x0057ee diag_disk8
+  0x005810 seen_pre
+  0x0078b8 diag_pre_cb
+  0x0078d6 diag_reloc_cb
+  0x0078ec nsnap
+  0x0078f0 armed
+  0x0078f4 last_pos
+  0x008c16 n_rel
+  0x008c1a last_pre
+  0x008c1e n_pre
+  0x008c22 n_tick
+  0x008c26 nev
+  0x00bdc8 open_log
+  0x00dc34 snaps
+  0x00e518 cur_flags
+  0x023e10 ringsum
+  0x0299a8 log_ev
+  0x02a784 play_wrap
+  0x02a78e play_wrap_force
+  0x02a82a srv_arm_fix
+  0x04f2bc evs
+  0x04f63c do_dump
+  0x050864 compare_in
+  0x0954b0 diag_status
+  0x095612 saved_drive
+  0x09561a seen_rel
+  0x09561e last_flags

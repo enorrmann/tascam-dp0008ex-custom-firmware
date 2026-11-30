@@ -1,0 +1,287 @@
+
+Secciones de salida descartadas
+
+ .data          0x00000000        0x0 gapless_repeat__gapless.o
+ .bss           0x00000000        0x0 gapless_repeat__gapless.o
+ .text          0x00000000        0x0 diag_loop__diag.o
+ .data          0x00000000        0x0 diag_loop__diag.o
+ .bss           0x00000000        0x0 diag_loop__diag.o
+ .comment       0x00000000       0x20 diag_loop__diag.o
+ .note.GNU-stack
+                0x00000000        0x0 diag_loop__diag.o
+
+Configuración de la Memoria
+
+Nombre           Origen             Longitud           Atributos
+*default*        0x00000000         0xffffffff
+
+Guión del enlazador y mapa de memoria
+
+
+.o0             0x000087bb        0x1
+ gapless_repeat__gapless.o(.at.0x87bb)
+ .at.0x87bb     0x000087bb        0x1 gapless_repeat__gapless.o
+
+.o1             0x0000882f        0x1
+ gapless_repeat__gapless.o(.at.0x882f)
+ .at.0x882f     0x0000882f        0x1 gapless_repeat__gapless.o
+
+.o2             0x00008845        0x1
+ gapless_repeat__gapless.o(.at.0x8845)
+ .at.0x8845     0x00008845        0x1 gapless_repeat__gapless.o
+
+.o3             0x00006fcc        0xc
+ gapless_repeat__gapless.o(.at.0x6fcc)
+ .at.0x6fcc     0x00006fcc        0xc gapless_repeat__gapless.o
+
+.o4             0x0000707a        0x6
+ gapless_repeat__gapless.o(.at.0x707a)
+ .at.0x707a     0x0000707a        0x6 gapless_repeat__gapless.o
+
+.o5             0x0000894a        0x8
+ gapless_repeat__gapless.o(.at.0x894a)
+ .at.0x894a     0x0000894a        0x8 gapless_repeat__gapless.o
+
+.o6             0x00100944        0x4
+ gapless_repeat__gapless.o(.at.0x100944)
+ .at.0x100944   0x00100944        0x4 gapless_repeat__gapless.o
+
+.o7             0x000056d4       0x90
+ gapless_repeat__gapless.o(.at.0x56d4)
+ .at.0x56d4     0x000056d4       0x90 gapless_repeat__gapless.o
+
+.o8             0x000324ae        0x6
+ gapless_repeat__gapless.o(.at.0x324ae)
+ .at.0x324ae    0x000324ae        0x6 gapless_repeat__gapless.o
+
+.o9             0x00100ae8       0x10
+ gapless_repeat__gapless.o(.at.0x100ae8)
+ .at.0x100ae8   0x00100ae8       0x10 gapless_repeat__gapless.o
+
+.o10            0x00100b08       0x10
+ gapless_repeat__gapless.o(.at.0x100b08)
+ .at.0x100b08   0x00100b08       0x10 gapless_repeat__gapless.o
+
+.o11            0x00031788        0x2
+ gapless_repeat__gapless.o(.at.0x31788)
+ .at.0x31788    0x00031788        0x2 gapless_repeat__gapless.o
+
+.o12            0x00032484        0x6
+ diag_loop__diag.o(.at.0x32484)
+ .at.0x32484    0x00032484        0x6 diag_loop__diag.o
+
+.o13            0x00030f3a        0x6
+ diag_loop__diag.o(.at.0x30f3a)
+ .at.0x30f3a    0x00030f3a        0x6 diag_loop__diag.o
+
+.o14            0x0000710c        0x6
+ diag_loop__diag.o(.at.0x710c)
+ .at.0x710c     0x0000710c        0x6 diag_loop__diag.o
+
+.o15            0x0010066c        0x4
+ diag_loop__diag.o(.at.0x10066c)
+ .at.0x10066c   0x0010066c        0x4 diag_loop__diag.o
+
+.o16            0x0004f2bc      0x380
+ diag_loop__diag.o(.bss.evs)
+ .bss.evs       0x0004f2bc      0x380 diag_loop__diag.o
+
+.o17            0x0004f63c      0x1a6
+ diag_loop__diag.o(.text.do_dump)
+ .text.do_dump  0x0004f63c      0x1a6 diag_loop__diag.o
+
+.o18            0x00050864      0x1a2
+ diag_loop__diag.o(.text.compare_in)
+ .text.compare_in
+                0x00050864      0x1a2 diag_loop__diag.o
+
+.o19            0x000954b0      0x162
+ diag_loop__diag.o(.text.diag_status)
+ .text.diag_status
+                0x000954b0      0x162 diag_loop__diag.o
+                0x000954b0                diag_status
+
+.o20            0x0000dc34      0x140
+ diag_loop__diag.o(.bss.snaps)
+ .bss.snaps     0x0000dc34      0x140 diag_loop__diag.o
+
+.o21            0x00023e10       0xfa
+ diag_loop__diag.o(.text.ringsum)
+ .text.ringsum  0x00023e10       0xfa diag_loop__diag.o
+
+.o22            0x000299a8       0xde
+ diag_loop__diag.o(.text.log_ev)
+ .text.log_ev   0x000299a8       0xde diag_loop__diag.o
+
+.o23            0x0002a784       0xbe
+ gapless_repeat__gapless.o(.text)
+ .text          0x0002a784       0xbe gapless_repeat__gapless.o
+                0x0002a784                play_wrap
+                0x0002a78e                play_wrap_force
+
+.o24            0x00005764       0x8a
+ diag_loop__diag.o(.text.take_snap)
+ .text.take_snap
+                0x00005764       0x8a diag_loop__diag.o
+
+.o25            0x0000bdc8       0x68
+ diag_loop__diag.o(.text.open_log)
+ .text.open_log
+                0x0000bdc8       0x68 diag_loop__diag.o
+
+.o26            0x0000e518       0x5e
+ diag_loop__diag.o(.text.cur_flags)
+ .text.cur_flags
+                0x0000e518       0x5e diag_loop__diag.o
+
+.o27            0x000057ee       0x22
+ diag_loop__diag.o(.text.diag_disk8)
+ .text.diag_disk8
+                0x000057ee       0x22 diag_loop__diag.o
+                0x000057ee                diag_disk8
+
+.o28            0x000078b8       0x1e
+ diag_loop__diag.o(.text.diag_pre_cb)
+ .text.diag_pre_cb
+                0x000078b8       0x1e diag_loop__diag.o
+                0x000078b8                diag_pre_cb
+
+.o29            0x000078d6       0x16
+ diag_loop__diag.o(.text.diag_reloc_cb)
+ .text.diag_reloc_cb
+                0x000078d6       0x16 diag_loop__diag.o
+                0x000078d6                diag_reloc_cb
+
+.o30            0x00008c04       0x12
+ diag_loop__diag.o(.rodata.open_log.str1.1)
+ .rodata.open_log.str1.1
+                0x00008c04       0x12 diag_loop__diag.o
+
+.o31            0x00095612        0x8
+ diag_loop__diag.o(.bss.saved_drive)
+ .bss.saved_drive
+                0x00095612        0x8 diag_loop__diag.o
+
+.o32            0x0009561a        0x4
+ diag_loop__diag.o(.bss.seen_rel)
+ .bss.seen_rel  0x0009561a        0x4 diag_loop__diag.o
+
+.o33            0x00005810        0x4
+ diag_loop__diag.o(.bss.seen_pre)
+ .bss.seen_pre  0x00005810        0x4 diag_loop__diag.o
+
+.o34            0x000078ec        0x4
+ diag_loop__diag.o(.bss.nsnap)
+ .bss.nsnap     0x000078ec        0x4 diag_loop__diag.o
+
+.o35            0x000078f0        0x4
+ diag_loop__diag.o(.bss.armed)
+ .bss.armed     0x000078f0        0x4 diag_loop__diag.o
+
+.o36            0x000078f4        0x4
+ diag_loop__diag.o(.bss.last_pos)
+ .bss.last_pos  0x000078f4        0x4 diag_loop__diag.o
+
+.o37            0x00008c16        0x4
+ diag_loop__diag.o(.bss.n_rel)
+ .bss.n_rel     0x00008c16        0x4 diag_loop__diag.o
+
+.o38            0x00008c1a        0x4
+ diag_loop__diag.o(.bss.last_pre)
+ .bss.last_pre  0x00008c1a        0x4 diag_loop__diag.o
+
+.o39            0x00008c1e        0x4
+ diag_loop__diag.o(.bss.n_pre)
+ .bss.n_pre     0x00008c1e        0x4 diag_loop__diag.o
+
+.o40            0x00008c22        0x4
+ diag_loop__diag.o(.bss.n_tick)
+ .bss.n_tick    0x00008c22        0x4 diag_loop__diag.o
+
+.o41            0x00008c26        0x4
+ diag_loop__diag.o(.bss.nev)
+ .bss.nev       0x00008c26        0x4 diag_loop__diag.o
+
+.o42            0x0009561e        0x1
+ diag_loop__diag.o(.bss.last_flags)
+ .bss.last_flags
+                0x0009561e        0x1 diag_loop__diag.o
+
+/DISCARD/
+ *(.comment)
+ *(.note*)
+ *(.eh_frame*)
+ *(.gnu*)
+ *(.debug*)
+ gapless_repeat__gapless.o(.data)
+ gapless_repeat__gapless.o(.bss)
+ diag_loop__diag.o(.text)
+ diag_loop__diag.o(.data)
+ diag_loop__diag.o(.bss)
+                0x0000f76c                        FUN_0000f76c = 0xf76c
+                0x00015780                        FUN_00015780 = 0x15780
+                0x0001a190                        FUN_0001a190 = 0x1a190
+                0x0001a660                        FUN_0001a660 = 0x1a660
+                0x0001aea8                        FUN_0001aea8 = 0x1aea8
+                0x0001b0a0                        FUN_0001b0a0 = 0x1b0a0
+                0x0001b0ec                        FUN_0001b0ec = 0x1b0ec
+                0x0001b13c                        FUN_0001b13c = 0x1b13c
+                0x0001b1ec                        FUN_0001b1ec = 0x1b1ec
+                0x0002f170                        FUN_0002f170 = 0x2f170
+                0x00030b30                        FUN_00030b30 = 0x30b30
+                0x00030bc0                        FUN_00030bc0 = 0x30bc0
+                0x0000a720                        app_entry = 0xa720
+                0x0009566c                        app_exit = 0x9566c
+                0x0000bbc0                        dbg_printf = 0xbbc0
+                0x002fb110                        song_ptr = 0x2fb110
+                0x002ebce4                        srv_loop_long = 0x2ebce4
+                0x002ebce8                        srv_loop_start = 0x2ebce8
+                0x002ebc8c                        srv_position = 0x2ebc8c
+                0x002ebc90                        srv_read_next = 0x2ebc90
+                0x002ebc88                        srv_read_trigger = 0x2ebc88
+                0x000323e8                        srv_repeat_clear = 0x323e8
+                0x002ebd18                        srv_repeat_end = 0x2ebd18
+                0x002ebd4a                        srv_repeat_loop = 0x2ebd4a
+                0x00032428                        srv_repeat_set = 0x32428
+                0x002ebcd8                        srv_repeat_start = 0x2ebcd8
+                0x002ebc84                        srv_status = 0x2ebc84
+                0x002eb898                        tp_cmd = 0x2eb898
+                0x002eb8ac                        tp_cmd_phase = 0x2eb8ac
+                0x0002e45c                        tp_locate = 0x2e45c
+                0x002eb89c                        tp_locate_busy = 0x2eb89c
+                0x002eb8a8                        tp_locate_next = 0x2eb8a8
+                0x002eb8a4                        tp_locate_next_flag = 0x2eb8a4
+                0x0010093c                        tp_locate_ptr = 0x10093c
+                0x002eb8a0                        tp_locate_target = 0x2eb8a0
+                0x001009e8                        tp_locating_ptr = 0x1009e8
+                0x0002e768                        tp_play = 0x2e768
+                0x00100944                        tp_play_ptr = 0x100944
+                0x0002e7ec                        tp_play_punch = 0x2e7ec
+                0x00100948                        tp_play_punch_ptr = 0x100948
+                0x0002de54                        tp_position = 0x2de54
+                0x001009bc                        tp_position_ptr = 0x1009bc
+                0x0002e384                        tp_repeat_clear = 0x2e384
+                0x00100964                        tp_repeat_clear_ptr = 0x100964
+                0x0002e368                        tp_repeat_cont = 0x2e368
+                0x00100968                        tp_repeat_cont_ptr = 0x100968
+                0x0002e3c8                        tp_repeat_set = 0x2e3c8
+                0x00100960                        tp_repeat_set_ptr = 0x100960
+                0x002eb8d2                        tp_resume_play = 0x2eb8d2
+                0x002eb894                        tp_state = 0x2eb894
+                0x0002ea38                        tp_state_machine = 0x2ea38
+                0x0002f170                        tp_status = 0x2f170
+                0x001009b8                        tp_status_ptr = 0x1009b8
+                0x0002e8d0                        tp_stop = 0x2e8d0
+                0x00100940                        tp_stop_ptr = 0x100940
+                0x00100928                        tp_table = 0x100928
+                0x00008d5c                        ui_play_key = 0x8d5c
+                0x0020921c                        ui_repeat_active = 0x20921c
+                0x0000887c                        ui_repeat_on = 0x887c
+                0x00006fbc                        ui_repeat_tick = 0x6fbc
+                0x00007100                        ui_repeat_tick_skip = 0x7100
+                0x00100004                        ui_repeat_timer = 0x100004
+                0x0000879c                        ui_set_interval = 0x879c
+                0x00209204                        ui_tp_state = 0x209204
+LOAD gapless_repeat__gapless.o
+LOAD diag_loop__diag.o
+OUTPUT(patch.elf elf32-m68k)

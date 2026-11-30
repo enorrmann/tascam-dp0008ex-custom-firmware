@@ -1,0 +1,20 @@
+name = "audio_state"
+description = """
+DIAGNOSTIC for the drum machine audio bring-up: with the stock firmware
+running (and its audio working), dump the state the kernel has to replicate
+to \\AUDSTATE.TXT: the codec register shadow (0x219a88, regs 0x40..0x7f),
+GPIO, the MCF5249 audio interface, interrupt controller, PLL, timers, QSPI,
+UART1.  Read-only except the file.  Written 10 s and 30 s after boot.
+Hooks as ext_probe (UI-loop tick, disk task unknown message 0x45).
+"""
+target = "dp008ex_b22"
+sources = ["state.c", "marker.s"]
+ext = true
+prefer_caves = [0x56d4]
+
+[[expect]]          # UI-loop task 0xa0f8: jsr ui_repeat_tick
+addr = 0xa0fc
+bytes = "4eb900006fbc"
+[[expect]]          # disk task dispatcher FUN_0000f900, default: jsr dbg_printf
+addr = 0xfa40
+bytes = "4eb90000bbc0"

@@ -1,0 +1,38 @@
+fsck.fat 4.2 (2021-01-31)
+Checking we can access the last sector of the filesystem
+There are differences between boot sector and its backup.
+This is mostly harmless. Differences: (offset:original/backup)
+  65:01/00
+  Not automatically fixing this.
+Boot sector contents:
+System ID "TAVFS2.0"
+Media byte 0xf8 (hard disk)
+       512 bytes per logical sector
+     32768 bytes per cluster
+        32 reserved sectors
+First FAT starts at byte 16384 (sector 32)
+         2 FATs, 32 bit entries
+    524288 bytes per FAT (= 1024 sectors)
+Root directory start at cluster 2 (arbitrary size)
+Data area starts at byte 1064960 (sector 2080)
+    130996 data clusters (4292476928 bytes)
+63 sectors/track, 255 heads
+        63 hidden sectors
+   8385867 sectors total
+/AUDSTATE.TXT
+  File size is 1700 bytes, cluster chain length is > 32768 bytes.
+  Truncating file to 1700 bytes.
+/DRUMS/SAMPLES/qeloops
+ Start does point to root directory. Deleting dir. 
+Volume label 'DP-008EX' stored in root directory and label 'HDR2488' stored in boot sector and different.
+  Auto-copying volume label from root directory to boot sector.
+Checking for unused clusters.
+Reclaimed 2471 unused clusters (80969728 bytes).
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+ Automatically removing dirty bit.
+Checking free cluster summary.
+Free cluster summary wrong (123231 vs. really 125703)
+  Auto-correcting.
+
+Leaving filesystem unchanged.
+/dev/sda1: 134 files, 5293/130996 clusters

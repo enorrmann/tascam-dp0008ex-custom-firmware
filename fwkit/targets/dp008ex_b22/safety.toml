@@ -1,0 +1,125 @@
+# Safety rules for DP-008EX v1.01 b22.  Enforced by fwlib/safety.py on every
+# `fw.py build` / `fw.py pack` (the .101 is NOT written if a hard rule fails)
+# and by `fw.py verify FILE.101`.
+#
+# Why: the flash loader and the firmware updater are what let you recover
+# from a bad build.  The updater lives INSIDE the app (RAM), loads the .101 to
+# RAM 0x440000, validates it and then erases + rewrites flash sector 0 (the
+# loader) and every 64 KB sector the image covers.  If any of that breaks, the
+# unit can only be recovered with BDM / an external flash programmer.
+
+[flash]
+# plaintext image offsets (flash 0xFFE00000 + offset)
+preserve = [
+  [0x0000, 0x3840, "vectors, reset/loader code, stage-2, memset/memcpy tables"],
+]
+table = [0x3840, 0x393c]          # 21 section descriptors: only src/size of LZSS entries may change
+# Stock image ends at 0x59800.  Measured on the unit 2026-11-25 (from_scratch
+# kernel, read-only probe): flash 0x60000-0xFFFFF is BLANK (all 0xFF) and the
+# chip is 1 MB (0xFFF00000 mirrors 0xFFE00000).  The updater accepts files up
+# to 0x100000 (FUN_00061328) and programs sector by sector (table 0x91a5c),
+# so the image may use the whole chip minus the 32-byte header.
+max_image = 0xFFFE0
+max_file = 0x100000               # FUN_00061328 refuses bigger update files
+image_align = 0x800
+
+# Code/data that must stay byte-identical to stock (RAM addresses).
+[[protect]]
+range = [0x0000a720, 0x0000a81c]
+why = "app_entry, called by flash stage-2 (boot)"
+[[protect]]
+range = [0x0000997c, 0x000099d0]
+why = "boot init: calls loader routines in flash (0xffe012ec, 0xffe020a4, stage-2)"
+[[protect]]
+range = [0x00009a10, 0x00009cd8]
+why = "calls loader routine 0xffe0128c"
+[[protect]]
+range = [0x0000a59c, 0x0000a670]
+why = "call loader routines 0xffe01040 / 0xffe012c0 / 0xffe012dc"
+[[protect]]
+range = [0x0000a954, 0x0000a990]
+why = "calls loader routines 0xffe020a4 / 0xffe01c40 / 0xffe019d8"
+[[protect]]
+range = [0x0000aa88, 0x0000aab4]
+why = "current firmware version (updater downgrade check)"
+[[protect]]
+range = [0x000387e4, 0x00038924]
+why = "calls loader routine 0xffe011dc"
+[[protect]]
+range = [0x000612c4, 0x00062014]
+why = "file updater: -PROGRAM UPDATE- UI, loads .101 to 0x440000 (FUN_00061328), flow FUN_000619d4, entries 0x61f04/0x61fb0"
+[[protect]]
+range = [0x0006be48, 0x0006c528]
+why = "second updater ('Updating', loads to 0x440000)"
+[[protect]]
+range = [0x00083340, 0x00083474]
+why = "CD UPDATE MODE"
+[[protect]]
+range = [0x00083764, 0x00083834]
+why = "update menu dispatcher (calls 0x61fb0 / 0x6c4d8)"
+[[protect]]
+range = [0x00091444, 0x00091e58]
+why = "descramble, flash writer FUN_000915a0, AMD flash driver, header check FUN_0009189c + magic"
+[[protect]]
+range = [0x001002fc, 0x00100314]
+why = "file API pointers used by the updater"
+[[protect]]
+range = [0x00103b50, 0x00103b84]
+why = "updater message table"
+[[protect]]
+range = [0x00103d18, 0x00103d44]
+why = "second updater message table"
+[[protect]]
+range = [0x00104e00, 0x00104e04]
+why = "menu entry -> update dispatcher 0x83764"
+
+# RAM that patches must not point at (checked on every 32-bit word a patch
+# changes).  Hard error.
+[[no_pointer]]
+range = [0x00440000, 0x00540020]
+why = "updater loads the .101 here; a runtime buffer here could corrupt an update in progress (the audio slot table is checked separately: audio buffers are idle during an update)"
+
+# Audio buffer slot table (server 0x100a58, 13 x {unit, start, end, size}).
+# start/end/size are 16-bit WORD addresses relative to 0x440000: byte address
+# = 0x440000 + 2*(word - 0x440000) (FUN_00006404).  Every changed entry must map
+# inside the stock audio buffer window.  (gapless v5 used words 0x5c0000-0x67ffff
+# = bytes 0x740000-0x8bffff, beyond the 8 MB SDRAM -> bus error -> HANG.)
+[slots]
+table = 0x100a58
+count = 13
+word_base = 0x440000
+# 0x740000-0x800000 (top of the 8 MB SDRAM) added 2026-11-24 for the gapless v8
+# loop cache: no firmware reference to 0x680000-0x800000, readable (probe read
+# it all), nothing wrote it during loop playback (patches/ext_probe v2).
+# 0x800000 and above is NOT RAM (v5 hang).
+byte_window = [0x440000, 0x800000, "stock slots 8-10 + top of SDRAM (probe-verified)"]
+
+[ram]
+top_used = 0x4109c0              # app + data + BSS (memset 0x105250..0x4009bc) + stack (SSP 0x4109c0)
+stock_buffers = [
+  [0x440000, 0x5c0000, "audio buffer pool, slot table 0x100a58 (slots 8-10)"],
+]
+
+# RAM verified free on hardware.  New buffers outside these get a warning:
+# verify on the device first.
+#  - app extension 0x95810-0x100000: patches/ext_probe 2026-11-24 (96 KB canary
+#    + 4 KB block checksums, ~100 s incl. loop playback): nothing wrote it, and
+#    code placed there ran fine (wav_preview, diag_stream).
+free_verified = [
+  [0x9580e, 0x100000],
+]
+
+# Firmware functions patch code must never call (checked on the operands of
+# patch code at build time).  Hard error.
+[[forbidden_call]]
+addr = 0x48bb4
+why = "LCD text cursor: drawing on the LCD from patches made the unit unusable (2026-11-24, user: dangerous)"
+[[forbidden_call]]
+addr = 0x48bd8
+why = "LCD draw string (see above)"
+[[forbidden_call]]
+addr = 0x48e9c
+why = "LCD printf (see above)"
+[[forbidden_call]]
+addr = 0x89390
+why = "LCD low-level text draw (see above)"

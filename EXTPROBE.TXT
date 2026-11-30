@@ -1,0 +1,9 @@
+EXTPROBE v2 - DP-008EX: which RAM is free (read-only)
+extension loaded: end marker at 0x000AF000
+uptime ticks 3353 (~30 ms)  reports 1
+pattern 0x00097000-0x000AF000  passes 69  bad words 0
+zone 0 app_ext rest 0x000B0000-0x00100000 passes 41  changed 4K blocks 0
+zone 1 record buf (slot 10) 0x00680000-0x00740000 passes 17  changed 4K blocks 0
+zone 2 top 0x740000+ 0x00740000-0x00800000 passes 12  changed 4K blocks 0
+RESULT: nothing written so far
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      

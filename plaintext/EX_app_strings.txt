@@ -1,0 +1,1725 @@
+     
+      
+       
+        
+           
+            
+             
+               
+                
+                  
+    - INIT MODE -    
+    Complete    
+   - UPDATE MODE -   
+   1.00
+   Rev : %s   
+   Start MTR Server
+   Start MTR TESTER
+  %2d  
+  %s  
+  0.0
+  0dB
+  10k
+  11k
+  12k
+  13k
+  14k
+  15k
+  16k
+  17k
+  18k
+  1dB
+  2dB
+  2ms
+  32 
+  3dB
+  40 
+  4dB
+  4ms
+  50 
+  5dB
+  60 
+  6dB
+  6ms
+  70 
+  7dB
+  80 
+  8dB
+  8ms
+  90 
+  9dB
+  Ext. Input  / Mid
+  Ext. Input  /High
+  Too Big 
+  turn off REPEAT   
+ %1d.%02d %c %1d.%02d   
+ %2dmin
+ %3d 
+ %s  
+ -1dB
+ -2dB
+ -3dB
+ -4dB
+ -5dB
+ -6dB
+ -7dB
+ -8dB
+ -9dB
+ 0.0 
+ 080 
+ 1.0k
+ 1.1k
+ 1.2k
+ 1.3k
+ 1.4k
+ 1.5k
+ 1.6k
+ 1.7k
+ 1.8k
+ 1.9k
+ 100 
+ 10dB
+ 10ms
+ 11dB
+ 125 
+ 12dB
+ 12ms
+ 13dB
+ 14dB
+ 14ms
+ 150 
+ 15dB
+ 16:1
+ 16dB
+ 16ms
+ 175 
+ 17dB
+ 18dB
+ 18ms
+ 19dB
+ 1sec
+ 2.0k
+ 2.2k
+ 2.4k
+ 2.6k
+ 2.8k
+ 200 
+ 20dB
+ 20ms
+ 21dB
+ 225 
+ 22dB
+ 22ms
+ 23dB
+ 24dB
+ 24ms
+ 250 
+ 25dB
+ 26dB
+ 26ms
+ 27dB
+ 28dB
+ 28ms
+ 29dB
+ 3.0k
+ 3.2k
+ 3.4k
+ 3.6k
+ 3.8k
+ 300 
+ 30dB
+ 30ms
+ 31dB
+ 32dB
+ 32ms
+ 34ms
+ 350 
+ 36ms
+ 38ms
+ 4.0k
+ 4.5k
+ 400 
+ 40ms
+ 42ms
+ 44ms
+ 450 
+ 46ms
+ 48ms
+ 5.0k
+ 5.5k
+ 500 
+ 50ms
+ 52ms
+ 54ms
+ 56ms
+ 58ms
+ 6.0k
+ 6.5k
+ 600 
+ 60ms
+ 62ms
+ 64ms
+ 66ms
+ 68ms
+ 7.0k
+ 7.5k
+ 700 
+ 70ms
+ 72ms
+ 74ms
+ 76ms
+ 78ms
+ 8.0k
+ 800 
+ 80ms
+ 82ms
+ 84ms
+ 850 
+ 86ms
+ 88ms
+ 9.0k
+ 900 
+ 90ms
+ 92ms
+ 94ms
+ 950 
+ 96ms
+ 98ms
+ A 3 
+ A 4 
+ A 5 
+ B 3 
+ B 4 
+ B 5 
+ B PN
+ C 3 
+ C 4 
+ C 5 
+ C PN
+ D 3 
+ D 4 
+ D 5 
+ D PB
+ D PN
+ D Pz
+ DP-008y       
+ E 3 
+ E 4 
+ E 5 
+ F 0,
+ F 3 
+ F 4 
+ F 5 
+ F PN
+ F1     
+ G 3 
+ G 4 
+ G 5 
+ G Pp
+ G.5,
+ Jg(J
+ Q%1d.%1d%
+ RXJ9
+ Rf,Hx
+ Room  
+ _NuJ9
+ gN0k
+%-12s
+%02d:%2dGB
+%02d:----
+%02dh
+%02dh %02dm %02ds %02df %01d
+%02dh%02dm%02ds%02df%01d
+%02dm
+%02ds
+%03d-%02d
+%03d-%02d %3d   
+%1d.%1d
+%1d.%1dsec
+%2d.%02d %04d
+%2dGB
+%3dMB
+%4dmin
+%5dMB
+%TJR 
+%c%s   
+%c%s :%02dm%02ds
+%c%s: %1d.%1dGB
+%c%s: %2d%GB 
+%c%s: %3dMB
+%s    
+%s %s
+%s%02d
+%s.001
+%s: %1d.%1dsec
+%s:%02X
+(0A02
+(BB y
+(BU-M
+(J RN
+(K SN
+(KBBJ
+(null)
+(z-j2
+, T2(
+,N^NuImport File
+,drd3
+,fH y
+- 0.5
+- 1.0
+- 1.5
+- 1dB
+- 2.0
+- 2.5
+- 2dB
+- 3.0
+- 3.5
+- 3dB
+- 4.0
+- 4.5
+- 4dB
+- 5.0
+- 5.5
+- 5dB
+- 6.0
+- 6.5
+- 6dB
+- 7.0
+- 7.5
+- 7dB
+- 8.0
+- 8.5
+- 8dB
+- 9.0
+- 9.5
+- 9dB
+--------
+---PARTITION---
+-0.5 
+-1.0 
+-1.5 
+-10.0
+-10.5
+-10dB
+-11.0
+-11.5
+-11dB
+-12.0
+-12dB
+-13dB
+-14dB
+-15dB
+-16dB
+-17dB
+-18dB
+-19dB
+-2.0 
+-2.5 
+-20dB
+-21dB
+-22dB
+-23dB
+-24dB
+-25dB
+-26dB
+-27dB
+-28dB
+-29dB
+-3.0 
+-3.5 
+-30dB
+-31dB
+-32dB
+-4.0 
+-4.5 
+-5.0 
+-5.5 
+-6.0 
+-6.5 
+-7.0 
+-7.5 
+-8.0 
+-8.5 
+-9.0 
+-9.5 
+-MASTER-
+-START UP- 
+..         
+.....Complete TRACK EDIT
+.....Complete UNDO/REDO
+.....Failure REDO EDIT
+.....Failure TRACK EDIT
+.....Failure UNDO EDIT
+....EXEC SUSPEND STOP
+....[SRVR] REC COMPLETE
+....[SRVR] WRITE END REQ
+...Caller ID  is %02X
+...Error code is %d
+...INTO STOP
+...MTR ERROR(BUSY)
+...Now MTR is moving!!
+...[SRVR] Repeat Returned
+...[SRVR] RepeatLocate End
+.Od0.
+.OdJh
+.g B.
+0 E h
+00000
+000000
+0123456789
+0C2SS
+0MTrk
+0N^NuCD Import Exec
+0g.-j
+0p0000
+0x%08X : FrmSz = 0X%08X
+1.00kHz
+1.06kHz
+1.07kHz
+1.0:1
+1.12kHz
+1.15kHz
+1.19kHz
+1.1:1
+1.23kHz
+1.26kHz
+1.32kHz
+1.33kHz
+1.3:1
+1.41kHz
+1.50kHz
+1.52kHz
+1.59kHz
+1.5:1
+1.62kHz
+1.68kHz
+1.74kHz
+1.78kHz
+1.7:1
+1.87kHz
+1.89kHz
+100ms
+102ms
+104ms
+106ms
+108ms
+110ms
+112ms
+114ms
+116ms
+118ms
+120ms
+122ms
+124ms
+126ms
+128ms
+12:24:57
+130ms
+132.4Hz
+132ms
+134ms
+136ms
+138ms
+140.3Hz
+140ms
+142ms
+144ms
+146ms
+148.7Hz
+148ms
+150ms
+152ms
+154ms
+156ms
+157.5Hz
+158ms
+160ms
+162ms
+164ms
+166.9Hz
+166ms
+168ms
+170ms
+172ms
+174ms
+176.8Hz
+176ms
+178ms
+180ms
+182ms
+184ms
+186ms
+187.3Hz
+188ms
+190ms
+192ms
+194ms
+196ms
+198.4Hz
+198ms
+2.00kHz
+2.0:1
+2.12kHz
+2.14kHz
+2.24kHz
+2.30kHz
+2.38kHz
+2.46kHz
+2.52kHz
+2.5:1
+2.64kHz
+2.67kHz
+2.83kHz
+2007110100000000$Q
+200ms
+210.2Hz
+210ms
+220ms
+222.7Hz
+230ms
+236.0Hz
+240ms
+250.0Hz
+250ms
+260ms
+264.9Hz
+270ms
+280.6Hz
+280ms
+290ms
+297.3Hz
+3 UPJ
+3.00kHz
+3.03kHz
+3.0:1
+3.17kHz
+3.25kHz
+3.36kHz
+3.48kHz
+3.56kHz
+3.5:1
+3.73kHz
+3.78kHz
+300ms
+310ms
+315.0Hz
+320ms
+330ms
+333.7Hz
+340ms
+350ms
+353.6Hz
+360ms
+370ms
+374.6Hz
+380ms
+390ms
+396.9Hz
+4.00kHz
+4.0:1
+4.24kHz
+4.49kHz
+4.76kHz
+400ms
+410ms
+420.5Hz
+420ms
+430ms
+435Hz
+436Hz
+437Hz
+438Hz
+439Hz
+440Hz
+440ms
+441Hz
+442Hz
+443Hz
+444Hz
+445.5Hz
+445Hz
+450ms
+460ms
+470ms
+471.9Hz
+480ms
+490ms
+4N^NuFILE NAME
+5.04kHz
+5.0:1
+5.34kHz
+5.66kHz
+500.0Hz
+500ms
+510ms
+520ms
+529.7Hz
+530ms
+540ms
+550ms
+560ms
+561.2Hz
+570ms
+580ms
+590ms
+594.6Hz
+6.00kHz
+6.0:1
+6.35kHz
+6.73kHz
+600ms
+610ms
+620ms
+630.0Hz
+630ms
+640ms
+650ms
+65250 Error
+660ms
+667.4Hz
+670ms
+680ms
+690ms
+7.13kHz
+7.55kHz
+700ms
+707.1Hz
+710ms
+720ms
+730ms
+740ms
+749.2Hz
+750ms
+760ms
+770ms
+780ms
+790ms
+793.7Hz
+8 S0.
+8.00kHz
+8.0:1
+800ms
+810ms
+820ms
+830ms
+840.9Hz
+840ms
+850ms
+860ms
+870ms
+880ms
+890.9Hz
+890ms
+8N^NuCLEAN OUT TRK :
+900ms
+910ms
+920ms
+930ms
+940ms
+943.9Hz
+950ms
+960ms
+970ms
+980ms
+990ms
+@ABCDEFGHIJKLMNOPQRSTUVWXYZ
+@EFGHIJKLMNOABCD
+ATA Check
+AUTO MASTER
+AUTO MASTERING
+AUTO RECORD START.... 
+AUTOPUNCH  
+Aco.Guitar 
+Address Error
+Another CD ?
+Are You Sure ?
+Are you sure ?
+Audio Rst Fail
+Auto Power Save
+Auto punch Check STANDBY....
+Auto punch END....
+Auto punch STANDBY....
+BA E0
+BACKUP
+BAND     
+BASIC CD M.
+BBHBHABA
+BCHC(
+BFS ROOT
+BOUNCE     
+BRASS
+BSJSgD 
+BT CB
+BXBPB
+BXBX0
+BXBXBX0
+BXBXBXBX0
+BZBZBAE
+BZBZBZ4
+Backup Error
+Basic Comp 
+Basic Limit
+Bass Guitar
+Battery Empty
+Battery Low
+Blank CD
+Block Len Error
+Burn to CD ...
+CALIB:
+CARD         
+CD BACKUP
+CD ERASE
+CD EXPORT
+CD FINALIZE
+CD IMPORT
+CD PLAYER
+CD RESTORE
+CD Read Error
+CD UPDATE MODE
+CD Write Error
+CD play END....
+CD play STANDBY....
+CD001
+CDD Error
+CH   :  %2d
+CLEAN OUT
+CLEAN OUT  
+CLEAN OUT (%08X)....
+CLONE TRACK
+CLONE TRACK (%08X)-(%08X)
+COMPx1
+COMPx3
+COPY -> INSERT (%08X)-(%08X)....
+COPY -> PASET (%08X)-(%08X)....
+COPY INSERT
+COPY PASTE 
+COPY TIMES     :
+CRC Error
+CRC Res Error
+CSD Overwrite
+CURRENT SONG
+CUT        
+CUT (%08X)
+CUT TRK       :
+Call next LOCATE....
+Canceled
+Card Full
+Card Remain is
+Check Master END....
+Check Master STANDBY....
+Checksum
+Classic    
+Com CRC Error
+Complete
+Complete   
+Complete        
+Conflict
+Copy Song Folder ...
+Create Song Folder ...
+D S0.
+DATA BACKUP
+DATA BACKUP  
+DEPTH
+DP-008EX   
+DSP :%s
+Dance      
+Date :%s
+Delete Song Folder ...
+Device Detection... 
+Device Error
+Device error
+Divide Partition ... 
+Drum       
+EEPROM
+ERROR
+EX%03d_1
+EX%03d_34
+EX%03d_56
+EX%03d_78
+EXCITER
+EXPORT MASTER
+EXPORT MASTER.
+EXPORT TRACK 
+Elec.Guitar
+Empty Export
+Erase CD-RW
+Erase Error
+Erase Param
+Erase Seq Error
+Erase a CD-RW ...
+Erasing CD-RW.
+Erasing FAT data.
+Erasing Song
+Erasing all data
+Erasing song.
+Error      
+Error State
+Error Status
+Error loading operating system
+Execute
+Export Error
+Export Exec
+Export Tarck
+Ext.Input,LINE/ Low
+FAT Area REFORMAT
+FAT REFORMAT 
+FAT32   
+FAT:%2dGB
+FAT:%3dM
+FILE NAME
+FINALIZE
+FORMAT
+FORMAT       
+FX Busy
+FX Rx Failed
+File not found
+FileErr
+FileRemove Error: %s
+Finalize Error
+Flash Blank
+Flash Erase
+Flash Write
+FootSW Polarity
+Format HDD : div(%d)
+Ft Sr
+GMENU
+HDR2488    
+HISTORY Cleared.
+HISTRY
+HNA n
+Hall 1 
+Hall 2 
+Hard Comp  
+Hard Limit 
+HgrHx
+Hz0rB
+Hz4ZB
+Hz8BB
+I/O Too Short
+IMAGE
+IMPORT TRACK
+IMPORT TRACK 
+IMPORT to
+IMPORT/EXPORT
+INFORMATION
+INFORMATION  
+INPUT A
+INPUT A-B
+INPUT ASSIGN
+INPUT B
+INPUT SETTING
+INVALID CARD
+ISO9660Q
+Illegal Command
+Import Error
+In GetMsgBlock()
+In IsrSendMsgGetQueue()
+In Punch Mode
+In SendMsgGetQueue()
+In Tuner Mode
+In:%08X, Out:%08X
+In:%08X, Out:%08X, To:%08X
+In:%08X, Out:%08X, To:%08X, Loop:%2d
+Initializing SD
+Insert Blank CD
+Insert Import CD
+Internal MIC  / Low
+Internal MIC  /High
+Invalid CD
+Invalid Card
+Invalid Card!
+Invalid partition table
+It's too Large
+JAf.H
+JAgl0
+JAo 0
+JBfRE
+JBg20
+JCfDE
+JDfFE
+JEgLE
+JOG END....
+JOG STANDBY....
+JPfTv
+JPflE
+JRfTA
+JSfpA
+Kfl y
+LCD Check
+LEVEL
+LN^Nu(float)
+LOCATE DONE....
+LOCATE GO..(%08X)
+LOCATE LIST
+LOCATE set....
+LOCATE suspend..(%08X)
+LOOP PASTE 
+LOW BAND 
+Locate to 0x%08X...
+Low Capacity
+M%-3s:
+MAKEUP :
+MASTER WRITE
+MASTERING
+MASTERING  
+MASTERING COMP
+MAXIMUM SOUND
+MDT  : %03X
+METRONOME
+MID  : %02X  OID : %02X
+MID BAND 
+MIDI Check
+MIX DOWN   
+MIXDOWN    
+MIXST001
+MOUNT
+MOVE -> INSERT (%08X)-(%08X)....
+MOVE -> PASET (%08X)-(%08X)....
+MOVE INSERT
+MOVE PASTE 
+MTR RECORD END...
+MTR SERVER Frame Intrpt Msg Err!!
+MTR SERVER is in ERROR state!!
+MULTI TRACK
+Make Image file ...
+Make Partition
+Mark Full
+Mastering END....
+Mastering STANDBY....
+Media Error
+Missing operating system
+Model:DP-008EX
+Mount Error
+NAME EDIT
+NARRATE
+NATURAL SOUND
+NN^NuClearEventFlag()
+NORMALIZE
+NORMALIZE  
+NOTE :
+NOTE : %3d
+N^Nu        
+N^Nu             
+N^Nu              
+N^Nu                 
+N^Nu                  
+N^Nu                     
+N^Nu  Are You Sure ?  
+N^Nu  Device Error    
+N^Nu  Executing   
+N^Nu -----                                  
+N^Nu%02dh %02dm %02ds %02df %01d
+N^Nu%02dm%02ds%02df%01d
+N^Nu%s.%03d
+N^Nu-PROGRAM UPDATE-
+N^Nu.          
+N^Nu0123456789ABCDEFNV
+N^Nu125.0Hz
+N^NuASUS BINARY FILE 1
+N^NuBacking up song
+N^NuBurnning to CD.
+N^NuCD Erase Exec
+N^NuCD IMPORT
+N^NuCD-RW ERASE
+N^NuCLEAR exec
+N^NuCOPY to
+N^NuCard is ejected
+N^NuCard is mounted
+N^NuCheckEventFlag()
+N^NuClearAlarm()
+N^NuClearing history.
+N^NuComplete
+N^NuDP-008  
+N^NuDP008EX
+N^NuDetecting Disk
+N^NuDevice Error
+N^NuDuplicate name
+N^NuEEPROM Check
+N^NuExport Master
+N^NuExport to CD
+N^NuFILE NAME
+N^NuFile Read
+N^NuFileClose Error: %s
+N^NuFileWrite Error: %d
+N^NuGetMsg()
+N^NuHISTORY
+N^NuINPUT DYNAMICS
+N^NuINPUT EQ
+N^NuINPUT EQ    
+N^NuImport Exec
+N^NuInitialize SD
+N^NuInsert Audio CD
+N^NuInsert Backup CD
+N^NuInvalid Node
+N^NuMULTI TRACK
+N^NuMaster over 2GB
+N^NuNAME EDIT
+N^NuNo Update File
+N^NuNo disk
+N^NuNot Enough.
+N^NuNow MTR is in STOP status
+N^NuOPEN TRK      :
+N^NuPARTIITON:
+N^NuPARTITION%02d
+N^NuPlease Identify   
+N^NuRECORDER MODE
+N^NuRange over
+N^NuSD Check
+N^NuSHUT DOWN
+N^NuSONG NAME
+N^NuSONG NAME:%-8s
+N^NuSONG%03dU
+N^NuSenseEventFlag()
+N^NuSetEventFlag()
+N^NuStart Mastering
+N^NuSystem Version
+N^NuTEMPFILE
+N^NuTEST MENU
+N^NuTEX%03d_%d.WAV
+N^NuTRACK%2d
+N^NuUNMOUNT
+N^NuUPDATE MODE
+N^NuUSB OPEN
+N^NuUnknown ErrorCode:%d @ ErrorDisp()
+N^Nubisam_idx_create
+N^Nubisam_idx_open
+N^Nuget_node
+N^Nuhistory with data.
+N^Nuunget_node
+N^Nuvfs_getCurrentDrive Error 
+No Audio CD
+No CD DRV
+No CD Drive
+No Disk Space
+No Import
+No Master
+No Master Trk
+No Memory Left
+No Room on CD
+No Room on SD
+No SD Card!
+No Song
+No Update File
+No disk
+Normalize
+Not Continued
+Not Found
+Not Stopped
+Now PHANTOM OFF
+Now PHANTOM ON 
+Now Recording
+Now USB ON 
+Now Working
+Now working ... 
+OFF  
+OFF     
+ON   
+OPEN       
+OPEN (%08X)
+OS ERROR... 
+OS ERROR........  
+Old Version
+P E0(
+PART REFORMAT
+PARTITION
+PARTITION    
+PARTITION : 
+PARTITION SIZE
+PARTITION%02d :%3dGB
+PHANTOM
+PLAY START.... 
+PNM  : 
+POP        
+POP Rock1  
+POP Rock2  
+PREFERENCE
+PREFERENCE   
+PROTECT : 
+PRV  : %X
+PSN  : %04X
+PUNCH IN.... 
+PUNCH OUT.... 
+Peak Detect
+Phantom Check
+Plate 1
+Plate 2
+PlayMtr()...
+Please close.
+Please set a SD
+Product
+Q          
+Q           
+Q              
+Q               
+Q                 
+Q                  
+Q    POWER OFF   
+Q    Updating    
+Q   %02dm%02ds%02df%01d
+Q   ..........   
+Q   Too Big  
+Q  %1d.%02d %c %1d.%02d   
+Q  Battery Low!  
+Q  Device Error    
+Q  Rev : %s    
+Q  TRACK EDIT  
+Q  exit MASTER MODE  
+Q  turn off A.Punch   
+Q %2dsec
+Q %s     
+Q %s.%s
+Q -----  
+Q 10k
+Q 11k
+Q 12k
+Q 13k
+Q 14k
+Q 15k
+Q 16k
+Q 17k
+Q 18k
+Q 40 
+Q 50 
+Q 60 
+Q 70 
+Q 80 
+Q 90 
+Q ASSIGN 
+Q Are you sure ? 
+Q EQ     
+Q F2     
+Q F3     
+Q F4     
+Q FOOT   
+Q HISTORY
+Q HOME   
+Q INPUT  
+Q MENU   
+Q METRO  
+Q ON  
+Q PHANTOM
+Q PLAY   
+Q POWER  
+Q REC    
+Q REC1   
+Q REC2   
+Q REC3   
+Q REC4   
+Q REC5   
+Q REC6   
+Q REC7   
+Q REC8   
+Q RECMODE
+Q REPEAT 
+Q REVERB 
+Q STOP   
+Q TUNER  
+Q all track
+Q from master track
+Q%-8s
+Q%02d
+Q%02d:%3dM
+Q%02df
+Q%04dmin
+Q%2dh%02dm%02ds%02df%01d
+Q%3d%cB
+Q%s           
+Q%s :%02dm%02ds
+Q%s%s
+Q%s.%s
+Q%s:%02X%04X
+Q%s:%2d
+Q-----PARTITION-----
+Q----min
+Q-SLAVE- 
+Q....
+Q...Send STOP command
+Q...[SRVR] Repeat Need to return
+Q...[SRVR] Send STOP command
+Q...[SRVR] Set STOP:fs(%08X)
+Q..Complete
+Q.RCH
+Q.WAV
+Q0000000000000000$Q
+Q1.0k
+Q1.1k
+Q1.2k
+Q1.3k
+Q1.4k
+Q1.5k
+Q1.6k
+Q1.7k
+Q1.8k
+Q1.9k
+Q100 
+Q125 
+Q12String
+Q150 
+Q175 
+Q2.0k
+Q2.2k
+Q2.4k
+Q2.6k
+Q2.8k
+Q200 
+Q225 
+Q250 
+Q3.0k
+Q3.2k
+Q3.4k
+Q3.6k
+Q3.8k
+Q300 
+Q350 
+Q4.0k
+Q4.5k
+Q400 
+Q450 
+Q5.0k
+Q5.5k
+Q500 
+Q6.0k
+Q6.5k
+Q600 
+Q7.0k
+Q7.5k
+Q700 
+Q8.0k
+Q800 
+Q80sRock1
+Q80sRock2
+Q850 
+Q9.0k
+Q900 
+Q90sRock 
+Q950 
+QA GUITAR
+QA.MAKEUP 
+QABCDEFG1234567
+QATTACK
+QAre You Sure ?
+QAre you really OK?
+QAre you sure?
+QArpeggio
+QAxe Bom 
+QBACKUP
+QBack Light
+QBfinger 
+QBlank CD
+QBlkPanel
+QBlueDrv 
+QBlueSlid
+QBlues   
+QBmLead  
+QBritCln 
+QBurning CD
+QCARD
+QCARD  
+QCC Error
+QCD BACKUP     
+QCD ERASE
+QCD EXPORT     
+QCD IMPORT     
+QCD PLAYER     
+QCD RESTORE
+QCD RESTORE    
+QCD-R Drive
+QCLEAN OUT     
+QCLONE TRACK   
+QCOMP
+QCOPY          
+QCOPY INSERT   
+QCOPY PASTE
+QCOPY PASTE    
+QCREATE        
+QCUT           
+QCard ECC Failed
+QCard is Locked
+QChopper 
+QChorVib 
+QChorist 
+QClearing all
+QClnSolo 
+QClnVerb 
+QClsRock1
+QClsRock2
+QComp.   
+QCompChr1
+QCompChr2
+QComplete
+QContrast  
+QCoolPick
+QCopying Song
+QCountry 
+QCreating Song
+QCrying  
+QCrystal 
+QCsBottom
+QCtyBlues
+QDE-ESSER
+QDESTINATION TRK:
+QDYN-SW
+QData Timeout
+QDate:%s
+QDe-Esser
+QDevice Error
+QDoctor  
+QDuet    
+QDuplicate song !
+QEGUITAR1
+QEGUITAR2
+QELECBASS
+QEQ SETTING  
+QERASE         
+QEX%03d_12
+QEX%03d_2
+QEX%03d_3
+QEX%03d_4
+QEX%03d_5
+QEX%03d_6
+QEX%03d_7
+QEX%03d_8
+QEXPORT MASTER
+QEXPORT TRACK
+QEmphasis
+QEnsemble
+QErasing CD-RW
+QFAT REFORMAT
+QFAT:----
+QFORMAT
+QFREQ
+QFatJazz1
+QFatJazz2
+QFile Not Found
+QFileCreate Error: %s\%s %d
+QFilter  
+QFinalized CD
+QFinalizing CDR/RW.
+QFlash Verify
+QFlngGtr 
+QFormat this card
+QFree
+QFretless
+QFstChor 
+QFull
+QFunk    
+QFusion1 
+QFusion2 
+QFuzzy   
+QGentWeep
+QGetSpace
+QGroove  
+QHIGH BAND
+QHazy    
+QHeartBrk
+QHeaven  
+QHeavy   
+QHeavy1  
+QHeavy2  
+QHeavy3  
+QIMAGE
+QIMPORT TRACK 
+QIN A
+QIN B
+QINFO
+QINPUT
+QIOSET
+QImport File
+QIn  
+QIn Bounce Mode
+QIn Master Mode
+QIn Mixdown Mode
+QIn Repeat Mode
+QIn WaitMsg()
+QInitialize
+QInsert CD-RW
+QInsert Opened CD
+QInvalid CD
+QInvalid card found
+QJan  6 2017
+QJimi box
+QLEVEL
+QLEVEL  :
+QLEVEL:
+QLINK
+QLOAD          
+QLo-Fi   
+QLock Unlock Failed
+QLow Capacity
+QLtl Wng 
+QMASTER WRITE  
+QMASTERING EQ
+QMBoogie 
+QMODEL
+QMOVE INSERT   
+QMOVE PASTE
+QMOVE PASTE    
+QMTR setup : Track(%d), Bit(%d)
+QMaking ImgFile
+QMaster Track
+QMastering!
+QMegaphon
+QMelSus  
+QMellow  
+QMetal   
+QMiller  
+QMoody   
+QMounting CD
+QMounting Card
+QMulti Track!
+QNAME EDIT     
+QNashvill
+QNightDrv
+QNo Armed Track
+QNo Locate Mark
+QNo Redo Histry
+QNo Undo Histry
+QNo disk
+QNostalgi
+QNot Blank
+QNot Found
+QNow USB OFF
+QOPEN          
+QOct.Dist
+QOut of Range
+QPARTITION SELECT
+QPARTITION%02d :%3dMB
+QPHANTOM
+QPOWER OFF
+QPREFER
+QPRESET
+QPROTECT       
+QPanning 
+QPeculiar
+QPerfrmEQ
+QPhaseRev
+QPlease PWR OFF
+QPlease format.
+QPowChord
+QPress EXIT
+QPress HOME
+QProclaim
+QProtected Card
+QPwrDist1
+QPwrDist2
+QPwrDist3
+QPwrDist4
+QQuiverin
+QR.Bottom
+QRATIO  :
+QREC ONLY
+QREMAIN   :
+QREMAIN TIME
+QRSCrunch
+QRead Device Info..
+QRead OK       
+QReading File
+QReading Song
+QRealDst1
+QRealDst2
+QRealDst3
+QRealDst4
+QRedo
+QReleaseMsgBlock()
+QRemains 
+QResponse
+QRestore Data
+QRestoring factory setting!
+QReverb  
+QRhythm1 
+QRhythm2 
+QRhythm3 
+QRockBass
+QRun Away
+QSAVE          
+QSILENCE       
+QSIZE : %d
+QSLAPBASS
+QSONG
+QSONG     :
+QSONG NAME:%-8s
+QSONG PROTECT
+QSONG RESTORE
+QSYNBASS1
+QSYNBASS2
+QSYSTEM INFORMATION
+QSame Track
+QScreamin
+QSendMsg()
+QShout   
+QSinging 
+QSmthDist
+QSold No 
+QSolo    
+QSpeeKing
+QStepping
+QStroke  
+QSurf    
+QSwingy  
+QTEMPO
+QTHRSHLD
+QTR %1d
+QTRACK
+QTRACK%2d/%1d
+QTRACK002
+QTRACK003
+QTRACK004
+QTRACK005
+QTRACK006
+QTRACK007
+QTRACK008
+QTUNER
+QTYPE
+QTexas1  
+QTexas2  
+QTexas3  
+QTexas4  
+QTime :%s
+QToo Many Songs
+QTotal
+QTr%1d-%1d 
+QTrack over 2GB
+QTrem.Pad
+QTremSolo
+QTrnAroun
+QTube OD 
+QTweed   
+QUK Stack
+QUNKWN
+QUSB CLOSE
+QUTILITY
+QUlt.Funk
+QUpdate
+QVOCAL1
+QVOCAL2
+QVer  :%04d.%04d
+QVer%1d.%02d %04d
+QVibrato 
+QViolin  
+QWAVE
+QWOODBASS
+QWP Violation
+QWRITE SONG GAP
+QWRITE SONG ORDER
+QWeeping 
+QWriting File
+QWriting... 
+QWrong Order
+Qbisam_idx_shift
+Qbisam_parent_key_chg
+Qexec_offset
+Qmerge_left
+Qon PARTITION%02d.
+QrrAa
+R&B HipHop 
+RATIO
+REC ERROR  
+RECMOD
+RECORD START.... 
+RECORDING  
+REDO EDIT (%d)....
+REFORMAT
+REFORMAT     
+RELEASE
+REMOVE the FILE SYSTEM!!
+REPEAT END....
+REPEAT INTERVAL
+REPEAT STANDBY....
+REVISION
+RPg N
+RPg0N
+Ratio : %2d
+Read Device Info..
+Read File ...
+Read Song Folder ...
+Read WAVE START....
+Reading Track
+Reading... 
+Redo Fail
+Repeat Int
+Repeat play
+Required CD %2d
+Res Timeout
+Restore Error
+Rock1      
+Rock2      
+S%03d
+SD CARD
+SD CARD Identify
+SD Cmd error
+SD Door is open
+SD Format
+SD INITIALIZE
+SD Not Found
+SD Read Busy
+SD Size Error
+SD Write Busy
+SD-Card Error!
+SDdetect Err
+SHUT DOWN
+SILENCE
+SILENCE    
+SILENCE (%08X)....
+SILENCE TRK   :
+SIZE : %d(blk)
+SNARE
+SNG_LIST
+SONG  
+SONG         
+SONG BACKUP
+SONG BACKUP  
+SONG COPY
+SONG CREATE
+SONG ERASE
+SONG INFORMATION
+SONG LOAD
+SONG NAME
+SONG RESTORE 
+SONG SAVE
+SONG%03d
+SONG%03dC
+SOURCE
+SOURCE TRK     :
+SReset Err
+SSA END....
+SSA STANDBY....
+STOP....
+SUSPEND PLAY.... 
+SUSPEND STOP.... 
+SYSTEM
+SaveParam Fail
+Shut Error
+Song Protected
+Start PLAYBACK at %d-bit!! ... 
+Start RECORD at %d-bit!! ... 
+Start gapless timer. (%d)
+Start make mark list....
+Start the FILE SERVER!!
+StopMtr()...
+Store Song Folder ...
+Storing Song
+Studio 
+System Err 50I
+TASCAM 
+TEAC    CD-W58DA        
+TEMPFILE
+TEST MODE
+THRSHLD:
+TIME :
+TOTAL    :%02dm%02ds
+TRACK
+TRACK MUTE
+TRACK%2d
+TRACK001
+TUNER
+The SD card is full.
+Time:%s
+Timeout Err
+Too Large
+Too Many Songs
+Tr%1d   
+TraDist 
+Track
+Track Full
+Track%3d
+Trk Edit Fail
+Trk Edit Fail 
+Trk Too Short
+Trk%02d : %2dm%02ds
+UNDO EDIT (%d)....
+USB Check
+UTILITY
+UUUUU
+UUUUUU
+UUUUUUUUUUUUUUUT
+Undo Fail
+Unknown Error
+Unmounting Card
+Update File
+VERSION
+VERSION Check
+VOL   : %2d
+VOLUME 
+VOLUME CHECK
+Ver :%04d.%04d
+Ver%1d.%02d %04d
+Verify Err 
+Vocal      
+WAVE IMPORT
+WAVEfmt 
+WRITE SONG LIST
+WaitEventFlag()
+What is this command:%02d? ....
+Work Memory
+Work Memory Full
+Write File ...
+Writing Failed
+[MTR SRVR]Locate done....
+[MTR SRVR]Wave read done....
+[MTR SRVR]What is this command:%02d? ....
+[SRVR] CANNOT PLAY....
+[SRVR] CANNOT REC....
+[SRVR] Now MTR is in STOP status
+_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ
+`fghimnojklabcde
+bINFORMATION
+bN^NuEjecting CD.
+bisam_idx_close
+bisam_idx_kill
+cf. y
+ch GJ
+clzJCgvB
+dJ0(Pg
+dJ0(Rg
+dTRACK EDIT
+f( Bp
+f, C,
+f,JSg
+f. D,
+f4JSg
+fD A (
+fJ T0(
+fL T0(
+fRJRfNA
+fT Qp
+fX Qp
+fgHHx
+fmt NV
+fn(Bp
+fzJPfL2(
+g, Rr
+g0 GJ
+gL SHx
+gX GJ
+h E0(
+h0F q
+has been selected.
+inf:1
+kp%B(
+l T0h
+lCOPY INSERT
+lN^NuSD INIT
+lp2B(
+merge_right
+mpdB(
+node_split
+o0 Sp
+on SD Card.
+p     p
+p    p
+p   p
+p(D(T
+p0000x
+pM K 
+ppfteJ
+rdLA 
+rdLA(
+rdLA0
+rdLA8
+sQOtN2
+stuvwxyz
+to CD.
+to use EDIT/CAPTURE:
+v_chdir Error: %s
+vn E0(
+x0000x

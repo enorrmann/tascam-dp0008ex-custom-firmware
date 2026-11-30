@@ -1,0 +1,51 @@
+name = "gapless_repeat"
+description = """
+Seamless repeat on the DP-008EX: Repeat Int can be 0.0 s and, at 0, repeat
+uses the MTR server's native loop (pre-cached IN point, no stop/locate).
+v6: arms the loop before playing (no blip); no read-ahead for loops that
+fit the cache; slot 9 split into ring (2.23 s) + loop cache slot 11 (1.11 s);
+the DSP descriptor converts the cache slot start like FUN_000310fc does
+(firmware bug: raw word address used as DSP address).  Any loop length.
+"""
+target = "dp008ex_b22"
+sources = ["gapless.s"]
+# unused libgcc soft-float helpers at the end of the app: safest dead code
+prefer_caves = [0x954b0]
+
+# Stock bytes every overwrite relies on (build aborts if the base differs).
+[[expect]]                       # ui_set_interval: cmpi.l #10,d0 (low byte)
+addr = 0x87bb
+bytes = "0a"
+[[expect]]                       # jog handler: moveq #10,d2
+addr = 0x882f
+bytes = "0a"
+[[expect]]                       # jog handler: moveq #10,d0
+addr = 0x8845
+bytes = "0a"
+[[expect]]                       # tick: tst.l (0x1840,a2) / lea (0x1828,a2),a4 / beq.w
+addr = 0x6fcc
+bytes = "4aaa1840 49ea1828 6700012a"
+[[expect]]                       # tick: movea.l (0x18,a3),a0 / jsr (a0)   (stop)
+addr = 0x707a
+bytes = "206b0018 4e90"
+[[expect]]                       # repeat-on handler: movea.l tp_play_ptr,a0 / jsr (a0)
+addr = 0x894a
+bytes = "207900100944 4e90"
+[[expect]]                       # srv_repeat_set epilogue: movem.l (-12,a6),d2-d3/a2
+addr = 0x324ae
+bytes = "4cee040cfff4"
+[[expect]]                       # buffer slot 9: playback ring (unit 8, words 0x440000-0x55ffff)
+addr = 0x100ae8
+bytes = "00000008 00440000 0055ffff 00120000"
+[[expect]]                       # buffer slot 11: unused (unit 8, no memory)
+addr = 0x100b08
+bytes = "00000008 00000000 00000000 00000000"
+[[expect]]                       # FUN_0003176c: moveq #9,d2 (loop cache slot)
+addr = 0x31788
+bytes = "7409"
+[[expect]]                       # FUN_00031298: move.l (8,a0),d5 / move.l (a0),d4 / divul d0,d5
+addr = 0x313ba
+bytes = "2a280008 2810 4c405005"
+[[expect]]                       # transport table: tp_play_ptr -> tp_play
+addr = 0x100944
+bytes = "0002e768"
