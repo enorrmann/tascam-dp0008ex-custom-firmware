@@ -2,7 +2,7 @@
 CORE := ../app/core
 TRK := ../../tracker
 CFLAGS := -O2 -g -Wall -Wextra -Wno-unused-parameter -I$(CORE) -I$(TRK) -fsanitize=address,undefined
-SRC := test_dm.c io_host.c $(CORE)/util.c $(CORE)/wav.c $(CORE)/smplib.c $(CORE)/sstream.c $(CORE)/wavconv.c $(CORE)/rstab.c $(CORE)/engine.c $(CORE)/wavetable.c $(CORE)/wttab.c $(CORE)/flttab.c \
+SRC := test_dm.c io_host.c $(CORE)/util.c $(CORE)/wav.c $(CORE)/smplib.c $(CORE)/sstream.c $(CORE)/wavconv.c $(CORE)/rstab.c $(CORE)/engine.c $(CORE)/wavetable.c $(CORE)/freeze.c $(CORE)/wttab.c $(CORE)/flttab.c \
        $(CORE)/ini.c $(CORE)/files.c $(CORE)/patfile.c $(CORE)/tables.c \
        $(TRK)/tracker.c $(TRK)/trk_play.c
 

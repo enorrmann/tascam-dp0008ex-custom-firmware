@@ -36,6 +36,18 @@ void engine_set_running(int on);            /* platform: render is being called 
 
 /* UI side: queued, applied at the start of the next block */
 void engine_trigger(int inst, int vel, int pitch);   /* kit sample 0..size-1: pad / preview */
+/* browser preview: inst ENG_PREVIEW plays this slot (not part of the kit);
+ * engine_preview(0) stops it.  Waits until applied (the slot's sample can
+ * be dropped after). */
+#define ENG_PREVIEW DM_KIT_CAP
+void engine_preview(const struct kit_slot *ks);
+/* Freeze: render one note of ks (C-4, velocity 127, unity gain, centred)
+ * as it sounds with its settings now, into out (int16, ch = 1 or 2
+ * interleaved, engine rate), at most cap frames.  hold = frames the note
+ * is held in gate / loop / wave / grain modes (no release: it is applied
+ * live); one-shot runs until the voice ends.  ks->smp must be whole in
+ * RAM.  UI task only; returns the frames written. */
+uint32_t engine_freeze_render(const struct kit_slot *ks, int16_t *out, int ch, uint32_t cap, uint32_t hold);
 void engine_note_off(int inst);
 /* as the sequencer plays it: note-off after gate frames (then the release),
  * chan = mono channel (a new note there ends the previous one), 0 = none */

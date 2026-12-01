@@ -991,9 +991,9 @@ these modes plays as a normal sample and the screen shows `wave(strm!)` /
   loops as a single cycle; tune 0 = C-4 (261.63 Hz, `c4_step`) whatever
   the frame size.
 - **WT pos** (0..127) = frame at envelope 0; **Env>Pos** (±127) = how far
-  the amplitude envelope moves it (127 = the whole table). **Env>Amp** off
-  = full level, the envelope only moves the position (decay to sustain 0
-  keeps the voice).
+  the amplitude envelope moves it (127 = the whole table). **Env>Amp** 0
+  (AMP page, since 1.5 an amount for every mode, §10.6) = full level, the
+  envelope only moves the position (decay to sustain 0 keeps the voice).
 - Without the options below, the frame changes only at the cycle wrap,
   where frames of a table meet (1.1.1; a change mid-cycle clicks, measured
   on "80's PWM.wav": neighbour frames differ by up to ~1.0 at the same
@@ -1030,6 +1030,17 @@ these modes plays as a normal sample and the screen shows `wave(strm!)` /
   steps around velocity 64. Both computed once per note (`v->fofs`).
 - Mono voices filter one channel; grain voices are panned per grain, so
   they filter both (`v->fch`).
+- **Filter envelope** (app 1.5): its own ADSR + mode (`f_mode f_attack
+  f_decay f_sustain f_release`, kit keys `flt_mode flt_attack flt_decay
+  flt_sustain flt_release`), the same kind as the amplitude one (adsr /
+  adr / cyclic, times from `tab_time_ms`). Until 1.4 the cutoff followed
+  the amplitude envelope; a kit without these keys gets a copy of its
+  amplitude envelope on load (`kit_load`), so it sounds the same. Voice
+  state `fst fe finc fsus fdk frk fmode`, advanced once per sub-block
+  only when the filter is on (`fenv_advance`); the steady 128-frame path
+  waits for it to reach sustain. Note-off releases it with the amplitude
+  one. Env OFF (system menu test) holds it at 1.0, as before. Cost:
+  ~30 B per voice in SRAM0 (build: 29,472 of 32,768 B).
 
 ### 10.4 Granular (`grain`, app 1.4)
 
@@ -1085,7 +1096,8 @@ p. 110, MIXER p. 112):
   (`ENV_NEAR`; the one-pole decay only gets there asymptotically). With
   attack 0, cyclic is a falling sawtooth. Since the amplitude envelope also
   drives WT pos and the cutoff, cyclic is an LFO for wavetable sweeps and
-  filter wobbles (with Env>Amp off in wave mode the level stays constant).
+  level / WT pos wobbles (with Env>Amp 0 the level stays constant); since
+  1.5 the filter has its own envelope (§10.3).
 - **Pitch envelope** (`pe_*`): its own ADSR (P.attack, P.decay, P.sustain,
   P.release, times as the amplitude envelope) and mode (P.mode). **P.depth**
   ±48 semitones at the envelope peak, 0 = off. As on the P-6 the sustain
@@ -1112,6 +1124,26 @@ groups already exist), the output-bus / send settings (no effects yet).
 
 ### 10.6 Settings screen and kit keys
 
+Since app 1.5 the screen has four pages (F1 = next, <<| |>> with edit
+off = previous / next; HOME = back): **GEN** (mode, freeze / resample,
+wavetable / grains, chop, choke, reverse, region / loop, memory, file),
+**PTCH** (tune, fine, detune, pitch envelope: Env>Pitch = P.depth ±48 st,
+P.vel, P.*; rows always shown), **FILT** (filter and its envelope F.*),
+**AMP** (volume, pan, auto pan, level jitter, Vel sens, Env>Amp,
+amplitude envelope A.*). It opens on GEN; each page keeps its own
+selection.
+
+**Env>Amp** (`amp_env`, −127..127, default 127; replaces the wave-only
+`env_amp` on / off, no compatibility: an old wave kit with `env_amp = 0`
+needs Env>Amp set to 0 again): level = 1 − |a|/127 · (1 − e) for a ≥ 0,
+with e inverted (1 − e) for a < 0. 127 = as before, 0 = the envelope moves
+nothing (it still drives WT pos), −127 = silent at the top, full at the
+bottom. A voice ends at sustain 0 only with 127. The release always fades
+to silence: at note-off (or ADR) the level is kept (`rl0`) and multiplied
+by its own release gain `rg` (1 → 0 at the release time); the voice ends
+when `rg` is below −60 dB. A fade (steal / choke / STOP) starts from the
+level it sounds at. Voices with 127 take the old path unchanged.
+
 The screen shows only rows that do something now (`shown()` in
 `scr_sample.c`): WT rows only in wave, G rows only in grain, Chop and
 Reverse not in wave / grain, P.* rows only while P.depth ≠ 0, filter rows
@@ -1123,7 +1155,9 @@ every key is always written):
 
 ```
 mode = oneshot | gate | loop | wave | grain
-wt_size wt_pos env_pos env_amp wt_xfade wt_frames wt_mip      (1.1–1.2)
+wt_size wt_pos env_pos wt_xfade wt_frames wt_mip              (1.1–1.2)
+amp_env, flt_mode flt_attack flt_decay flt_sustain flt_release (1.5)
+freeze fz_len                                                  (1.5)
 filter = off | lpf | bpf | hpf | peak, cutoff reso env_flt    (1.3–1.4)
 flt_key flt_vel                                                (1.4)
 env_mode = adsr | adr | cyclic                                 (1.4)
@@ -1132,7 +1166,7 @@ detune, autopan = off | alt | swing | rnd, lvl_jit, chop
 g_pos g_speed g_spread g_dens g_shape g_size g_rev g_jit g_keyf, g_start = cold | hot
 ```
 
-Defaults (`sound_defaults`): filter off, cutoff 127, env_mode adsr,
+Defaults (`sound_defaults`): attack 0, decay 0, sustain 127, release 0 (app 1.5: was decay 10 s, release 40), filter off, cutoff 127, env_mode adsr,
 pitch envelope off (pe_decay 60, pe_release 40), G speed +1.00, G dens 2.0,
 G shape 50, G size 70 (~90 ms), everything else 0 / off.
 
@@ -1146,3 +1180,66 @@ parameter, every mode, random pitch / velocity and note-offs, under ASan
 ends while held, pitch envelope +12 → note pitch and its velocity scaling;
 HPF / BPF / peak responses, key follow, filter velocity; chop slice
 levels and wrapping; auto pan alternation; kit round trip of every key.
+
+### 10.8 Sample freeze and import preview (app 1.5)
+
+**Freeze** (`freeze` / `fz_len` in `[sample N]`; `app/core/freeze.c`,
+`engine_freeze_render`, `fz_poll` in `app.c`): the slot plays a copy
+rendered once with its settings, as a plain voice (no filter, grains,
+crossfade or pitch envelope per note; the note's pitch is only
+resampling). On / off is lossless: off drops the copy, the sample and its
+settings are never touched. Turning it on renders at once; a baked
+setting changed while on renders again 400 ms after the last change (the
+old copy plays until then).
+
+- Baked (C-4, velocity 127): region, tune / fine, reverse, mode, filter
+  with key / velocity follow, amplitude envelope shape (attack, decay,
+  sustain, mode), pitch envelope, wavetable, grains (with their per-grain
+  randomness), the project's Env on / off.
+- Live on the copy: the note, Vel sens, volume, pan, release, choke,
+  detune, auto pan, level jitter (they are not in `fz_key`).
+- One-shot: rendered until the voice ends (≤ 30 s, `FZ_MAX_SECS`). Gate /
+  loop / wave / grain: rendered held for **Frz len** (0.5–16 s, no
+  release: it is applied live); a note held longer ends there (256-frame
+  fade at the end of the copy). Not with Chop.
+- Output mono unless the sample is stereo or grains are auto-panned.
+- **Saved in the project**: each render is written to
+  `<project>/FROZEN/NN.wav` (NN = kit sample), a plain 16-bit PCM WAV
+  with a `dmfz` chunk ("FRZ1", key, rate) before the data; written to
+  `.part`, then renamed. Opening the project (or coming back from USB)
+  loads it instead of rendering when its key still matches; otherwise it
+  renders and overwrites it. Freeze off deletes the file. The key
+  (`fz_key`) has no pointers, so it is the same from one session to the
+  next: baked settings, sample file name, frames, rate, channels, bits,
+  region / loop, wavetable table (frames, levels) and Env on / off. A
+  wave slot with WT frames / mipmap waits for its table before loading or
+  rendering. A sample replaced on the PC with the same name, length and
+  format is not noticed (turn freeze off and on).
+- The render runs in the UI task on a spare voice `E.v[DM_MAX_VOICES]`
+  (never mixed by `render_block`) with its own grain row and its own
+  filter scratch (`fz_ftmp`), so the audio task can preempt it at any
+  point. Cost: +280 B in SRAM0, +240 B in `.sram1hi`. A streamed sample is
+  loaded whole while it renders, then goes back to head + stream.
+- Host test `test_freeze`: frozen vs live note (filter, resonance,
+  envelopes, pitch envelope, tune) differ by ≤ 0.01 % of the peak (only
+  the filter's tail after the sample end differs: the live engine cuts
+  it at its block end).
+
+**Resample** (row "Resample" ->NN, F4 DO IT; `app_resample` in `app.c`):
+the sound of a kit sample as its freeze copy (that copy when it is up to
+date, else rendered the same way) is written as a plain 16-bit WAV
+`SAMPLES/<name>_rs.wav` (`_rs2`, … when taken; `fz_save` with key 0: no
+`dmfz` chunk) and put in kit sample NN (default: the first empty one
+after it). NN gets the source's live settings (volume, pan, Vel sens,
+release, choke, detune, auto pan, level jitter) and neutral ones for the
+rest (`fz_resample_params`; one-shot stays one-shot, held modes become
+gate), so it plays exactly like the frozen source (host test: bit for
+bit). The source is not touched: from then on the two are separate, and
+the new one can be processed again (filter, grains, …) and resampled.
+
+**Import preview** (`screens.c`): in the sample browser F3 / PLAY play the
+selected WAV as it is (its own rate, default settings) on a slot that is
+not part of the kit (`engine_preview`, inst `ENG_PREVIEW`); it is opened
+as head + stream, so a long file takes little RAM. Moving, STOP, picking
+or leaving stops it; STOP again leaves. F4 picks (PLAY on a folder opens
+it).

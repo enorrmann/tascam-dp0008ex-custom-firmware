@@ -50,7 +50,7 @@ SRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S \
          app/core/mixspan_cf.S
 
 # ---- application: portable core + device UI ----
-SRC_C += app/core/util.c app/core/wav.c app/core/smplib.c app/core/sstream.c app/core/wavconv.c app/core/rstab.c app/core/engine.c app/core/wavetable.c app/core/wttab.c app/core/flttab.c \
+SRC_C += app/core/util.c app/core/wav.c app/core/smplib.c app/core/sstream.c app/core/wavconv.c app/core/rstab.c app/core/engine.c app/core/wavetable.c app/core/freeze.c app/core/wttab.c app/core/flttab.c \
          app/core/ini.c app/core/files.c app/core/patfile.c app/core/tables.c app/core/mixspan_check.c \
          app/ui/io_fatfs.c app/ui/app.c app/ui/screens.c app/ui/mixspan_sel.c app/ui/scr_tracker.c app/ui/scr_project.c app/ui/bgcopy.c app/ui/strmtask.c app/ui/scr_sample.c app/ui/cpulog.c
 

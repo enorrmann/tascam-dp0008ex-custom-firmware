@@ -7,6 +7,7 @@
 #include "dmio.h"
 #include "engine.h"
 #include "wavetable.h"
+#include "freeze.h"
 
 static const char *const modes[PM_COUNT] = { "oneshot", "gate", "loop", "wave", "grain" };
 static const char *const emodes[EM_COUNT] = { "adsr", "adr", "cyclic" };
@@ -41,13 +42,15 @@ static int two_ints(const char *v, int *a, int *b)
  * One flat list, a section per sample that has a file:
  *   [kit]       format = dmkit 2, name, size (samples, multiple of 8)
  *   [sample N]  file, vol pan tune fine attack decay sustain release
- *               velsens choke mode reverse, wt_size wt_pos env_pos env_amp,
+ *               velsens choke mode reverse, amp_env, wt_size wt_pos env_pos,
  *               wt_xfade wt_frames wt_mip, filter (off lpf bpf hpf peak) cutoff
  *               reso env_flt flt_key flt_vel, env_mode (adsr adr cyclic),
+ *               flt_mode flt_attack flt_decay flt_sustain flt_release (filter
+ *               envelope; missing = a copy of the amplitude envelope),
  *               pe_mode pe_attack pe_decay pe_sustain pe_release pe_depth pe_vel,
  *               detune autopan (off alt swing rnd) lvl_jit chop,
  *               g_pos g_speed g_spread g_dens g_shape g_size g_rev g_jit g_keyf
- *               g_start (cold hot),
+ *               g_start (cold hot), freeze fz_len,
  *               region = a b, loop = a b */
 static void write_params(dmfile *f, const struct sound_params *p)
 {
@@ -56,12 +59,14 @@ static void write_params(dmfile *f, const struct sound_params *p)
                p->attack, p->decay, p->sustain, p->release);
     dmf_printf(f, "velsens = %d\r\nchoke = %d\r\nmode = %s\r\nreverse = %d\r\n",
                p->vel_sens, p->choke, mode_name(p->mode), p->reverse);
-    dmf_printf(f, "wt_size = %d\r\nwt_pos = %d\r\nenv_pos = %d\r\nenv_amp = %d\r\n",
-               p->wt_size, p->wt_pos, p->env_pos, p->env_amp);
+    dmf_printf(f, "amp_env = %d\r\n", p->amp_env);
+    dmf_printf(f, "wt_size = %d\r\nwt_pos = %d\r\nenv_pos = %d\r\n", p->wt_size, p->wt_pos, p->env_pos);
     dmf_printf(f, "wt_xfade = %d\r\nwt_frames = %d\r\nwt_mip = %d\r\n", p->wt_xfade, p->wt_frames, p->wt_mip);
     dmf_printf(f, "filter = %s\r\ncutoff = %d\r\nreso = %d\r\nenv_flt = %d\r\n",
                filter_name(p->filter), p->cutoff, p->reso, p->env_flt);
     dmf_printf(f, "flt_key = %d\r\nflt_vel = %d\r\nenv_mode = %s\r\n", p->flt_key, p->flt_vel, env_mode_name(p->env_mode));
+    dmf_printf(f, "flt_mode = %s\r\nflt_attack = %d\r\nflt_decay = %d\r\nflt_sustain = %d\r\nflt_release = %d\r\n",
+               env_mode_name(p->f_mode), p->f_attack, p->f_decay, p->f_sustain, p->f_release);
     dmf_printf(f, "pe_mode = %s\r\npe_attack = %d\r\npe_decay = %d\r\npe_sustain = %d\r\npe_release = %d\r\n",
                env_mode_name(p->pe_mode), p->pe_attack, p->pe_decay, p->pe_sustain, p->pe_release);
     dmf_printf(f, "pe_depth = %d\r\npe_vel = %d\r\n", p->pe_depth, p->pe_vel);
@@ -71,6 +76,7 @@ static void write_params(dmfile *f, const struct sound_params *p)
                p->g_pos, p->g_speed, p->g_spread, p->g_dens, p->g_shape);
     dmf_printf(f, "g_size = %d\r\ng_rev = %d\r\ng_jit = %d\r\ng_keyf = %d\r\ng_start = %s\r\n",
                p->g_size, p->g_rev, p->g_jit, p->g_keyf, p->g_hot ? "hot" : "cold");
+    dmf_printf(f, "freeze = %d\r\nfz_len = %d\r\n", p->freeze, p->fz_len);
 }
 
 int kit_save(const char *path, const struct kit *k)
@@ -115,7 +121,7 @@ static int param_key(struct sound_params *p, const char *key, const char *v)
     else if (!strcmp(key, "wt_size")) p->wt_size = (uint8_t)clampi(ini_int(v), 0, WT_SIZES - 1);
     else if (!strcmp(key, "wt_pos"))  p->wt_pos = (uint8_t)clampi(ini_int(v), 0, 127);
     else if (!strcmp(key, "env_pos")) p->env_pos = (int8_t)clampi(ini_int(v), -127, 127);
-    else if (!strcmp(key, "env_amp")) p->env_amp = ini_int(v) != 0;
+    else if (!strcmp(key, "amp_env")) p->amp_env = (int8_t)clampi(ini_int(v), -127, 127);
     else if (!strcmp(key, "wt_xfade")) p->wt_xfade = ini_int(v) != 0;
     else if (!strcmp(key, "wt_frames")) p->wt_frames = (uint8_t)clampi(ini_int(v), 0, 3);
     else if (!strcmp(key, "wt_mip"))  p->wt_mip = ini_int(v) != 0;
@@ -127,6 +133,11 @@ static int param_key(struct sound_params *p, const char *key, const char *v)
     else if (!strcmp(key, "flt_vel")) p->flt_vel = (uint8_t)clampi(ini_int(v), 0, 127);
     else if (!strcmp(key, "env_mode")) p->env_mode = (uint8_t)name_index(emodes, EM_COUNT, v, EM_ADSR);
     else if (!strcmp(key, "pe_mode")) p->pe_mode = (uint8_t)name_index(emodes, EM_COUNT, v, EM_ADSR);
+    else if (!strcmp(key, "flt_mode")) p->f_mode = (uint8_t)name_index(emodes, EM_COUNT, v, EM_ADSR);
+    else if (!strcmp(key, "flt_attack")) p->f_attack = (uint8_t)clampi(ini_int(v), 0, 127);
+    else if (!strcmp(key, "flt_decay")) p->f_decay = (uint8_t)clampi(ini_int(v), 0, 127);
+    else if (!strcmp(key, "flt_sustain")) p->f_sustain = (uint8_t)clampi(ini_int(v), 0, 127);
+    else if (!strcmp(key, "flt_release")) p->f_release = (uint8_t)clampi(ini_int(v), 0, 127);
     else if (!strcmp(key, "pe_attack")) p->pe_attack = (uint8_t)clampi(ini_int(v), 0, 127);
     else if (!strcmp(key, "pe_decay")) p->pe_decay = (uint8_t)clampi(ini_int(v), 0, 127);
     else if (!strcmp(key, "pe_sustain")) p->pe_sustain = (uint8_t)clampi(ini_int(v), 0, 127);
@@ -150,6 +161,8 @@ static int param_key(struct sound_params *p, const char *key, const char *v)
     else if (!strcmp(key, "g_jit"))   p->g_jit = (uint8_t)clampi(ini_int(v), 0, 100);
     else if (!strcmp(key, "g_keyf"))  p->g_keyf = (uint8_t)clampi(ini_int(v), 0, 127);
     else if (!strcmp(key, "g_start")) p->g_hot = !strcmp(v, "hot");
+    else if (!strcmp(key, "freeze"))  p->freeze = ini_int(v) != 0;
+    else if (!strcmp(key, "fz_len"))  p->fz_len = (uint8_t)clampi(ini_int(v), 1, FZ_LEN_MAX);
     else if (!strcmp(key, "mode")) {
         for (a = 0; a < PM_COUNT; a++) if (!strcmp(v, modes[a])) p->mode = (uint8_t)a;
     } else return 0;
@@ -159,6 +172,7 @@ static int param_key(struct sound_params *p, const char *key, const char *v)
 struct kit_ctx {
     struct kit *k;
     int max_used;                         /* highest sample index with a file */
+    uint8_t fenv[DM_KIT_CAP];             /* the section had a filter envelope key */
 };
 
 static void kit_key(void *ctx, const char *sect, const char *key, const char *v)
@@ -185,7 +199,10 @@ static void kit_key(void *ctx, const char *sect, const char *key, const char *v)
             s->start = (uint32_t)a; s->end = (uint32_t)b;
         } else if (!strcmp(key, "loop") && two_ints(v, &a, &b)) {
             s->loop_start = (uint32_t)a; s->loop_end = (uint32_t)b;
-        } else param_key(&s->p, key, v);
+        } else {
+            if (!strncmp(key, "flt_", 4) && strcmp(key, "flt_key") && strcmp(key, "flt_vel")) c->fenv[i] = 1;
+            param_key(&s->p, key, v);
+        }
     }
 }
 
@@ -200,6 +217,12 @@ int kit_load(const char *path, struct kit *k)
     c.k = k;
     c.max_used = -1;
     r = ini_parse(path, kit_key, &c);
+    for (need = 0; need < DM_KIT_CAP; need++) {   /* kit from before 1.5: the filter followed the amp envelope */
+        struct sound_params *p = &k->s[need].p;
+        if (c.fenv[need]) continue;
+        p->f_mode = p->env_mode; p->f_attack = p->attack; p->f_decay = p->decay;
+        p->f_sustain = p->sustain; p->f_release = p->release;
+    }
     need = (c.max_used + DM_PADS) / DM_PADS * DM_PADS;   /* never hide a sample */
     if (need > k->size) k->size = (uint8_t)need;
     return r;
@@ -231,8 +254,11 @@ void kit_release(struct kit *k)
     for (i = 0; i < DM_KIT_CAP; i++) {
         struct sample *s = k->s[i].smp;
         struct wtable *t = k->s[i].wt;
+        struct sample *z = k->s[i].fz;
         k->s[i].wt = 0;
         if (t) { engine_kill_table(t); wt_free(t); }
+        k->s[i].fz = 0;
+        fz_free(z);
         k->s[i].smp = 0;                  /* the engine stops looking first */
         smp_put(s, k->s[i].stream);
     }

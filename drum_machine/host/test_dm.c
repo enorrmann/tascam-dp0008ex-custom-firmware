@@ -16,6 +16,7 @@
 
 #include "engine.h"
 #include "wavetable.h"
+#include "freeze.h"
 #include "tables.h"
 
 void host_set_root(const char *r);
@@ -424,7 +425,7 @@ static void test_wavetable(void)
     kit_defaults(&k, "W");
     k.s[0].smp = s;
     k.s[0].p.mode = PM_WAVE;
-    k.s[0].p.env_amp = 0;
+    k.s[0].p.amp_env = 0;
     k.s[0].p.env_pos = 127;                     /* env 1 = last frame (-0.5), env 0 = first (+0.5) */
     k.s[0].p.attack = 0;
     k.s[0].p.decay = 80;                        /* 322 ms */
@@ -442,7 +443,7 @@ static void test_wavetable(void)
     CHECK(engine_voices() == 0, "wt: note-off ends it (%d voices)", engine_voices());
     k.s[0].p.env_pos = 0;                       /* position alone: WT pos 127 = last frame */
     k.s[0].p.wt_pos = 127;
-    k.s[0].p.env_amp = 1;
+    k.s[0].p.amp_env = 127;
     k.s[0].p.sustain = 127;
     engine_trigger(0, 127, 0);
     render_cmp(o, 4410, 0, 64);
@@ -468,7 +469,7 @@ static void test_wavetable(void)
     if (s) {
         int maxd = 0, peak = 0;
         k.s[0].smp = s;
-        k.s[0].p.env_amp = 0;
+        k.s[0].p.amp_env = 0;
         k.s[0].p.env_pos = 127;                 /* starts on frame 2 (-sin), decays to frame 1 (+sin) */
         k.s[0].p.sustain = 0;
         engine_trigger(0, 127, 0);
@@ -511,7 +512,7 @@ static void test_wavetable(void)
             /* the engine plays it: a sweep with 64 levels, not 4 */
             kit_defaults(&k, "W");
             k.s[0].smp = s; k.s[0].wt = t;
-            k.s[0].p.mode = PM_WAVE; k.s[0].p.env_amp = 0; k.s[0].p.env_pos = 127;
+            k.s[0].p.mode = PM_WAVE; k.s[0].p.amp_env = 0; k.s[0].p.env_pos = 127;
             k.s[0].p.decay = 80; k.s[0].p.sustain = 0; k.s[0].p.pan = 0;
             engine_set_kit(&k);
             engine_trigger(0, 127, 0);
@@ -534,7 +535,7 @@ static void test_wavetable(void)
             int maxd = 0;
             kit_defaults(&k, "W");
             k.s[0].smp = s;
-            k.s[0].p.mode = PM_WAVE; k.s[0].p.env_amp = 0; k.s[0].p.env_pos = 127; k.s[0].p.wt_xfade = 1;
+            k.s[0].p.mode = PM_WAVE; k.s[0].p.amp_env = 0; k.s[0].p.env_pos = 127; k.s[0].p.wt_xfade = 1;
             k.s[0].p.decay = 80; k.s[0].p.sustain = 0; k.s[0].p.pan = 0;
             engine_set_kit(&k);
             engine_trigger(0, 127, 0);
@@ -606,14 +607,14 @@ static void test_wavetable(void)
     }
 
     /* kit file round trip, import keeps the clm chunk */
-    k.s[0].p.wt_size = 3; k.s[0].p.env_pos = -60; k.s[0].p.env_amp = 0; k.s[0].p.wt_pos = 99;
+    k.s[0].p.wt_size = 3; k.s[0].p.env_pos = -60; k.s[0].p.amp_env = 0; k.s[0].p.wt_pos = 99;
     k.s[0].p.wt_xfade = 1; k.s[0].p.wt_frames = 2; k.s[0].p.wt_mip = 1;
     k.s[0].p.filter = 1; k.s[0].p.cutoff = 33; k.s[0].p.reso = 90; k.s[0].p.env_flt = -45;
     dm_strlcpy(k.s[0].file, "SAMPLES/x.wav", sizeof k.s[0].file);
     kit_save(DM_LIB_ROOT "/Test/wt.kit", &k);
     kit_load(DM_LIB_ROOT "/Test/wt.kit", &k2);
     CHECK(k2.s[0].p.mode == PM_WAVE && k2.s[0].p.wt_size == 3 && k2.s[0].p.env_pos == -60 &&
-          k2.s[0].p.env_amp == 0 && k2.s[0].p.wt_pos == 99 && k2.s[1].p.env_amp == 1 &&
+          k2.s[0].p.amp_env == 0 && k2.s[0].p.wt_pos == 99 && k2.s[1].p.amp_env == 127 &&
           k2.s[0].p.wt_xfade == 1 && k2.s[0].p.wt_frames == 2 && k2.s[0].p.wt_mip == 1 &&
           k2.s[0].p.filter == 1 && k2.s[0].p.cutoff == 33 && k2.s[0].p.reso == 90 && k2.s[0].p.env_flt == -45 &&
           !k2.s[1].p.filter && k2.s[1].p.cutoff == 127, "wt: kit round trip");
@@ -695,6 +696,7 @@ static void test_filter(void)
     /* attack 0, decay ~0.5 s to sustain 0 (amplitude too: the filter is
      * compared with the same envelope unfiltered) */
     p.pan = 0; p.env_flt = 127; p.decay = 90; p.sustain = 0;
+    p.f_decay = 90; p.f_sustain = 0;                       /* the filter's own envelope, same shape */
     a = flt_peak(s5k, &p, 100, 600);
     c = flt_peak(s5k, &p, 22050, 23000);
     p.filter = 1; p.cutoff = 0;
@@ -702,6 +704,76 @@ static void test_filter(void)
     {
         int d2 = flt_peak(s5k, &p, 22050, 23000);
         CHECK(b > a * 9 / 10 && d2 < c / 50, "filter env: open %d of %d, closed %d of %d", b, a, d2, c);
+    }
+    /* the filter envelope is its own: amp flat, filter closes -> the level
+     * stays up unfiltered, the 5 kHz tone goes; and the other way round */
+    sound_defaults(&p);
+    p.pan = 0; p.filter = 1; p.cutoff = 0; p.env_flt = 127; p.f_decay = 90; p.f_sustain = 0;
+    a = flt_peak(s5k, &p, 100, 600);
+    b = flt_peak(s5k, &p, 22050, 23000);
+    p.filter = 0;
+    c = flt_peak(s5k, &p, 22050, 23000);
+    CHECK(a > c * 9 / 10 && b < c / 50, "filter env own: open %d, closed %d, unfiltered %d", a, b, c);
+    sound_defaults(&p);
+    p.pan = 0; p.filter = 1; p.cutoff = 0; p.env_flt = 127; p.decay = 90; p.sustain = 0;   /* amp decays, filter stays open */
+    a = flt_peak(s5k, &p, 11000, 11600);
+    p.filter = 0;
+    b = flt_peak(s5k, &p, 11000, 11600);
+    CHECK(b > 1000 && abs(a - b) < b / 10, "filter env own: amp decay moved the filter (%d vs %d)", a, b);
+    /* cyclic filter envelope while held: the level goes up and down */
+    sound_defaults(&p);
+    p.pan = 0; p.mode = PM_GATE; p.filter = 1; p.cutoff = 20; p.env_flt = 100;
+    p.f_mode = EM_CYCLIC; p.f_attack = 60; p.f_decay = 60; p.f_sustain = 0;
+    {
+        int lo = 1 << 30, hi = 0, w;
+        for (w = 2205; w < 44100 - 441; w += 441) {
+            int v = flt_peak(s5k, &p, w, w + 441);
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+        }
+        CHECK(hi > lo * 4, "filter env cyclic: %d..%d", lo, hi);
+    }
+    /* Env>Amp: 127 = the envelope, 0 = full level, 64 ~ half way at
+     * sustain 0, -127 = inverted (silent at the top, full at the bottom) */
+    sound_defaults(&p);
+    p.pan = 0;
+    c = flt_peak(s440, &p, 22050, 23000);                  /* flat: full level */
+    p.decay = 70; p.sustain = 0;                           /* ~0.2 s to silence */
+    p.amp_env = 127;
+    a = flt_peak(s440, &p, 22050, 23000);
+    CHECK(a == 0, "Env>Amp 127: decayed to sustain 0 still sounds (%d)", a);
+    p.amp_env = 0;
+    a = flt_peak(s440, &p, 22050, 23000);
+    CHECK(abs(a - c) < c / 100, "Env>Amp 0: %d, full level %d", a, c);
+    p.amp_env = 64;
+    a = flt_peak(s440, &p, 22050, 23000);
+    CHECK(a > c * 45 / 100 && a < c * 55 / 100, "Env>Amp 64 at sustain 0: %d of %d", a, c);
+    p.amp_env = -127;
+    a = flt_peak(s440, &p, 0, 64);
+    b = flt_peak(s440, &p, 22050, 23000);
+    CHECK(a < c / 20 && abs(b - c) < c / 100, "Env>Amp -127: start %d, end %d of %d", a, b, c);
+    {   /* release with Env>Amp 0: fades from full level to silence, ends */
+        static struct kit ka;
+        static int32_t o[2 * 44100];
+        int x, y;
+        sound_defaults(&p);
+        p.pan = 0; p.mode = PM_GATE; p.amp_env = 0; p.decay = 60; p.sustain = 0; p.release = 70;
+        kit_defaults(&ka, "A");
+        ka.s[0].smp = s440;
+        ka.s[0].p = p;
+        engine_set_kit(&ka);
+        engine_kill_all();
+        engine_trigger(0, 127, 0);
+        render_cmp(o, 22050, 0, 64);
+        engine_note_off(0);
+        render_cmp(o, 22050, 0, 64);
+        for (x = 0, y = 0, a = 0; x < 441; x++) if (abs(o[2 * x]) > a) a = abs(o[2 * x]);
+        for (x = 4410, b = 0; x < 4851; x++) if (abs(o[2 * x]) > b) b = abs(o[2 * x]);
+        for (x = 0; x < 22050; x++) if (o[2 * x]) y = x;
+        CHECK(a > c * 8 / 10 && b < a / 2 && b > 0 && y < 20000 && engine_voices() == 0,
+              "Env>Amp 0 release: %d -> %d, last sound %d, voices %d", a, b, y, engine_voices());
+        engine_kill_all();
+        engine_set_kit(0);
     }
     /* env amount negative from open: closes at the start */
     sound_defaults(&p);
@@ -716,6 +788,205 @@ static void test_filter(void)
     b = flt_peak(sst, &p, 35000, 44000);                   /* after the 20 Hz ringing of the onset */
     CHECK(a > 0 && a < 3000000 && b < 1000, "filter stereo: open %d closed %d", a, b);
     smp_put(s440, 0); smp_put(s5k, 0); smp_put(s1k, 0); smp_put(sst, 0);
+}
+
+/* ---------------------------------------------------------------- */
+/* Freeze: the copy sounds like the sample with its settings; off = the
+ * sample again; held modes rendered for Frz len; chop refused.  Preview. */
+static int peak_of(const int32_t *o, int a, int b)
+{
+    int i, pk = 0;
+    for (i = 2 * a; i < 2 * b; i++) if (abs(o[i]) > pk) pk = abs(o[i]);
+    return pk;
+}
+
+static void test_freeze(void)
+{
+    static struct kit k;
+    static int32_t o1[2 * 40000], o2[2 * 40000];
+    struct sample *s, *sst, *z;
+    const char *err;
+    int i, md = 0, pk;
+    const int N = 40000;
+    s = smp_get(DM_LIB_ROOT "/Test/s440.wav", 0, 0);
+    sst = smp_get(DM_LIB_ROOT "/Test/s2kst.wav", 0, 0);
+    if (!s || !sst) { CHECK(0, "freeze: samples"); return; }
+    kit_defaults(&k, "Z");
+    k.s[0].smp = s;
+    dm_strlcpy(k.s[0].file, "SAMPLES/s440.wav", sizeof k.s[0].file);
+    k.s[0].p.tune = 3; k.s[0].p.fine = 20; k.s[0].p.vel_sens = 0;
+    k.s[0].p.filter = FT_LPF; k.s[0].p.cutoff = 70; k.s[0].p.reso = 60; k.s[0].p.env_flt = 40;
+    k.s[0].p.decay = 80; k.s[0].p.sustain = 40;
+    k.s[0].p.pe_depth = 12; k.s[0].p.pe_decay = 50;
+    k.s[0].start = 1000;
+    engine_set_kit(&k);
+    engine_kill_all();
+    engine_trigger(0, 127, 0);
+    render_cmp(o1, N, 0, 64);
+    engine_kill_all();
+    z = fz_build(&k.s[0], 44100, &err);
+    CHECK(z && z->channels == 1, "freeze: build %s", err);
+    if (!z) return;
+    k.s[0].fz = z;
+    k.s[0].p.freeze = 1;
+    engine_trigger(0, 127, 0);
+    render_cmp(o2, N, 0, 64);
+    engine_kill_all();
+    pk = peak_of(o1, 0, N);
+    {   /* up to the sample end (the live engine cuts the filter's ringing at
+         * its block end, the render at its own: the tails differ) */
+        int last = 0;
+        for (i = 0; i < N; i++) if (o1[2 * i]) last = i;
+        for (i = 0; i < 2 * (last - 64); i++) if (abs(o1[i] - o2[i]) > md) md = abs(o1[i] - o2[i]);
+    }
+    CHECK(pk > 100000 && md < pk / 200, "freeze: same sound, peak %d, max diff %d", pk, md);
+    printf("  frozen one-shot: %u frames, peak %d, max diff %d\n", (unsigned)z->frames, pk, md);
+    /* the note's pitch still works on the copy: +12 = half as long */
+    {
+        int a = 0, b = 0;
+        engine_trigger(0, 127, 0);
+        render_cmp(o2, N, 0, 64);
+        engine_kill_all();
+        for (i = 0; i < N; i++) if (o2[2 * i]) a = i;
+        engine_trigger(0, 127, 12);
+        render_cmp(o2, N, 0, 64);
+        engine_kill_all();
+        for (i = 0; i < N; i++) if (o2[2 * i]) b = i;
+        CHECK(abs(2 * b - a) < 600, "freeze: +12 lasts %d of %d", b, a);
+    }
+    /* off: the sample again, bit for bit */
+    k.s[0].p.freeze = 0;
+    engine_trigger(0, 127, 0);
+    render_cmp(o2, N, 0, 64);
+    engine_kill_all();
+    CHECK(diff(o1, o2, N) < 0, "freeze off: not the original at %d", diff(o1, o2, N));
+    /* key: live settings do not matter, baked ones do */
+    {
+        uint32_t k0 = fz_key(&k.s[0], 1);
+        k.s[0].p.vol = 3; k.s[0].p.pan = 0; k.s[0].p.release = 99; k.s[0].p.freeze = 1;
+        CHECK(fz_key(&k.s[0], 1) == k0, "freeze key: live settings changed it");
+        k.s[0].p.cutoff++;
+        CHECK(fz_key(&k.s[0], 1) != k0, "freeze key: cutoff did not change it");
+        CHECK(fz_key(&k.s[0], 0) != fz_key(&k.s[0], 1), "freeze key: env on/off");
+    }
+    /* saved copy: loads back the same, only with the same key */
+    {
+        uint32_t key = fz_key(&k.s[0], 1);
+        struct sample *y;
+        dm_mkdir("/FROZEN");
+        CHECK(fz_save(z, "/FROZEN/01.wav", key) == 0, "freeze: save");
+        y = fz_load("/FROZEN/01.wav", key, "x");
+        CHECK(y && y->frames == z->frames && y->channels == z->channels && y->rate == z->rate &&
+              !memcmp(y->data, z->data, z->frames * 2), "freeze: saved copy differs");
+        CHECK(!fz_load("/FROZEN/01.wav", key + 1, "x"), "freeze: stale copy loaded");
+        CHECK(!fz_load(DM_LIB_ROOT "/Test/s440.wav", key, "x"), "freeze: a plain WAV loaded");
+        {   /* a normal WAV for any player */
+            struct wav_info wi;
+            dmfile *f = dmf_open("/FROZEN/01.wav", DMF_READ);
+            CHECK(f && !wav_read_info(f, &wi) && wi.bits == 16 && wi.channels == 1 && wi.frames == z->frames,
+                  "freeze: file not a readable WAV");
+            if (f) dmf_close(f);
+        }
+        if (y) fz_free(y);
+    }
+    /* resample: a plain WAV of the copy in another kit sample sounds the
+     * same as the frozen sample, bit for bit */
+    {
+        struct sample *r;
+        k.s[0].p.vol = 90; k.s[0].p.pan = 30;
+        CHECK(fz_save(z, DM_LIB_ROOT "/Test/rs.wav", 0) == 0, "resample: save");
+        r = smp_get(DM_LIB_ROOT "/Test/rs.wav", 0, 0);
+        CHECK(r && r->frames == z->frames, "resample: plain WAV does not load");
+        if (r) {
+            k.s[0].fz = z; k.s[0].p.freeze = 1;
+            engine_trigger(0, 100, 5);
+            render_cmp(o1, N, 0, 64);
+            engine_kill_all();
+            k.s[2].smp = r;
+            dm_strlcpy(k.s[2].file, "SAMPLES/rs.wav", sizeof k.s[2].file);
+            fz_resample_params(&k.s[0], &k.s[2].p);
+            engine_trigger(2, 100, 5);
+            render_cmp(o2, N, 0, 64);
+            engine_kill_all();
+            CHECK(peak_of(o1, 0, N) > 10000 && diff(o1, o2, N) < 0, "resample: differs from the freeze at %d",
+                  diff(o1, o2, N));
+            k.s[2].smp = 0;
+            smp_put(r, 0);
+        }
+    }
+    k.s[0].fz = 0;
+    fz_free(z);
+    /* chop: refused */
+    k.s[0].p.chop = 8;
+    CHECK(!fz_build(&k.s[0], 44100, &err), "freeze with chop built");
+    k.s[0].p.chop = 0;
+    /* grain, auto pan per grain: stereo copy of Frz len; held, release live */
+    sound_defaults(&k.s[1].p);
+    k.s[1].smp = s;
+    dm_strlcpy(k.s[1].file, "SAMPLES/s440.wav", sizeof k.s[1].file);
+    k.s[1].p.mode = PM_GRAIN; k.s[1].p.auto_pan = AP_ALT; k.s[1].p.fz_len = 1; k.s[1].p.release = 20;
+    z = fz_build(&k.s[1], 44100, &err);
+    CHECK(z && z->channels == 2 && z->frames == 22050, "freeze grain: %s ch %d frames %u", err,
+          z ? z->channels : 0, z ? (unsigned)z->frames : 0);
+    if (z) {
+        k.s[1].fz = z;
+        k.s[1].p.freeze = 1;
+        engine_trigger(1, 127, 0);
+        render_cmp(o2, 8000, 0, 64);
+        engine_note_off(1);
+        render_cmp(o2 + 2 * 8000, 30000, 0, 64);
+        CHECK(peak_of(o2, 0, 8000) > 10000 && peak_of(o2, 30000, 38000) == 0,
+              "freeze grain: held %d, after release %d", peak_of(o2, 0, 8000), peak_of(o2, 30000, 38000));
+        engine_kill_all();
+        k.s[1].fz = 0;
+        fz_free(z);
+    }
+    /* kit file keeps freeze / fz_len */
+    {
+        static struct kit k2;
+        k.s[0].p.freeze = 1; k.s[0].p.fz_len = 7;
+        CHECK(kit_save("/fz.kit", &k) == 0, "freeze: kit save");
+        k.s[0].p.f_mode = EM_ADR; k.s[0].p.f_attack = 11; k.s[0].p.f_decay = 22;
+        k.s[0].p.f_sustain = 33; k.s[0].p.f_release = 44;
+        CHECK(kit_save("/fz.kit", &k) == 0, "freeze: kit save");
+        CHECK(kit_load("/fz.kit", &k2) == 0 && k2.s[0].p.freeze == 1 && k2.s[0].p.fz_len == 7,
+              "freeze: kit round trip");
+        CHECK(k2.s[0].p.f_mode == EM_ADR && k2.s[0].p.f_attack == 11 && k2.s[0].p.f_decay == 22 &&
+              k2.s[0].p.f_sustain == 33 && k2.s[0].p.f_release == 44, "filter envelope: kit round trip");
+        {   /* a kit without filter envelope keys: a copy of the amp envelope */
+            dmfile *f = dmf_open("/old.kit", DMF_WRITE);
+            dmf_printf(f, "[kit]\r\nformat = dmkit 2\r\n[sample 1]\r\nfile = SAMPLES/a.wav\r\n"
+                          "attack = 5\r\ndecay = 70\r\nsustain = 20\r\nrelease = 30\r\nenv_mode = cyclic\r\n");
+            dmf_close(f);
+            CHECK(kit_load("/old.kit", &k2) == 0 && k2.s[0].p.f_attack == 5 && k2.s[0].p.f_decay == 70 &&
+                  k2.s[0].p.f_sustain == 20 && k2.s[0].p.f_release == 30 && k2.s[0].p.f_mode == EM_CYCLIC,
+                  "filter envelope: not copied from amp in an old kit");
+        }
+    }
+    /* preview: its own slot, plays, stops, no pad meter */
+    {
+        static struct kit_slot pv;
+        struct engine_meters m;
+        memset(&pv, 0, sizeof pv);
+        sound_defaults(&pv.p);
+        pv.smp = sst;
+        engine_meters(&m);
+        engine_preview(&pv);
+        engine_trigger(ENG_PREVIEW, 110, 0);
+        render_cmp(o2, 4000, 0, 64);
+        engine_meters(&m);
+        CHECK(peak_of(o2, 0, 4000) > 10000 && !m.trig, "preview: peak %d trig %x", peak_of(o2, 0, 4000), m.trig);
+        engine_preview(0);
+        render_cmp(o2, 4000, 0, 64);
+        CHECK(peak_of(o2, 0, 4000) == 0 && engine_voices() == 0, "preview: still sounding after stop");
+        engine_trigger(ENG_PREVIEW, 110, 0);          /* no slot: nothing */
+        render_cmp(o2, 1000, 0, 64);
+        CHECK(peak_of(o2, 0, 1000) == 0, "preview: played without a slot");
+    }
+    k.s[0].smp = k.s[1].smp = 0;
+    engine_set_kit(0);
+    smp_put(s, 0);
+    smp_put(sst, 0);
 }
 
 /* ---------------------------------------------------------------- */
@@ -1189,6 +1460,8 @@ int main(void)
     test_wavetable();
     printf("Filter:\n");
     test_filter();
+    printf("Freeze, preview:\n");
+    test_freeze();
     printf("P-6 features:\n");
     test_creative();
 

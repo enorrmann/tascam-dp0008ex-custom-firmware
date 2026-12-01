@@ -11,6 +11,7 @@
 #include "patfile.h"
 #include "bgcopy.h"
 #include "wavetable.h"
+#include "freeze.h"
 
 const char app_name[] = "DrumMachine " APP_VERSION;
 struct app A;
@@ -707,6 +708,208 @@ static void wt_poll(void)
     }
 }
 
+/* ---------------------------------------------------------------- */
+/* Freeze (freeze.h): a slot with freeze on gets its rendered copy here,
+ * in the UI task.  Turning it on renders at once; a baked setting changed
+ * while on renders again 400 ms after the last change (the old copy plays
+ * until then); off drops the copy at once. */
+static struct { uint32_t key, since, failed, built; uint8_t file; } fzp[DM_KIT_CAP];
+
+static void fz_path(char *dst, size_t n, int i)    /* the copy on the card */
+{
+    char sub[16];
+    snprintf(sub, sizeof sub, "FROZEN/%02d.wav", i + 1);
+    project_dir(dst, n, A.proj.name, sub);
+}
+
+static void fz_install(int i, struct sample *z, uint32_t key)
+{
+    struct kit_slot *ks = &A.kit.s[i];
+    struct sample *old = ks->fz;
+    ks->fz = z;                           /* new notes play the new copy */
+    fz_free(old);
+    fzp[i].built = key;
+    fzp[i].failed = 0;
+    A.dirty = 1;
+}
+
+int app_fz_state(int i)                    /* 0 off, 1 copy up to date, 2 pending, 3 failed */
+{
+    const struct kit_slot *ks = &A.kit.s[i];
+    if (!ks->p.freeze) return 0;
+    if (!fz_possible(ks)) return 3;
+    if (!fzp[i].built) return 2;
+    if (ks->fz && fzp[i].built == fz_key(ks, engine_env_on())) return 1;
+    return fzp[i].failed && fzp[i].failed == fz_key(ks, engine_env_on()) ? 3 : 2;
+}
+
+/* render kit sample i with its settings now (not installed) */
+static struct sample *fz_make(int i, const char *title, const char **err)
+{
+    struct kit_slot *ks = &A.kit.s[i];
+    struct kit_slot tmp = *ks;
+    struct sample *z, *whole = 0;
+    uint32_t t0;
+    gfx_clear();
+    ui_title(title);
+    gfx_printf(0, 3, "Rendering %02d...", i + 1);
+    lcd_flush();
+    if (ks->smp->sf) {                    /* streamed: whole in RAM while it renders */
+        whole = smp_get(ks->smp->path, 0, err);
+        if (!whole) return 0;
+        tmp.smp = whole;
+    }
+    t0 = cpu_us();
+    z = fz_build(&tmp, AUDIO_RATE, err);
+    if (whole) smp_put(whole, 0);         /* back to head + stream */
+    if (z) klog("freeze %02d %s: %uK %ums", i + 1, ks->smp->name, (unsigned)(fz_bytes(z) / 1024),
+                (unsigned)((cpu_us() - t0) / 1000));
+    return z;
+}
+
+static void fz_render(int i, uint32_t key)
+{
+    struct kit_slot *ks = &A.kit.s[i];
+    struct sample *z;
+    const char *err = "";
+    z = fz_make(i, "Freeze", &err);
+    if (!z) goto fail;
+    key = fz_key(ks, engine_env_on());
+    fz_install(i, z, key);
+    if (sys_storage_ok() && A.proj.name[0]) {   /* kept in the project: next time it loads */
+        char path[DM_PATH_MAX];
+        project_dir(path, sizeof path, A.proj.name, "FROZEN");
+        dm_mkdir(path);
+        fz_path(path, sizeof path, i);
+        if (fz_save(z, path, key)) klog("freeze %02d: SAVE ERROR", i + 1);
+        else fzp[i].file = 1;
+    }
+    return;
+fail:
+    klog("freeze %02d: %s", i + 1, err);
+    fzp[i].failed = key;
+    ui_message("Freeze failed", ks->smp->name, err);
+    A.dirty = 1;
+}
+
+/* Resample: kit sample src as its frozen copy sounds (that copy when it
+ * is up to date, else rendered now the same way) becomes a new WAV in the
+ * project's SAMPLES (<name>_rs.wav, _rs2, ...) and kit sample dst plays it
+ * with the live settings of src (the rest neutral).  src is not touched.
+ * 0 = done. */
+int app_resample(int src, int dst)
+{
+    struct kit_slot *ks = &A.kit.s[src];
+    struct sample *z;
+    struct sound_params np;
+    const char *err = "";
+    char dir[DM_PATH_MAX], path[DM_PATH_MAX + 48], stem[DM_NAME_MAX];
+    int own = 0, k;
+    if (!sys_storage_ok() || !A.proj.name[0] || src == dst || dst < 0 || dst >= A.kit.size) return -1;
+    if (!fz_possible(ks)) {
+        ui_message("Resample", ks->p.chop >= 2 ? "not with chop" : "no sample", 0);
+        return -1;
+    }
+    if (app_fz_state(src) == 1) z = ks->fz;   /* the freeze copy itself */
+    else {
+        z = fz_make(src, "Resample", &err);
+        own = 1;
+        if (!z) { ui_message("Resample failed", ks->smp->name, err); A.dirty = 1; return -1; }
+    }
+    dm_strlcpy(stem, ks->smp->name, sizeof stem);
+    if (strlen(stem) > 16) stem[16] = 0;
+    project_dir(dir, sizeof dir, A.proj.name, "SAMPLES");
+    dm_mkdir(dir);
+    for (k = 1; k < 1000; k++) {
+        if (k == 1) snprintf(path, sizeof path, "%s/%s_rs.wav", dir, stem);
+        else snprintf(path, sizeof path, "%s/%s_rs%d.wav", dir, stem, k);
+        if (!dm_exists(path)) break;
+    }
+    fz_resample_params(ks, &np);
+    if (k == 1000 || fz_save(z, path, 0)) {
+        if (own) fz_free(z);
+        ui_message("Resample failed", "cannot write", path);
+        A.dirty = 1;
+        return -1;
+    }
+    klog("resample %02d -> %02d %s %uK", src + 1, dst + 1, path, (unsigned)(fz_bytes(z) / 1024));
+    if (own) fz_free(z);
+    app_set_slot(dst, path);              /* in the project already: no copy */
+    if (A.kit.s[dst].smp && !strcmp(A.kit.s[dst].smp->path, path)) {
+        A.kit.s[dst].p = np;
+        app_mark_kit();
+        A.dirty = 1;
+        return 0;
+    }
+    A.dirty = 1;
+    return -1;
+}
+
+static void fz_poll(void)
+{
+    static uint32_t last;
+    uint32_t now = uptime_ms(), key;
+    int i;
+    static char proj[DM_NAME_MAX];
+    if (now - last < 50) return;
+    last = now;
+    if (strcmp(proj, A.proj.name)) {      /* another project (or renamed): its own files;
+                                           * a copy in memory (rename) stays valid */
+        dm_strlcpy(proj, A.proj.name, sizeof proj);
+        for (i = 0; i < DM_KIT_CAP; i++) {
+            fzp[i].file = A.kit.s[i].fz != 0;
+            fzp[i].failed = fzp[i].key = 0;
+        }
+    }
+    for (i = 0; i < DM_KIT_CAP; i++) {
+        struct kit_slot *ks = &A.kit.s[i];
+        if (!ks->p.freeze || !fz_possible(ks)) {
+            if (ks->fz) {                 /* off: the sample plays as always */
+                struct sample *z = ks->fz;
+                ks->fz = 0;
+                fz_free(z);
+                klog("freeze %02d off", i + 1);
+                A.dirty = 1;
+            }
+            if (!ks->p.freeze && fzp[i].file && sys_storage_ok()) {   /* turned off: its file goes too */
+                char path[DM_PATH_MAX];
+                fz_path(path, sizeof path, i);
+                dm_remove(path);
+                fzp[i].file = 0;
+            }
+            fzp[i].key = fzp[i].built = fzp[i].failed = 0;
+            continue;
+        }
+        /* wave with a precalculated table: wait for it (it is in the key) */
+        {
+            uint32_t a, b, c, w; int m;
+            if (!ks->wt && wt_wanted(ks, &a, &b, &c, &w, &m) && wtp[i].failed != wtp[i].key) continue;
+        }
+        key = fz_key(ks, engine_env_on());
+        if (ks->fz && key == fzp[i].built) continue;     /* up to date */
+        if (key == fzp[i].failed) continue;
+        if (!ks->fz && sys_storage_ok() && A.proj.name[0]) {   /* saved copy with these settings */
+            char path[DM_PATH_MAX];
+            struct sample *z;
+            fz_path(path, sizeof path, i);
+            z = fz_load(path, key, ks->smp->name);
+            fzp[i].file = fzp[i].file || dm_exists(path) == 1;
+            if (z) {
+                klog("freeze %02d: loaded %uK", i + 1, (unsigned)(fz_bytes(z) / 1024));
+                fz_install(i, z, key);
+                continue;
+            }
+        }
+        if (key != fzp[i].key) {
+            fzp[i].key = key;
+            fzp[i].since = now;
+            if (ks->fz) continue;         /* edits while frozen: wait for the last one */
+        } else if (ks->fz && now - fzp[i].since < 400) continue;
+        fz_render(i, key);
+        return;                           /* one per call */
+    }
+}
+
 void app_idle(void)
 {
     uint32_t t0 = cpu_us(), t1;
@@ -717,6 +920,7 @@ void app_idle(void)
     app_save_us += cpu_us() - t1;
     bg_poll();
     wt_poll();
+    fz_poll();
 }
 
 /* REC1-8: play sample bank*8+n and select it; also called from the

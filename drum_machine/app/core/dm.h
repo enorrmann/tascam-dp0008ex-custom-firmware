@@ -99,7 +99,6 @@ struct sound_params {
     uint8_t wt_size;                /* 0..WT_SIZES-1, see WT_SIZES */
     uint8_t wt_pos;                 /* 0..127: frame at envelope 0 (first..last) */
     int8_t  env_pos;                /* -127..127: envelope to position, 127 = full table */
-    uint8_t env_amp;                /* 1 = envelope to amplitude (as other modes), 0 = full level */
     uint8_t wt_xfade;               /* 1 = real-time crossfade between neighbour frames (2x CPU) */
     uint8_t wt_frames;              /* in-between frames precalculated: 0 off, 1/2/3 = 64/128/256 frames */
     uint8_t wt_mip;                 /* 1 = band-limited copy per octave (no aliasing) */
@@ -110,7 +109,14 @@ struct sound_params {
     int8_t  env_flt;                /* -127..127: envelope to cutoff, 127 = +127 steps (~10 octaves) */
     uint8_t flt_key;                /* 0..127: cutoff follows the note (127 = 1:1) */
     uint8_t flt_vel;                /* 0..127: velocity moves the cutoff (+-flt_vel steps around vel 64) */
-    uint8_t env_mode;               /* EM_*: amplitude envelope (also drives WT pos / filter) */
+    uint8_t env_mode;               /* EM_*: amplitude envelope (also drives WT pos) */
+    int8_t  amp_env;                /* Env>Amp -127..127: envelope to level; 127 = as is,
+                                     * 0 = full level (the envelope only moves WT pos),
+                                     * < 0 inverted (level rises as it falls) */
+    /* filter envelope: its own ADSR + mode, moves the cutoff x env_flt */
+    uint8_t f_mode;                 /* EM_* */
+    uint8_t f_attack, f_decay;      /* 0..127 (tab_time_ms) */
+    uint8_t f_sustain, f_release;   /* level 0..127, time 0..127 */
     /* pitch envelope (own ADSR; the sustain level is the note's own pitch) */
     uint8_t pe_mode;                /* EM_* */
     uint8_t pe_attack, pe_decay;    /* 0..127 (tab_time_ms) */
@@ -134,7 +140,13 @@ struct sound_params {
     uint8_t g_jit;                  /* 0..100: random grain timing, % of the interval */
     uint8_t g_keyf;                 /* 0..127: 127 = grain length in samples fixed (shorter on high notes), 0 = fixed time */
     uint8_t g_hot;                  /* 0 = cold (grains build up), 1 = hot (full density at once) */
+    /* freeze: the slot plays a copy rendered with these settings (cheap
+     * voice); off = the sample and settings as always (nothing is lost) */
+    uint8_t freeze;                 /* 0 / 1 */
+    uint8_t fz_len;                 /* held modes: seconds rendered x0.5 (1..FZ_LEN_MAX) */
 };
+#define FZ_LEN_MAX 32               /* 16 s */
+#define FZ_LEN_DEF 4                /* 2 s */
 struct wtable;                      /* wavetable.h */
 
 struct kit_slot {
@@ -149,6 +161,8 @@ struct kit_slot {
     struct sound_params p;
     struct wtable *wt;              /* wave mode with precalculated frames / mipmaps:
                                      * built by the app (UI task), NULL = none */
+    struct sample *fz;              /* freeze on: the rendered copy (freeze.c), built
+                                     * by the app (UI task), NULL = none (yet) */
 };
 
 struct kit {

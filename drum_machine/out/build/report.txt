@@ -3,16 +3,16 @@ patches: kboot
 writes:
   0x03314c     8 B
   0x095810   166 B
-  0x0958b8 228612 B
-  0x0cd5bc   196 B
-  0x0cd680    48 B
-  0x0cd6b0   100 B
-  0x0cd714    16 B
+  0x0958b8 243140 B
+  0x0d0e7c   196 B
+  0x0d0f40    48 B
+  0x0d0f70   100 B
+  0x0d0fd4    16 B
 
 symbols:
   0x095810 kboot_entry
   0x095844 kboot_launch
   0x0958b8 kernel_payload
-  0x0cd5bc scan
-  0x0cd680 kboot_update_requested
-  0x0cd6b0 kboot_check
+  0x0d0e7c scan
+  0x0d0f40 kboot_update_requested
+  0x0d0f70 kboot_check

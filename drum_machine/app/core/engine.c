@@ -35,7 +35,9 @@ struct voice {
     uint32_t hlen;                  /* streamed: frames of the play order in the head */
     /* wavetable (PM_WAVE): pos/frac run inside one frame of wlen samples */
     uint8_t  wt;                    /* 1 = wavetable oscillator */
-    uint8_t  noamp;                 /* wavetable without envelope to amplitude */
+    int8_t   aamt;                  /* Env>Amp: envelope to level, -127..127; 127 = as is,
+                                     * 0 = full level (the envelope moves nothing), < 0 inverted */
+    int32_t  rl0, rg;               /* aamt != 127, release: level at its start, release gain (Q24) */
     int8_t   wamt;                  /* envelope to position, -127..127 */
     uint32_t wlen, wnf;             /* frame size, frames in the table */
     uint32_t wbase;                 /* data index of the frame playing */
@@ -51,6 +53,10 @@ struct voice {
     uint8_t  fch;                   /* channels the filter runs on */
     int16_t  fofs;                  /* cutoff offset of this note: key follow + velocity, 1/8 steps */
     int32_t  s1[2], s2[2];          /* state per channel */
+    /* filter envelope (its own ADSR, drives the cutoff x Env>Flt) */
+    uint8_t  fst, fmode;            /* stage (ST_*), mode (EM_*) */
+    int32_t  fe, finc, fsus;        /* Q24 */
+    uint32_t fdk, frk;
     /* amplitude envelope mode, pitch envelope */
     uint8_t  emode;                 /* EM_* */
     uint8_t  pst, pmode;            /* pitch envelope stage (ST_*), mode (EM_*) */
@@ -82,12 +88,12 @@ struct grain {
     int16_t  gl, gr;                /* pan x level, Q15 */
     uint8_t  on, rev;
 };
-static struct grain G[DM_MAX_VOICES][GR_MAX] DM_SRAM1HI_BSS;
+static struct grain G[DM_MAX_VOICES + 1][GR_MAX] DM_SRAM1HI_BSS;   /* + the freeze voice */
 
 /* frames [lo, lo + n) of the array src are at view[(i - lo) * ch] */
 struct pfwin { const int16_t *src, *view; uint32_t lo, n; };
 
-enum { C_TRIG, C_TRIGEV, C_OFF, C_MASTER, C_POLY, C_KILL, C_KILLSMP, C_FADEALL, C_NOP };
+enum { C_TRIG, C_TRIGEV, C_OFF, C_MASTER, C_POLY, C_KILL, C_KILLSMP, C_FADEALL, C_PREVIEW, C_NOP };
 #define ENG_PEND 128               /* events in one render block */
 struct cmd { uint8_t type, a, b; int8_t c; const void *p; uint32_t gate; };
 #define CMDQ 64
@@ -97,7 +103,8 @@ static struct {
     struct kit *kit;
     engine_src_fn src;              /* event source (tracker), 0 = none */
     void *src_ctx;
-    struct voice v[DM_MAX_VOICES];
+    struct voice v[DM_MAX_VOICES + 1];      /* the last one: freeze render (UI task), never mixed */
+    const struct kit_slot *pv;              /* browser preview (ENG_PREVIEW), 0 = none */
     int      poly;
     int32_t  master;                /* Q15 */
     uint32_t age;
@@ -294,22 +301,55 @@ static uint32_t c4_step(uint32_t n)
     return (c4 / E.rate) * n + (c4 % E.rate) * n / E.rate;
 }
 
+/* Level (Q24) of a voice at envelope e, after Env>Amp: 127 = e, 0 = 1.0,
+ * -127 = 1 - e, in between a mix.  In the release (aamt != 127) the level
+ * at the note-off times a release gain going 1 -> 0: the release always
+ * fades to silence, whatever the amount. */
+DM_INLINE int32_t amp_level(const struct voice *v, int32_t e)
+{
+    int32_t a = v->aamt, d;
+    uint32_t x;
+    if (a == 127) return e;
+    if (v->stage == ST_RELEASE)
+        return (int32_t)((((uint32_t)v->rl0 >> 9) * ((uint32_t)v->rg >> 9)) >> 6);
+    d = a > 0 ? ENV_ONE - e : e;                      /* how far below the top */
+    if (a < 0) a = -a;
+    if (d < 0) d = 0;
+    x = (((uint32_t)d >> 7) * (uint32_t)a * 129u) >> 7;   /* d * a / 127 */
+    return x >= ENV_ONE ? 0 : ENV_ONE - (int32_t)x;
+}
+
+DM_INLINE void enter_release(struct voice *v)      /* before stage = ST_RELEASE */
+{
+    if (v->aamt != 127 && v->stage != ST_RELEASE) {
+        v->rl0 = amp_level(v, v->env);
+        v->rg = ENV_ONE;
+    }
+}
+
 static void fade(struct voice *v)
 {
     if (v->stage == ST_OFF || v->stage == ST_FADE)
         return;
+    if (v->aamt != 127) {                  /* from the level it sounds at */
+        v->env = amp_level(v, v->env);
+        v->aamt = 127;
+    }
     v->stage = ST_FADE;
-    if (v->noamp) v->env = ENV_ONE;        /* sounding at full level: fade from there */
     v->env_inc = v->env / FADE_LEN + 1;
 }
 
 static void release(struct voice *v)
 {
     if (E.env_off) { fade(v); return; }    /* test without envelope: short fade */
-    if (v->stage != ST_OFF && v->stage != ST_FADE)
+    if (v->stage != ST_OFF && v->stage != ST_FADE) {
+        enter_release(v);
         v->stage = ST_RELEASE;
+    }
     if (v->pst != ST_OFF)
         v->pst = ST_RELEASE;
+    if (v->fst != ST_OFF)
+        v->fst = ST_RELEASE;
 }
 
 /* ---------------------------------------------------------------- */
@@ -405,6 +445,34 @@ static void pitch_now(struct voice *v)
 
 #define ENV_NEAR (ENV_ONE >> 7)            /* ADR / cyclic: "reached the sustain level" */
 
+/* filter envelope: as the pitch envelope (cyclic / ADR modes the same) */
+DM_INLINE void fenv_advance(struct voice *v, uint32_t m)
+{
+    uint32_t k;
+    int32_t d;
+    switch (v->fst) {
+    case ST_ATTACK:
+        if (!v->finc) v->fe = ENV_ONE;
+        else v->fe += v->finc * (int32_t)m;
+        if (v->fe >= ENV_ONE) { v->fe = ENV_ONE; v->fst = ST_DECAY; }
+        break;
+    case ST_DECAY:
+        k = v->fdk * m;
+        v->fe = approach(v->fe, v->fsus, k > 32768 ? 32768 : k);
+        d = v->fe - v->fsus;
+        if (v->fmode != EM_ADSR && d < ENV_NEAR && d > -ENV_NEAR)
+            v->fst = v->fmode == EM_CYCLIC ? ST_ATTACK : ST_RELEASE;
+        else if (!d)
+            v->fst = ST_SUSTAIN;
+        break;
+    case ST_RELEASE:
+        k = v->frk * m;
+        v->fe = approach(v->fe, 0, k > 32768 ? 32768 : k);
+        if (!v->fe) v->fst = ST_OFF;
+        break;
+    }
+}
+
 DM_INLINE void penv_advance(struct voice *v, uint32_t m)
 {
     uint32_t k;
@@ -438,22 +506,34 @@ static int32_t vel_gain(int vel, int sens)
     return 32767 - ((one_minus * sens) / 127) * 32767 / 16129;
 }
 
+static void init_voice(struct voice *v, const struct kit_slot *ks, const struct dm_event *ev, int off);
+
+/* the frozen copy a note of ks plays instead of the sample (freeze on) */
+DM_INLINE const struct sample *frozen(const struct kit_slot *ks)
+{
+    const struct sample *f = ks->p.freeze ? ks->fz : 0;
+    return f && f->data && f->loaded ? f : 0;
+}
+
 static void start_voice(const struct dm_event *ev)
 {
     const struct kit_slot *ks;
     const struct sound_params *tp;
     const struct sample *s;
     struct voice *v = 0, *victim = 0;
-    uint32_t total, st, en, ls, le;
-    int i, active = 0, pan;
-    int32_t g, cents;
+    int i, active = 0;
 
-    if (!E.kit || ev->inst >= E.kit->size || ev->inst >= DM_KIT_CAP)
-        return;
-    ks = &E.kit->s[ev->inst];
+    if (ev->inst == ENG_PREVIEW) {        /* browser preview: its own slot */
+        if (!E.pv) return;
+        ks = E.pv;
+    } else {
+        if (!E.kit || ev->inst >= E.kit->size || ev->inst >= DM_KIT_CAP)
+            return;
+        ks = &E.kit->s[ev->inst];
+    }
     tp = &ks->p;
     s = ks->smp;
-    if (!s || !s->data || !s->loaded)
+    if (!frozen(ks) && (!s || !s->data || !s->loaded))
         return;
 
     /* mono channel (tracker track): the new note ends the previous one */
@@ -493,6 +573,20 @@ static void start_voice(const struct dm_event *ev)
     if (!v)
         for (i = 0; i < DM_MAX_VOICES; i++)
             if (!v || E.v[i].age < v->age) v = &E.v[i];
+    init_voice(v, ks, ev, 0);
+}
+
+/* Set up voice v for note ev of kit sample ks.  off = freeze render
+ * (engine_freeze_render): unity gain and centre (vol / pan / velocity
+ * are applied when the frozen copy plays), no per-note randomness, no
+ * meters, the sample itself even when a frozen copy exists. */
+static void init_voice(struct voice *v, const struct kit_slot *ks, const struct dm_event *ev, int off)
+{
+    const struct sound_params *tp = &ks->p;
+    const struct sample *s = ks->smp, *fz = off ? 0 : frozen(ks);
+    uint32_t total, st, en, ls, le;
+    int pan;
+    int32_t g, cents;
 
     drop_stream(v);
     memset(v, 0, sizeof *v);
@@ -510,6 +604,24 @@ static void start_voice(const struct dm_event *ev)
     v->panv = -1;
     v->pmul = 0x10000;
     v->emode = tp->env_mode;
+
+    if (fz) {
+        /* frozen: the copy already holds tune, region, reverse, chop-free
+         * mode, filter, both envelopes' shape, wavetable / grains; only the
+         * note's pitch, detune, level, pan and the release are applied */
+        v->smp = fz;
+        v->data = fz->data;
+        v->ch = fz->channels;
+        v->reverse = 0;
+        v->emode = EM_ADSR;
+        v->base = 0;
+        v->len = fz->loaded;
+        cents = ev->pitch * 100 + (tp->detune ? rnd_pm(tp->detune) : 0);
+        v->step = mulq16(rate_ratio(fz->rate, E.rate), pow2_cents(cents));
+        if (!v->step) v->step = 1;
+        v->bstep = v->step;
+        goto gain;
+    }
 
     /* the note's pitch (cents from the sample's own); chop: the note picks
      * the slice instead (C-4 = the first, wrapping) */
@@ -530,7 +642,7 @@ static void start_voice(const struct dm_event *ev)
         en = le = b;
         cents = tp->tune * 100 + tp->fine;
     }
-    if (tp->detune && tp->mode != PM_GRAIN)          /* grains: each its own */
+    if (tp->detune && tp->mode != PM_GRAIN && !off)  /* grains: each its own */
         cents += rnd_pm(tp->detune);
 
     if (s->sf) {
@@ -563,7 +675,6 @@ static void start_voice(const struct dm_event *ev)
         if (n > en - st) n = en - st;
         v->wt = 1;
         v->xf = tp->wt_xfade;
-        v->noamp = !tp->env_amp;
         v->wamt = tp->env_pos;
         v->wq0 = (int32_t)tp->wt_pos * 16384 / 127;
         v->reverse = 0;
@@ -593,21 +704,22 @@ pitch:
     v->bstep = v->step;
 
 gain:
-    v->flt = tp->filter;
+    v->flt = fz ? FT_OFF : tp->filter;
     v->fch = v->ch == 1 && !v->gmode ? 1 : 2;           /* grains are panned: both channels */
     {   /* key follow (semitones of the note: ~8.63 eighth steps each) + velocity */
         int32_t fo = (cents / 100) * 863 * tp->flt_key / (100 * 127) + (int32_t)tp->flt_vel * (ev->vel - 64) / 8;
         v->fofs = (int16_t)(fo < -1016 ? -1016 : fo > 1016 ? 1016 : fo);
     }
     v->vg = vel_gain(ev->vel, tp->vel_sens);
-    if (tp->lvl_jit && !v->gmode)
+    if (tp->lvl_jit && !v->gmode && !off)
         v->vg = v->vg * (100 - rnd_pct(tp->lvl_jit)) / 100;
-    if (tp->auto_pan)                                 /* grains: each its own, the voice centred */
-        v->panv = (int16_t)(v->gmode ? 64 : auto_pan(tp->auto_pan, E.apc[ev->inst]++));
+    if (tp->auto_pan && !off)                         /* grains: each its own, the voice centred */
+        v->panv = (int16_t)(v->gmode ? 64 : auto_pan(tp->auto_pan, E.apc[ev->inst % DM_KIT_CAP]++));
     pan = v->panv >= 0 ? v->panv : tp->pan & 127;
     g = mulq15(v->vg, tab_vol[tp->vol & 127]);
     v->gl = mulq15(g, tab_pan_l[pan]);
     v->gr = mulq15(g, tab_pan_r[pan]);
+    if (off) v->vg = v->gl = v->gr = 32767;          /* unity: sample * 256 in the mix */
     v->tl = v->gl;                          /* targets as of now */
     v->tr = v->gr;
     v->pgen = E.pgen;
@@ -622,9 +734,12 @@ gain:
         if (tp->sustain == 127) v->sus = ENV_ONE;
         v->dk = coef(tp->decay);
         v->rk = coef(tp->release);
-        if (E.env_off) {                     /* test: full level at once, stays there */
+        v->aamt = (int8_t)(tp->amp_env < -127 ? -127 : tp->amp_env);
+        if (E.env_off || fz) {               /* test: full level at once, stays there;
+                                              * frozen: the shape is in the copy */
             v->stage = ST_SUSTAIN;
             v->env = v->sus = ENV_ONE;
+            v->aamt = 127;
         }
         if (v->wt) {                         /* first cycle: the frame of the envelope now */
             wt_select(v, v->env);
@@ -632,7 +747,18 @@ gain:
             if (v->xf) wt_pair(v, v->env, v->env);
         }
     }
-    if (tp->pe_depth) {                      /* pitch envelope */
+    if (v->flt) {                            /* filter envelope; Env off (test): stays at 1 */
+        uint32_t fn = tab_time_ms[tp->f_attack] * (E.rate / 100) / 10;
+        v->fmode = tp->f_mode;
+        v->fst = fn ? ST_ATTACK : ST_DECAY;
+        v->fe = fn ? 0 : ENV_ONE;
+        v->finc = fn ? (int32_t)(ENV_ONE / fn) + 1 : 0;
+        v->fsus = tp->f_sustain == 127 ? ENV_ONE : (int32_t)tp->f_sustain << 17;
+        v->fdk = coef(tp->f_decay);
+        v->frk = coef(tp->f_release);
+        if (E.env_off) { v->fst = ST_SUSTAIN; v->fe = v->fsus = ENV_ONE; }
+    }
+    if (tp->pe_depth && !fz) {               /* pitch envelope */
         uint32_t pn = tab_time_ms[tp->pe_attack] * (E.rate / 100) / 10;
         int32_t d = (int32_t)tp->pe_depth * 100;
         d = d * (127 - (int32_t)tp->pe_vel * (127 - ev->vel) / 127) / 127;
@@ -658,7 +784,8 @@ gain:
     v->gate = ev->gate;
     if (tp->mode != PM_ONESHOT)
         v->held = ev->gate == 0;
-    E.trig |= (uint8_t)(1 << v->pad);
+    if (!off && ev->inst != ENG_PREVIEW)
+        E.trig |= (uint8_t)(1 << v->pad);
 }
 
 /* ---------------------------------------------------------------- */
@@ -685,18 +812,23 @@ DM_INLINE void env_advance(struct voice *v, uint32_t m)
         k = v->dk * m;
         v->env = approach(v->env, v->sus, k > 32768 ? 32768 : k);
         if (v->emode != EM_ADSR && v->env - v->sus < ENV_NEAR && v->env - v->sus > -ENV_NEAR) {
-            v->stage = v->emode == EM_CYCLIC ? ST_ATTACK : ST_RELEASE;   /* cyclic / ADR */
+            if (v->emode == EM_CYCLIC) v->stage = ST_ATTACK;   /* cyclic / ADR */
+            else { enter_release(v); v->stage = ST_RELEASE; }
             break;
         }
         if (v->env == v->sus) {
             v->stage = ST_SUSTAIN;
-            if (!v->sus && !v->noamp) v->stage = ST_OFF;
+            if (!v->sus && v->aamt == 127) v->stage = ST_OFF;   /* silent for good */
         }
         break;
     case ST_RELEASE:
         k = v->rk * m;
-        v->env = approach(v->env, 0, k > 32768 ? 32768 : k);
-        if (v->env < ENV_END) v->stage = ST_OFF;
+        if (k > 32768) k = 32768;
+        v->env = approach(v->env, 0, k);
+        if (v->aamt != 127) {             /* the level fades on its own gain */
+            v->rg = approach(v->rg, 0, k);
+            if (v->rg < ENV_END) v->stage = ST_OFF;
+        } else if (v->env < ENV_END) v->stage = ST_OFF;
         break;
     case ST_FADE:
         v->env -= v->env_inc * (int32_t)m;
@@ -1157,28 +1289,33 @@ DM_FAST_CODE static void span_grain(struct voice *v, int32_t *mix, uint32_t m,
     if (h < 0 || h >= (int32_t)v->len) { v->hoff = 0; v->hfrac = 0; }
 }
 
+static int32_t fz_ftmp[2 * 128];           /* E.ftmp of the freeze voice (UI task) */
+
 DM_FAST_CODE static void render_voice(struct voice *v, int32_t *mix, uint32_t n)
 {
     uint32_t last = v->len - 1;
     int32_t tl = v->tl, tr = v->tr;
     while (n && v->stage != ST_OFF) {
         uint32_t m = n < SUB ? n : SUB;
-        int32_t e0, e1, gl, gr, dgl, dgr, ef, sgl, sdgl, sgr, sdgr;
+        int32_t e0, e1, gl, gr, dgl, dgr, ef, sgl, sdgl, sgr, sdgr, lv0;
         int32_t *dst = mix;
         int looping, fading, alive = 1;
         /* steady: sustain and the gains at their targets: nothing changes
          * frame to frame, so the whole rest of the block in one span (the
          * same result as in SUB pieces: the ramps are 0) */
         if (v->stage == ST_SUSTAIN && v->gl == tl && v->gr == tr && !v->gmode &&
-            (v->pst == ST_OFF || v->pst == ST_SUSTAIN)) {
+            (v->pst == ST_OFF || v->pst == ST_SUSTAIN) && (v->fst == ST_OFF || v->fst == ST_SUSTAIN)) {
             m = n > 128 ? 128 : n;
             while (m > SUB && ((v->frac + (m - 1) * v->step) >> 16) + 2 >= SS_GUARD) m >>= 1;
         }
 
         if (v->gate && v->gate < m) m = v->gate;        /* note-off exactly on time */
         looping = v->loop && v->stage != ST_RELEASE && v->stage != ST_FADE;
-        e0 = ef = v->env;                                 /* ef: the envelope for the filter */
+        e0 = v->env;
+        ef = v->fe;                                       /* the filter's own envelope */
+        if (v->flt) fenv_advance(v, m);
         fading = v->stage == ST_FADE;
+        lv0 = v->aamt != 127 ? amp_level(v, e0) : 0;     /* Env>Amp: the level now */
         if (v->wt && !fading && !v->xf) wt_select(v, e0);   /* a fade keeps its frame */
         if (v->pcents) { pitch_now(v); penv_advance(v, m); }
         env_advance(v, m);
@@ -1187,9 +1324,9 @@ DM_FAST_CODE static void render_voice(struct voice *v, int32_t *mix, uint32_t n)
             if (!fading) wt_pair(v, e0, v->stage == ST_FADE || v->stage == ST_OFF ? e0 : v->env);
             else v->wt0 = v->wt1;
         }
-        if (v->noamp && !fading) {                       /* full level, ramp to 0 at the end */
-            e0 = ENV_ONE;
-            e1 = v->stage == ST_OFF ? 0 : ENV_ONE;
+        if (v->aamt != 127 && !fading) {                 /* Env>Amp: levels, ramp to 0 at the end */
+            e0 = lv0;
+            e1 = v->stage == ST_OFF ? 0 : amp_level(v, v->env);
         }
         if (v->gate && !(v->gate -= m))
             release(v);
@@ -1205,7 +1342,7 @@ DM_FAST_CODE static void render_voice(struct voice *v, int32_t *mix, uint32_t n)
         else               { dgl /= (int32_t)m; dgr /= (int32_t)m; }
         sgl = gl; sdgl = dgl; sgr = gr; sdgr = dgr;
         if (v->flt) {                                    /* unity gain into ftmp, then the filter */
-            dst = E.ftmp;
+            dst = v == &E.v[DM_MAX_VOICES] ? fz_ftmp : E.ftmp;   /* freeze: not shared with audio */
             memset(dst, 0, m * 2 * sizeof *dst);
             sgl = sgr = FLT_UNITY;
             sdgl = sdgr = 0;
@@ -1301,6 +1438,14 @@ static void apply_cmds(void)
             break;
         case C_KILL:
             for (i = 0; i < DM_MAX_VOICES; i++) { E.v[i].stage = ST_OFF; drop_stream(&E.v[i]); }
+            break;
+        case C_PREVIEW:                    /* the preview's voices stop, new slot */
+            for (i = 0; i < DM_MAX_VOICES; i++)
+                if (E.v[i].inst == ENG_PREVIEW && E.v[i].stage != ST_OFF) {
+                    E.v[i].stage = ST_OFF;
+                    drop_stream(&E.v[i]);
+                }
+            E.pv = (const struct kit_slot *)c->p;
             break;
         case C_KILLSMP:
             for (i = 0; i < DM_MAX_VOICES; i++)
@@ -1520,6 +1665,53 @@ void engine_kill_sample(const struct sample *s)
 {
     post(C_KILLSMP, 0, 0, 0, s);
     engine_sync();
+}
+
+void engine_preview(const struct kit_slot *ks)
+{
+    post(C_PREVIEW, 0, 0, 0, ks);
+    engine_sync();
+}
+
+/* Freeze: one note of ks (C-4, velocity 127) rendered in the UI task on
+ * the spare voice E.v[DM_MAX_VOICES], which render_block never touches.
+ * Its only shared scratch, ftmp, is its own (fz_ftmp); the audio task
+ * may run in between, the voice does not notice. */
+uint32_t engine_freeze_render(const struct kit_slot *ks, int16_t *out, int ch, uint32_t cap, uint32_t hold)
+{
+    static int32_t mix[2 * 128];
+    struct voice *v = &E.v[DM_MAX_VOICES];
+    struct dm_event ev = { 0, 127, 0, 0, 0 };
+    const struct sample *s = ks->smp;
+    uint32_t done = 0, lim = hold && hold < cap ? hold : cap, i, n;
+    if (!s || !s->data || !s->loaded || s->sf || !lim) return 0;
+    init_voice(v, ks, &ev, 1);
+    v->held = 1;                          /* gate / loop / wave / grain: held all along */
+    if (ks->p.mode == PM_ONESHOT) v->held = 0;
+    while (done < lim && v->stage != ST_OFF) {
+        n = lim - done > 128 ? 128 : lim - done;
+        memset(mix, 0, n * 2 * sizeof mix[0]);
+        render_voice(v, mix, n);
+        for (i = 0; i < n; i++) {
+            int32_t l = (mix[2 * i] + 128) >> 8, r = (mix[2 * i + 1] + 128) >> 8;
+            l = l > 32767 ? 32767 : l < -32768 ? -32768 : l;
+            r = r > 32767 ? 32767 : r < -32768 ? -32768 : r;
+            if (ch == 1) out[done + i] = (int16_t)l;
+            else { out[2 * (done + i)] = (int16_t)l; out[2 * (done + i) + 1] = (int16_t)r; }
+        }
+        done += n;
+    }
+    if (v->stage != ST_OFF) {             /* cut while sounding: short fade, no click */
+        uint32_t f = done < 256 ? done : 256;
+        for (i = 0; i < f; i++) {
+            uint32_t k = done - f + i, c;
+            for (c = 0; c < (uint32_t)ch; c++)
+                out[k * ch + c] = (int16_t)(out[k * ch + c] * (int32_t)(f - i) / (int32_t)f);
+        }
+    }
+    v->stage = ST_OFF;
+    drop_stream(v);
+    return done;
 }
 
 void engine_kill_table(const void *t)

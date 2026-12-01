@@ -3,10 +3,10 @@ SECTIONS
   .o0 0x3314c : { KEEP(kboot__kboot.o(.at.0x3314c)) }
   .o1 0x95810 : { KEEP(kboot__kboot.o(.text)) }
   .payload2 0x958b8 : { KEEP(kboot__kboot.o(.ext.payload)) }
-  .o3 0xcd5bc : { KEEP(kboot__keyscan.o(.text.scan)) }
-  .o4 0xcd680 : { KEEP(kboot__keyscan.o(.text.kboot_update_requested)) }
-  .o5 0xcd6b0 : { KEEP(kboot__keyscan.o(.text.kboot_check)) }
-  .o6 0xcd714 : { KEEP(kboot__keyscan.o(.rodata.colmask.0)) }
+  .o3 0xd0e7c : { KEEP(kboot__keyscan.o(.text.scan)) }
+  .o4 0xd0f40 : { KEEP(kboot__keyscan.o(.text.kboot_update_requested)) }
+  .o5 0xd0f70 : { KEEP(kboot__keyscan.o(.text.kboot_check)) }
+  .o6 0xd0fd4 : { KEEP(kboot__keyscan.o(.rodata.colmask.0)) }
   /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.gnu*) *(.debug*) kboot__kboot.o(.data) kboot__kboot.o(.bss) kboot__keyscan.o(.text) kboot__keyscan.o(.data) kboot__keyscan.o(.bss) }
 }
 app_entry = 0xa720;

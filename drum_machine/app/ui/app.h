@@ -11,7 +11,7 @@
 #include "smplib.h"
 #include "tracker.h"
 
-#define APP_VERSION "1.4.0"
+#define APP_VERSION "1.5.0"
 #define AUDIO_RATE  44100
 #define UI_DRAW_MS  40                     /* shortest time between two redraws */
 extern volatile uint32_t app_events, app_draws;   /* CPU log: panel events, redraws */
@@ -47,6 +47,8 @@ void cpulog_flush(void);
 void prefetch_select(void);                /* prefetch.c: DMA voice prefetch, tested and timed */                   /* lines so far to the card (before MENU / USB) */
 void app_idle(void);                       /* modal screens: faders, autosave, copies */
 void sample_settings(void);
+int  app_resample(int src, int dst);       /* kit sample src as frozen -> new WAV in dst; 0 = ok */
+int  app_fz_state(int i);                  /* freeze of kit sample i: 0 off, 1 ready, 2 pending, 3 failed */
 void app_resample_imported(void);
 void app_sample_converted(const char *path);   /* bgcopy: a loaded sample's file was converted */          /* system menu: convert the project's samples in place */                /* scr_sample.c: settings of sample A.sel */
 /* project: kit + patterns saved by themselves (1.5 s after a change) */

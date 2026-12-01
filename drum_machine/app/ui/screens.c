@@ -55,6 +55,7 @@ void home_draw(void)
 }
 
 static void sample_info(const char *file, int slot);
+static int browser_pick2(const char *title, char *out, size_t n);
 
 void home_event(const struct panel_event *e)
 {
@@ -140,7 +141,9 @@ static void sample_info(const char *file, int slot)
 }
 
 /* ---------------------------------------------------------------- */
-/* browser: folders and WAV files, sorted, details of the selected one */
+/* browser: folders and WAV files, sorted, details of the selected one.
+ * F3 / PLAY hear the selected WAV before picking it (STOP or moving stops
+ * it), F4 picks; PLAY on a folder opens it. */
 #define BR_MAX 500
 static struct br_ent { char name[128]; uint32_t size; uint8_t dir; } br[BR_MAX];
 static int br_n;
@@ -228,7 +231,43 @@ static void br_make_info(int i)
     dmf_close(f);
 }
 
+/* Preview: the selected WAV plays as it is (own rate, default settings)
+ * before it is picked.  Its own engine slot (ENG_PREVIEW, not in the kit);
+ * the file is opened as head + stream, so a long one takes little RAM. */
+static struct kit_slot pv;
+
+static void pv_stop(void)
+{
+    if (!pv.smp) return;
+    engine_preview(0);                    /* its voice is gone after this */
+    smp_put(pv.smp, 1);
+    pv.smp = 0;
+}
+
+static void pv_play(const char *path)
+{
+    const char *err = "";
+    if (pv.smp && strcmp(pv.smp->path, path)) pv_stop();
+    if (!pv.smp) {
+        memset(&pv, 0, sizeof pv);
+        sound_defaults(&pv.p);
+        pv.p.release = 0;
+        pv.stream = 1;
+        pv.smp = smp_get(path, 1, &err);
+        if (!pv.smp) { snprintf(br_info, sizeof br_info, "%.21s", err); return; }
+    }
+    engine_preview(&pv);                  /* stops what it was playing */
+    engine_trigger(ENG_PREVIEW, 110, 0);
+}
+
 int browser_pick(const char *title, char *out, size_t n)
+{
+    int r = browser_pick2(title, out, n);
+    pv_stop();
+    return r;
+}
+
+static int browser_pick2(const char *title, char *out, size_t n)
 {
     struct ui_list l;
     struct panel_event e;
@@ -245,15 +284,20 @@ int browser_pick(const char *title, char *out, size_t n)
         if (!br_n) gfx_printf(0, 2, "(no WAVs or folders)");
         ui_list_draw(&l, 1, br_item, 0);
         gfx_printf(0, 6, "%s", br_info);
-        gfx_softkeys("UP", "INFO", "", "PICK");
+        gfx_softkeys("UP", "INFO", "PLAY", "PICK");
         lcd_flush();
         while (!sys_get_event(&e, 1000))
             ;
-        if ((d = ui_nav_delta(&e))) { ui_list_move(&l, d); continue; }
-        if (ui_pressed(&e, K_HOME) || ui_pressed(&e, K_STOP)) return 0;
-        if (ui_pressed(&e, K_MENU)) { app_sys_menu(); return 0; }   /* the card may have changed */
+        if ((d = ui_nav_delta(&e))) { pv_stop(); ui_list_move(&l, d); continue; }
+        if (ui_pressed(&e, K_STOP)) {      /* stops the preview; again: leave */
+            if (pv.smp) { pv_stop(); continue; }
+            return 0;
+        }
+        if (ui_pressed(&e, K_HOME)) return 0;
+        if (ui_pressed(&e, K_MENU)) { pv_stop(); app_sys_menu(); return 0; }   /* the card may have changed */
         if (ui_pressed(&e, K_F1)) {                        /* parent folder, or leave */
             char *p = strrchr(br_cwd, '/');
+            pv_stop();
             if (!strcmp(br_cwd, "/") || !p) return 0;
             if (p == br_cwd) p[1] = 0; else *p = 0;
             br_load();
@@ -266,9 +310,16 @@ int browser_pick(const char *title, char *out, size_t n)
             br_path(p, sizeof p, br[l.sel].name);
             sample_info(p, -1);
         }
+        if ((ui_pressed(&e, K_F3) || ui_pressed(&e, K_PLAY)) && !br[l.sel].dir) {   /* preview */
+            char p[DM_PATH_MAX + 48];
+            br_path(p, sizeof p, br[l.sel].name);
+            if (strlen(p) < DM_PATH_MAX) pv_play(p);
+            continue;
+        }
         if (ui_pressed(&e, K_F4) || ui_pressed(&e, K_PLAY)) {
             char p[DM_PATH_MAX + 48];
             br_path(p, sizeof p, br[l.sel].name);
+            pv_stop();
             if (br[l.sel].dir) {
                 if (strlen(p) < sizeof br_cwd) { strcpy(br_cwd, p); br_load(); ui_list_init(&l, br_n, 5); }
                 else { klog("browser: path too long %s", br[l.sel].name); ui_message("Path too long", br[l.sel].name, 0); }
