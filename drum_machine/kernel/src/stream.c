@@ -63,12 +63,12 @@ static void fill(struct strm *s)
         want = STREAM_CHUNK;
         if (want > contig) want = contig;
         if (want > s->end - s->pos) want = s->end - s->pos;
-        t0 = cpu_us();
+        t0 = TEST_US();
         if (f_read(&s->f, p, want, &br) != FR_OK || br == 0) {
             s->eof = 1;
             return;
         }
-        n = cpu_us() - t0;
+        n = TEST_US() - t0;
         if (n > stats.max_read_us) stats.max_read_us = n;
         rb_write_commit(&s->rb, br);
         s->pos += br;

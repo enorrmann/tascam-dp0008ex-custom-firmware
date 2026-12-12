@@ -43,6 +43,7 @@ void sound_defaults(struct sound_params *p)
     p->g_shape = 50;
     p->g_size = 70;                    /* ~90 ms */
     p->fz_len = FZ_LEN_DEF;
+    p->uni_detune = 20;                /* unison off; detune ready for when it is on */
 }
 
 void kit_defaults(struct kit *k, const char *name)

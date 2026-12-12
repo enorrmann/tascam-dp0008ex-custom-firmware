@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-100 Modern",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [71,64,62,48] },
+{ "name": "C#", "role": "Normal", "notes": [70,63,62,48] },
+{ "name": "D", "role": "Normal", "notes": [72,65,64,50] },
+{ "name": "D#", "role": "Normal", "notes": [71,65,64,50] },
+{ "name": "E", "role": "Normal", "notes": [71,62,60,52] },
+{ "name": "F", "role": "Normal", "notes": [72,64,62,53] },
+{ "name": "F#", "role": "Normal", "notes": [72,64,62,54] },
+{ "name": "G", "role": "Normal", "notes": [76,69,65,55] },
+{ "name": "G#", "role": "Normal", "notes": [76,68,65,55] },
+{ "name": "A", "role": "Normal", "notes": [76,70,67,56] },
+{ "name": "A#", "role": "Normal", "notes": [79,71,65,56] },
+{ "name": "B", "role": "Normal", "notes": [81,74,67,58] }
+]
+}
+}

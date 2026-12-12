@@ -5,6 +5,7 @@
 #include "mixspan.h"
 #include "sstream.h"
 #include "wavetable.h"
+#include "fltemac.h"
 
 enum { ST_OFF, ST_ATTACK, ST_DECAY, ST_SUSTAIN, ST_RELEASE, ST_FADE };
 
@@ -29,6 +30,7 @@ struct voice {
     const struct sound_params *sp;  /* live: vol / pan followed while it sounds */
     int32_t  vg;                    /* velocity gain, Q15 */
     int32_t  tl, tr;                /* live vol / pan targets of this block (voice_targets) */
+    int32_t  sg, sg2;               /* effect send gains (reverb, delay), Q15, live like vol */
     uint32_t pgen;                  /* E.pgen when tl / tr were computed */
     uint8_t  strm;                  /* streamed sample: frames via sframe() */
     struct dm_stream *ss;           /* streamed: frames from hlen on come from ss */
@@ -52,7 +54,8 @@ struct voice {
     uint8_t  flt;
     uint8_t  fch;                   /* channels the filter runs on */
     int16_t  fofs;                  /* cutoff offset of this note: key follow + velocity, 1/8 steps */
-    int32_t  s1[2], s2[2];          /* state per channel */
+    int32_t  s1[2], s2[2];          /* state per channel (SVF; ladder: stages 1, 2) */
+    int32_t  s3[2], s4[2];          /* ladder: stages 3, 4 */
     /* filter envelope (its own ADSR, drives the cutoff x Env>Flt) */
     uint8_t  fst, fmode;            /* stage (ST_*), mode (EM_*) */
     int32_t  fe, finc, fsus;        /* Q24 */
@@ -66,9 +69,11 @@ struct voice {
     uint32_t bstep;                 /* step without the pitch envelope */
     uint32_t pmul;                  /* pitch envelope factor now, Q16 */
     int16_t  panv;                  /* auto pan: this voice's pan, -1 = the sample's (live) */
+    int8_t   upan;                  /* unison: pan offset of this voice, added to the pan */
     /* granular (PM_GRAIN): grains in G[voice]; the head is at the g_pos
      * point + hoff and moves at g_speed */
     uint8_t  gmode;                 /* 1 = grain voice */
+    uint8_t  nu;                    /* unison oscillators in this voice (UO), 0 = none */
     uint8_t  gcnt;                  /* grains started (auto pan alt / swing) */
     int32_t  hoff;                  /* head offset from the g_pos point, frames */
     uint32_t hfrac;                 /* Q16 */
@@ -76,6 +81,12 @@ struct voice {
     uint32_t gstep;                 /* grain step of the note (rate, tune, note), Q16 */
     int32_t  gcents;                /* the note's pitch, cents (grain key follow) */
     uint32_t gwait;                 /* frames until the next grain starts */
+    /* paraphonic filter (form_groups): the notes of a chord share one filter */
+    uint32_t born;                  /* frame the note started (eng_clk) */
+    uint8_t  grp;                   /* 0 alone, 1 member (into GB, unfiltered), 2 leader (filters GB) */
+    uint8_t  gb;                    /* the group's buffer */
+    uint8_t  gsh;                   /* group of 3+: input halved, output doubled */
+    uint8_t  glead;                 /* member: its leader's slot */
 };
 
 /* granular: grains of each voice (on-chip SRAM1, not cleared: engine_init) */
@@ -89,6 +100,26 @@ struct grain {
     uint8_t  on, rev;
 };
 static struct grain G[DM_MAX_VOICES + 1][GR_MAX] DM_SRAM1HI_BSS;   /* + the freeze voice */
+
+/* paraphonic filter: a group's notes summed before its one filter */
+#define GRP_MAX 4
+#define GRP_N   64                      /* frames per segment (the device renders 64 per call) */
+static int32_t GB[GRP_MAX][2 * GRP_N] DM_SRAM1_BSS;
+static uint32_t eng_clk, eng_now;       /* frames rendered; start frame of new notes */
+static int eng_groups;                  /* groups in the last segment (tests) */
+
+/* unison inside a voice (every mode but grain): nu oscillators read the
+ * sample, each at its own position and pitch, summed into the voice's
+ * buffer at their own level / pan; one envelope, one filter for all.  The
+ * voice's pos / frac / step / wbase hold oscillator 0 between blocks; the
+ * render swaps each one in.  SDRAM: read once per sub-block. */
+struct uosc {
+    uint32_t pos, frac, wbase;
+    uint32_t ratio;                 /* pitch from the voice's step, Q16 */
+    int32_t  ul, ur;                /* level x pan (centre = 1), Q15 */
+    uint8_t  on;                    /* 0 = ended (one-shot past the end) */
+};
+static struct uosc UO[DM_MAX_VOICES + 1][UNI_MAX];
 
 /* frames [lo, lo + n) of the array src are at view[(i - lo) * ch] */
 struct pfwin { const int16_t *src, *view; uint32_t lo, n; };
@@ -131,7 +162,16 @@ static struct {
     uint32_t rng;                           /* xorshift32: detune, auto pan, jitter, grains */
     uint8_t  apc[DM_KIT_CAP];               /* auto pan: notes played per kit sample */
     int32_t mix[2 * ENG_BLOCK];
+    int32_t *smix;                          /* send bus of the block, 0 = no send output */
+    volatile int send_mode;                 /* engine_set_send_mode */
+    int nsend;                              /* voices that sent something this block */
     int32_t ftmp[2 * 128];                  /* a filtered voice's sub-block before the filter */
+    /* CPU guard (cpu_guard) */
+    engine_clock_fn clock;                  /* microseconds, 0 = no guard */
+    int cap;                                /* polyphony the CPU allows now (<= poly) */
+    int calm, cool;                         /* calls under LOAD_LO / until the next shed */
+    int load;                               /* render time, % of real time x 16, averaged */
+    volatile uint16_t shed;                 /* voices dropped for CPU (meters) */
 } E DM_FAST_DATA;
 
 /* frames idx .. idx+cnt-1 of the array base: from the prefetched copy in
@@ -506,7 +546,31 @@ static int32_t vel_gain(int vel, int sens)
     return 32767 - ((one_minus * sens) / 127) * 32767 / 16129;
 }
 
-static void init_voice(struct voice *v, const struct kit_slot *ks, const struct dm_event *ev, int off);
+/* unison: what one of the note's voices adds (init_voice) */
+struct uni { int32_t cents; int32_t gain; int8_t pan; uint8_t n, k; };
+static void init_voice(struct voice *v, const struct kit_slot *ks, const struct dm_event *ev, int off,
+                       const struct uni *u);
+
+/* unison voice j of n: detune and pan spread evenly from one side to the
+ * other, level / sqrt(n) (detuned voices add as power) */
+static void uni_make(struct uni *u, int j, int n, const struct sound_params *tp)
+{
+    static const int16_t ugain[UNI_MAX + 1] = {
+        32767, 32767, 23170, 18919, 16384, 14654, 13377, 12385, 11585, 10923, 10362 };
+    int32_t x = n > 1 ? (2 * j - (n - 1)) * 1024 / (n - 1) : 0;   /* -1024..1024 */
+    u->cents = x * tp->uni_detune / 1024;
+    u->pan = (int8_t)(x * 40 / 1024);
+    u->gain = ugain[n];
+    u->n = (uint8_t)n;
+    u->k = (uint8_t)j;
+}
+
+/* the voice's pan now: its own (auto pan) or the sample's, + unison offset */
+DM_INLINE int voice_pan(const struct voice *v)
+{
+    int pan = (v->panv >= 0 ? v->panv : v->sp->pan & 127) + v->upan;
+    return pan < 0 ? 0 : pan > 127 ? 127 : pan;
+}
 
 /* the frozen copy a note of ks plays instead of the sample (freeze on) */
 DM_INLINE const struct sample *frozen(const struct kit_slot *ks)
@@ -520,8 +584,8 @@ static void start_voice(const struct dm_event *ev)
     const struct kit_slot *ks;
     const struct sound_params *tp;
     const struct sample *s;
-    struct voice *v = 0, *victim = 0;
-    int i, active = 0;
+    struct voice *v, *victim = 0;
+    int i, j, n, lim, active = 0;
 
     if (ev->inst == ENG_PREVIEW) {        /* browser preview: its own slot */
         if (!E.pv) return;
@@ -535,9 +599,17 @@ static void start_voice(const struct dm_event *ev)
     s = ks->smp;
     if (!frozen(ks) && (!s || !s->data || !s->loaded))
         return;
+    /* unison: grains play it as voices (each its own cloud), the rest as
+     * oscillators inside one voice (init_voice); frozen: in the copy; not
+     * on a streamed sample; never more voices than the polyphony */
+    n = tp->unison >= 2 && tp->mode == PM_GRAIN && !frozen(ks) && !s->sf
+        ? (tp->unison > UNI_MAX ? UNI_MAX : tp->unison) : 1;
+    lim = E.poly < E.cap ? E.poly : E.cap;   /* the CPU guard's cap */
+    if (n > lim) n = lim;
 
-    /* mono channel (tracker track): the new note ends the previous one */
-    if (ev->chan)
+    /* mono channel (tracker track): the new note ends the previous one
+     * (not a chord's other notes: nocut) */
+    if (ev->chan && !ev->nocut)
         for (i = 0; i < DM_MAX_VOICES; i++)
             if (E.v[i].stage != ST_OFF && E.v[i].chan == ev->chan)
                 fade(&E.v[i]);
@@ -549,7 +621,7 @@ static void start_voice(const struct dm_event *ev)
                 fade(&E.v[i]);
 
     /* polyphony limit: steal the oldest releasing voice, else the oldest,
-     * until there is room for the new one */
+     * until there is room for the new ones */
     for (;;) {
         active = 0;
         victim = 0;
@@ -562,25 +634,31 @@ static void start_voice(const struct dm_event *ev)
                 ((x->stage == ST_RELEASE) == (victim->stage == ST_RELEASE) && x->age < victim->age))
                 victim = x;
         }
-        if (active < E.poly || !victim)
+        if (active + n <= lim || !victim)
             break;
         fade(victim);
     }
 
-    /* a free voice, or the oldest fading one */
-    for (i = 0; i < DM_MAX_VOICES; i++)
-        if (E.v[i].stage == ST_OFF) { v = &E.v[i]; break; }
-    if (!v)
+    for (j = 0; j < n; j++) {
+        struct uni u;
+        uni_make(&u, j, n, tp);
+        /* a free voice, or the oldest fading one */
+        v = 0;
         for (i = 0; i < DM_MAX_VOICES; i++)
-            if (!v || E.v[i].age < v->age) v = &E.v[i];
-    init_voice(v, ks, ev, 0);
+            if (E.v[i].stage == ST_OFF) { v = &E.v[i]; break; }
+        if (!v)
+            for (i = 0; i < DM_MAX_VOICES; i++)
+                if (!v || E.v[i].age < v->age) v = &E.v[i];
+        init_voice(v, ks, ev, 0, n > 1 ? &u : 0);
+    }
 }
 
 /* Set up voice v for note ev of kit sample ks.  off = freeze render
  * (engine_freeze_render): unity gain and centre (vol / pan / velocity
  * are applied when the frozen copy plays), no per-note randomness, no
  * meters, the sample itself even when a frozen copy exists. */
-static void init_voice(struct voice *v, const struct kit_slot *ks, const struct dm_event *ev, int off)
+static void init_voice(struct voice *v, const struct kit_slot *ks, const struct dm_event *ev, int off,
+                       const struct uni *u)
 {
     const struct sound_params *tp = &ks->p;
     const struct sample *s = ks->smp, *fz = off ? 0 : frozen(ks);
@@ -601,6 +679,7 @@ static void init_voice(struct voice *v, const struct kit_slot *ks, const struct 
     v->choke = tp->choke;
     v->reverse = tp->reverse;
     v->age = ++E.age;
+    v->born = eng_now;
     v->panv = -1;
     v->pmul = 0x10000;
     v->emode = tp->env_mode;
@@ -644,6 +723,7 @@ static void init_voice(struct voice *v, const struct kit_slot *ks, const struct 
     }
     if (tp->detune && tp->mode != PM_GRAIN && !off)  /* grains: each its own */
         cents += rnd_pm(tp->detune);
+    if (u) cents += u->cents;                         /* unison spread */
 
     if (s->sf) {
         start_stream(v, s, st, en, ls, le, tp->mode == PM_LOOP);
@@ -695,6 +775,9 @@ static void init_voice(struct voice *v, const struct kit_slot *ks, const struct 
         v->step = mulq16(c4_step(v->wlen), pw);
         if (!v->step) v->step = 1;
         v->bstep = v->step;
+        if (u && u->n > 1)                   /* unison: free-running phases (supersaw);
+                                              * freeze: spread the same way every time */
+            v->pos = off ? (((u->k * 40503u) & 0xffff) * v->wlen) >> 16 : rnd() % v->wlen;
         goto gain;
     }
 
@@ -713,15 +796,33 @@ gain:
     v->vg = vel_gain(ev->vel, tp->vel_sens);
     if (tp->lvl_jit && !v->gmode && !off)
         v->vg = v->vg * (100 - rnd_pct(tp->lvl_jit)) / 100;
-    if (tp->auto_pan && !off)                         /* grains: each its own, the voice centred */
-        v->panv = (int16_t)(v->gmode ? 64 : auto_pan(tp->auto_pan, E.apc[ev->inst % DM_KIT_CAP]++));
-    pan = v->panv >= 0 ? v->panv : tp->pan & 127;
+    if (u && u->n > 1) v->vg = mulq15(v->vg, u->gain);
+    if (tp->auto_pan && !off) {                       /* grains: each its own, the voice centred */
+        static int16_t apv;                           /* unison: one auto pan for the note */
+        if (!u || !u->k)
+            apv = (int16_t)(v->gmode ? 64 : auto_pan(tp->auto_pan, E.apc[ev->inst % DM_KIT_CAP]++));
+        v->panv = apv;
+    }
+    if (u) v->upan = u->pan;
+    pan = voice_pan(v);
     g = mulq15(v->vg, tab_vol[tp->vol & 127]);
     v->gl = mulq15(g, tab_pan_l[pan]);
     v->gr = mulq15(g, tab_pan_r[pan]);
-    if (off) v->vg = v->gl = v->gr = 32767;          /* unity: sample * 256 in the mix */
+    if (off) {                                       /* unity: sample * 256 in the mix */
+        v->vg = v->gl = v->gr = 32767;
+        if (u && u->n > 1) {                         /* unison voice: its level and pan
+                                                      * (centre = unity; level <= 1/sqrt2
+                                                      * leaves room for the side) */
+            int32_t l = (int32_t)tab_pan_l[pan] * u->gain / tab_pan_l[64];
+            int32_t r = (int32_t)tab_pan_r[pan] * u->gain / tab_pan_r[64];
+            v->gl = l > 32767 ? 32767 : l;
+            v->gr = r > 32767 ? 32767 : r;
+        }
+    }
     v->tl = v->gl;                          /* targets as of now */
     v->tr = v->gr;
+    v->sg = !off && tp->send & 127 ? tab_vol[tp->send & 127] : 0;
+    v->sg2 = !off && tp->send2 & 127 ? tab_vol[tp->send2 & 127] : 0;
     v->pgen = E.pgen;
 
     {
@@ -786,6 +887,33 @@ gain:
         v->held = ev->gate == 0;
     if (!off && ev->inst != ENG_PREVIEW)
         E.trig |= (uint8_t)(1 << v->pad);
+    if (!u && tp->unison >= 2 && !fz && !v->gmode && !v->strm) {
+        /* unison oscillators: spread in pitch and pan, level / sqrt(n);
+         * wave: phases free (live) or spread the same way every time
+         * (freeze) */
+        struct uosc *o = UO[v - E.v];
+        int j, nu = tp->unison > UNI_MAX ? UNI_MAX : tp->unison;
+        for (j = 0; j < nu; j++, o++) {
+            struct uni q;
+            int pn;
+            int32_t l, r;
+            uni_make(&q, j, nu, tp);
+            pn = 64 + q.pan;
+            l = (int32_t)tab_pan_l[pn] * q.gain / tab_pan_l[64];
+            r = (int32_t)tab_pan_r[pn] * q.gain / tab_pan_r[64];
+            o->ul = l > 32767 ? 32767 : l;
+            o->ur = r > 32767 ? 32767 : r;
+            o->ratio = pow2_cents(q.cents);
+            o->pos = v->pos;
+            o->frac = v->frac;
+            o->wbase = v->wbase;
+            o->on = 1;
+            if (v->wt && j)
+                o->pos = off ? (((j * 40503u) & 0xffff) * v->wlen) >> 16 : rnd() % v->wlen;
+        }
+        v->nu = (uint8_t)nu;
+        v->fch = 2;                          /* spread across the stereo field */
+    }
 }
 
 /* ---------------------------------------------------------------- */
@@ -846,7 +974,7 @@ DM_INLINE int32_t chan_gain(int32_t e, int32_t g)
 /* Generic per-frame path for what the fast span does not cover: reverse,
  * the frames next to the end, a loop wrap inside the sub-block.  Same
  * arithmetic as mixspan.h.  Returns 0 when the sample ended. */
-DM_FAST_CODE static int span_generic(struct voice *v, int32_t *mix, uint32_t m,
+DM_FAST1_CODE static int span_generic(struct voice *v, int32_t *mix, uint32_t m,
                         int32_t gl, int32_t dgl, int32_t gr, int32_t dgr)
 {
     const int16_t *d = v->data;
@@ -892,7 +1020,7 @@ DM_INLINE const int16_t *sframe(const struct voice *v, uint32_t f, int *miss)
     return d->ring + (f & d->mask) * v->ch;
 }
 
-DM_FAST_CODE static int span_stream_generic(struct voice *v, int32_t *mix, uint32_t m,
+DM_FAST1_CODE static int span_stream_generic(struct voice *v, int32_t *mix, uint32_t m,
                         int32_t gl, int32_t dgl, int32_t gr, int32_t dgr, int *miss)
 {
     uint32_t last = v->len - 1, i;
@@ -922,7 +1050,7 @@ DM_FAST_CODE static int span_stream_generic(struct voice *v, int32_t *mix, uint3
 /* the span of a streamed voice: contiguous in the head or in the ring
  * (guard) -> the fast loop, else frame by frame.  span = offset of the last
  * frame read; it reads one more for the interpolation. */
-DM_FAST_CODE static int span_stream(struct voice *v, int32_t *mix, uint32_t m, uint32_t span,
+DM_FAST1_CODE static int span_stream(struct voice *v, int32_t *mix, uint32_t m, uint32_t span,
                         int32_t gl, int32_t dgl, int32_t gr, int32_t dgr)
 {
     struct dm_stream *d = v->ss;
@@ -959,7 +1087,7 @@ DM_FAST_CODE static int span_stream(struct voice *v, int32_t *mix, uint32_t m, u
  * change happens only there, where the frames of a table meet (switching
  * mid-cycle jumps between different waveforms: PWM ~half the range).
  * Returns 1 if it wrapped (the caller's frame is now dn). */
-DM_FAST_CODE static int wave_run(const int16_t *d, const int16_t *dn, uint32_t n, int ch, uint32_t step,
+DM_FAST1_CODE static int wave_run(const int16_t *d, const int16_t *dn, uint32_t n, int ch, uint32_t step,
                                  uint32_t *pp, uint32_t *pf, int32_t *mix, uint32_t m,
                                  int32_t gl, int32_t dgl, int32_t gr, int32_t dgr)
 {
@@ -1021,7 +1149,7 @@ DM_INLINE int32_t gain_w(int32_t g, int32_t w)
  * moves from wt0 to wt1; each piece between two frames i, i+1 mixes them
  * with weights 1 - t, t (gains ramped: two passes of the voice loop), a new
  * piece starts where the position crosses a frame. */
-DM_FAST_CODE static void span_wave(struct voice *v, int32_t *mix, uint32_t m,
+DM_FAST1_CODE static void span_wave(struct voice *v, int32_t *mix, uint32_t m,
                                    int32_t gl, int32_t dgl, int32_t gr, int32_t dgr)
 {
     const int16_t *a = v->data + v->wbase * v->ch;
@@ -1097,16 +1225,18 @@ DM_INLINE int32_t gain_toward(int32_t g, int32_t t)
 
 /* live volume / pan: targets from the sample's settings now (the kit and
  * the tables are in SDRAM: read before a prefetch copy starts) */
-DM_FAST_CODE static void voice_targets(struct voice *v)
+DM_FAST1_CODE static void voice_targets(struct voice *v)
 {
     int32_t g;
     int pan;
     if (v->pgen == E.pgen) return;          /* no fader / setting moved since */
     v->pgen = E.pgen;
-    pan = v->panv >= 0 ? v->panv : v->sp->pan & 127;
+    pan = voice_pan(v);
     g = mulq15(v->vg, tab_vol[v->sp->vol & 127]);
     v->tl = mulq15(g, tab_pan_l[pan]);
     v->tr = mulq15(g, tab_pan_r[pan]);
+    v->sg = v->sp->send & 127 ? tab_vol[v->sp->send & 127] : 0;
+    v->sg2 = v->sp->send2 & 127 ? tab_vol[v->sp->send2 & 127] : 0;
 }
 
 /* ---------------------------------------------------------------- */
@@ -1126,8 +1256,108 @@ DM_INLINE int32_t mulsh(int32_t x, int32_t c, int sh)   /* x * c >> sh, no 64-bi
 
 #define FLT_UNITY ((int32_t)32767 << 16)   /* render gain into ftmp: sample * 256 */
 
+/* soft clip, unity slope at 0: u - u^3 / 3L^2 up to |u| = L = 2^ls, then
+ * 2L/3 (full scale: SVF 2^21, ladder 2^23) */
+DM_INLINE int32_t fsat(int32_t u, int ls)
+{
+    int32_t a = u >> (ls - 15), a2;
+    if (a >= 32768) return (2 << ls) / 3;
+    if (a <= -32768) return -((2 << ls) / 3);
+    a2 = (a * a) >> 15;
+    return u - (((a * a2) >> 15) * 10923 >> 15) * (1 << (ls - 15));
+}
+
+/* Analog-style 4-pole ladder (ladder / acid / warm): four TPT one-poles,
+ * the feedback solved without delay for the linear part (y4 from the
+ * stage states: Zavalishin), the ladder input u soft-clipped (resonance
+ * saturates and self-oscillates without blowing up):
+ *   S' = G (G (G s1 + s2) + s3) + s4           B = 1 / (1 + g), G = g B
+ *   y4 = (G^4 xm + B S') / (1 + k G^4),  u = sat(xm - k y4)
+ *   xm = x (1 + k cmp): cmp = how much of the bass the resonance keeps
+ * Folded per call (1 - k G^4 D = D, D = 1 / (1 + k G^4)):
+ *   u = sat(A x - KB S'),  A = (1 + k cmp) D,  KB = k D B
+ * ladder: cmp 1/4, k to 4.5 (self-oscillates from reso ~113 on); acid:
+ * output after 3 stages (18 dB), cmp 0.6, k to 3.9 (rings, does not
+ * whistle), driven 2x harder; warm: cmp 1, k to 4.5.
+ * Per frame: 5 split products (S', A x, KB S'), the clip (3) and 4 stages
+ * (2 each, their fractions carried); 1.6 had 8 split products (28 MULS). */
+#define LSTAGE(in, s, e) do { int32_t d_ = (in) - s, l_ = (d_ & 0x7fff) * G + e; \
+        w = (d_ >> 15) * G + (l_ >> 15); e = l_ & 0x7fff; y = w + s; s = y + w; } while (0)
+
+__attribute__((always_inline)) static inline void
+ladder_ch(int32_t *o, uint32_t m, int32_t *st, int32_t G, int32_t A, int32_t KB, uint32_t *nzp, const int acid)
+{
+    int32_t s1 = st[0], s2 = st[1], s3 = st[2], s4 = st[3];
+    int32_t e1 = 0, e2 = 0, e3 = 0, e4 = 0;   /* fractions carried (Q15): at low cutoffs a
+                                                * stage moves < 1 unit per frame; without them
+                                                * small signals never get through */
+    uint32_t nz = *nzp;
+    int32_t *end = o + 2 * m;
+    for (; o < end; o += 2) {
+        int32_t S, u, w, y;
+        nz = nz * 1664525u + 1013904223u;          /* noise floor (~-100 dB): what starts a real
+                                                    * ladder oscillating, and no dead band */
+        S = mulsh(mulsh(mulsh(s1, G, 15) + s2, G, 15) + s3, G, 15) + s4;
+        u = mulsh(*o, A, 12) + ((int32_t)nz >> 25) - mulsh(S, KB, 12);
+        u = fsat(u, acid ? 23 : 24);               /* runs at sample * 256 (2^23 full scale) */
+        LSTAGE(u, s1, e1);
+        LSTAGE(y, s2, e2);
+        LSTAGE(y, s3, e3);
+        if (acid) *o = y >> 2;
+        LSTAGE(y, s4, e4);
+        if (!acid) *o = y >> 2;
+    }
+    st[0] = s1; st[1] = s2; st[2] = s3; st[3] = s4;
+    *nzp = nz;
+}
+#undef LSTAGE
+
+__attribute__((optimize("O2"), noinline))     /* SDRAM: on-chip SRAM0 is full; the loop
+                                                * is small, it runs from the cache */
+static void ladder_run(struct voice *v, int32_t *t, uint32_t m, uint32_t g24, int ty)
+{
+    int32_t B = (int32_t)((1u << 30) / ((((uint32_t)1 << 24) + g24) >> 9)), G, G4, k12, m12, D, A, KB;
+    int ch;
+    static uint32_t nz = 1;
+    if (B > 32767) B = 32767;
+    G = 32768 - B;
+    G4 = (G * G) >> 15;
+    G4 = (G4 * G4) >> 15;
+    k12 = (int32_t)v->sp->reso * (ty == FT_ACID ? 15974 : 18432) / 127;   /* k Q12: 3.9 / 4.5 */
+    m12 = 4096 + (k12 * (ty == FT_WARM ? 4096 : ty == FT_ACID ? 2458 : 1024) >> 12);
+    D = (int32_t)((1u << 27) / (uint32_t)(4096 + ((k12 * G4) >> 15)));    /* 1 / (1 + k G^4), Q15 */
+    if (D > 32767) D = 32767;
+    A = (m12 * D) >> 15;                                                  /* Q12 */
+    KB = (int32_t)(((k12 * D) >> 15) * B >> 15);                          /* Q12 */
+    if (flt_ladder) {                          /* EMAC (fltemac.h): states at sample * 4096 */
+        static uint32_t nzx = 0x2545f491;      /* xorshift32 */
+        struct flt_lad k;
+        int32_t kg = KB * G;                   /* Q27 */
+        k.g = G << 16;
+        k.ax = A << 16;                        /* A / 8, Q31 */
+        k.c4 = -(KB << 12);                    /* KB / 128, Q31 */
+        k.c3 = -(kg >> 3);
+        kg = (kg >> 15) * G;
+        k.c2 = -(kg >> 3);
+        kg = (kg >> 15) * G;
+        k.c1 = -(kg >> 3);
+        for (ch = 0; ch < v->fch; ch++) {
+            int32_t st[4] = { v->s1[ch], v->s2[ch], v->s3[ch], v->s4[ch] };
+            flt_ladder(t + ch, m, st, &k, &nzx, ty == FT_ACID);
+            v->s1[ch] = st[0]; v->s2[ch] = st[1]; v->s3[ch] = st[2]; v->s4[ch] = st[3];
+        }
+        return;
+    }
+    for (ch = 0; ch < v->fch; ch++) {
+        int32_t st[4] = { v->s1[ch], v->s2[ch], v->s3[ch], v->s4[ch] };
+        if (ty == FT_ACID) ladder_ch(t + ch, m, st, G, A, KB, &nz, 1);
+        else ladder_ch(t + ch, m, st, G, A, KB, &nz, 0);
+        v->s1[ch] = st[0]; v->s2[ch] = st[1]; v->s3[ch] = st[2]; v->s4[ch] = st[3];
+    }
+}
+
 __attribute__((optimize("O2")))
-DM_FAST_CODE static void filter_mix(struct voice *v, const int32_t *t, int32_t *mix, uint32_t m,
+DM_FAST1_CODE static void filter_mix(struct voice *v, const int32_t *t, int32_t *mix, uint32_t m,
                                     int32_t gl, int32_t dgl, int32_t gr, int32_t dgr, int32_t env)
 {
     const struct sound_params *sp = v->sp;
@@ -1138,11 +1368,32 @@ DM_FAST_CODE static void filter_mix(struct voice *v, const int32_t *t, int32_t *
     if (c < 0) c = 0;
     if (c > 1016) c = 1016;
     g24 = flt_g[c >> 3] + (((flt_g[(c >> 3) + 1] - flt_g[c >> 3]) * (uint32_t)(c & 7)) >> 3);
-    k12 = 8192 - (int32_t)sp->reso * 7946 / 127;           /* k = 1/Q: 2 .. 0.06 */
+    if (FT_IS_LADDER(ty)) {
+        ladder_run(v, (int32_t *)t, m, g24, ty);
+        goto out;
+    }
+    /* k = 1/Q: 2 .. 0.06 (scream: .. 0.01, the clip holds it) */
+    k12 = 8192 - (int32_t)sp->reso * (ty == FT_SCREAM ? 8150 : 7946) / 127;
     g12 = (int32_t)(g24 >> 12);
     kg = k12 + g12;
     h = (int32_t)((1u << 30) / ((((uint32_t)1 << 24) + (uint32_t)g12 * (uint32_t)kg) >> 9));
     if (h > 32767) h = 32767;                               /* 1 / (1 + g (g + k)), Q15 */
+    if (flt_svf) {                                          /* EMAC (fltemac.h): states at sample * 1024 */
+        struct flt_svf k;
+        int fty = ty == FT_HPF ? FSVF_HPF : ty == FT_BPF ? FSVF_BPF : ty == FT_PEAK ? FSVF_PEAK
+                : ty == FT_SCREAM ? FSVF_SCREAM : FSVF_LPF;
+        k.ax = h << 14;                                     /* h / 4 */
+        k.a2 = -(h << 14);
+        k.a1 = -((h * kg) << 2);                            /* h (k + g) / 4: <= 1/2 */
+        k.g4 = (int32_t)(g24 << 5);                         /* g / 4 */
+        k.ob = fty == FSVF_PEAK ? 3 * (k12 << 15) : k12 << 15;   /* k / 16, 3k / 16 */
+        for (ch = 0; ch < v->fch; ch++) {
+            int32_t st[2] = { v->s1[ch], v->s2[ch] };
+            flt_svf((int32_t *)t + ch, m, st, &k, fty);
+            v->s1[ch] = st[0]; v->s2[ch] = st[1];
+        }
+        goto out;
+    }
     if (g24 >= (1u << 23)) gm = (int32_t)(g24 >> 10);       /* g = gm / 2^(14 + ge) */
     else {
         while (ge < 10 && (g24 >> (10 - ge)) < 8192) ge++;
@@ -1157,6 +1408,7 @@ DM_FAST_CODE static void filter_mix(struct voice *v, const int32_t *t, int32_t *
             hp = mulsh(x - mulsh(s1, kg, 12) - s2, h, 15);
             w = (mulsh(hp, gm, 14) + rnd) >> ge;
             bp = w + s1; s1 = w + bp;
+            if (ty == FT_SCREAM) s1 = fsat(s1, 22);          /* resonance saturates */
             w = (mulsh(bp, gm, 14) + rnd) >> ge;
             lp = w + s2; s2 = w + lp;
             switch (ty) {                                     /* k * bp: unity gain at the centre */
@@ -1168,7 +1420,14 @@ DM_FAST_CODE static void filter_mix(struct voice *v, const int32_t *t, int32_t *
         }
         v->s1[ch] = s1; v->s2[ch] = s2;
     }
+out:
+    if (v->gsh)                                               /* group of 3+: input was halved */
+        for (i = 0; i < 2 * m; i++) ((int32_t *)t)[i] <<= 1;
     /* into the mix: output ~ sample * 64, gains as mix_gain: sample * g / 128 */
+    if (flt_mix) {                                            /* EMAC */
+        flt_mix(t, mix, m, v->fch == 2, gl, dgl, gr, dgr);
+        return;
+    }
     for (i = 0; i < m; i++) {
         int32_t l = t[2 * i], r = v->fch == 1 ? l : t[2 * i + 1];
         gl += dgl;
@@ -1210,7 +1469,7 @@ DM_INLINE int32_t gmul(int32_t g, int32_t w, int32_t q)
 
 /* Grain voice for m frames: new grains when due, every grain mixed under
  * its window (ramped per sub-block) and the voice gain, the head moved. */
-DM_FAST_CODE static void span_grain(struct voice *v, int32_t *mix, uint32_t m,
+DM_FAST1_CODE static void span_grain(struct voice *v, int32_t *mix, uint32_t m,
                                     int32_t gl, int32_t dgl, int32_t gr, int32_t dgr)
 {
     const struct sound_params *sp = v->sp;
@@ -1290,11 +1549,61 @@ DM_FAST_CODE static void span_grain(struct voice *v, int32_t *mix, uint32_t m,
 }
 
 static int32_t fz_ftmp[2 * 128];           /* E.ftmp of the freeze voice (UI task) */
+/* effect send: the bus, and one voice's frames before they go to the mix and the bus */
+static int32_t send_mix[2 * ENG_BLOCK] DM_SRAM1HI_BSS;
+static int32_t send_tmp[2 * ENG_BLOCK] DM_SRAM1HI_BSS;
 
-DM_FAST_CODE static void render_voice(struct voice *v, int32_t *mix, uint32_t n)
+/* Q31 gain x Q15 factor (both < 1: no overflow) */
+DM_INLINE int32_t uo_gain(int32_t g, int32_t u)
+{
+    return ((g >> 16) * u) * 2;
+}
+
+/* the voice's sample for m frames into dst at the given gains (ramps);
+ * returns 0 when it ended */
+DM_FAST1_CODE static int span_one(struct voice *v, int32_t *dst, uint32_t m, int looping,
+                                 int32_t sgl, int32_t sdgl, int32_t sgr, int32_t sdgr)
 {
     uint32_t last = v->len - 1;
-    int32_t tl = v->tl, tr = v->tr;
+    int alive = 1;
+    if (v->wt) {
+        span_wave(v, dst, m, sgl, sdgl, sgr, sdgr);
+    } else if (v->gmode) {
+        span_grain(v, dst, m, sgl, sdgl, sgr, sdgr);
+    } else if (v->strm) {
+        uint32_t span = (v->frac + (m - 1) * v->step) >> 16;
+        alive = span_stream(v, dst, m, span, sgl, sdgl, sgr, sdgr);
+    } else {
+        /* fast span: forward, and every frame read (and the one after
+         * it) before the sample end and before a loop end */
+        uint32_t span = (v->frac + (m - 1) * v->step) >> 16;   /* last frame offset */
+        uint32_t lim = looping && v->lend - 1 < last ? v->lend - 1 : last;
+        if (!v->reverse && v->pos + span < lim) {
+            const int16_t *d = pf_ptr(v->data, v->base + v->pos, span + 2, v->ch);
+            uint32_t p = (v->step == 0x10000 && !v->frac
+                          ? (v->ch == 1 ? mix_span_mono_u : mix_span_stereo_u)
+                          : (v->ch == 1 ? mix_span_mono : mix_span_stereo))
+                         (d, v->frac, v->step, dst, m, sgl, sdgl, sgr, sdgr);
+            v->pos += p >> 16;
+            v->frac = p & 0xffff;
+            if (looping) {
+                if (v->pos >= v->lend)
+                    v->pos = v->lstart + (v->pos - v->lend) % (v->lend - v->lstart);
+            } else if (v->pos > last) {
+                alive = 0;
+            }
+        } else {
+            alive = span_generic(v, dst, m, sgl, sdgl, sgr, sdgr);
+        }
+    }
+    return alive;
+}
+
+static void grp_orphan(struct voice *v, int32_t *g, int32_t *mix, uint32_t rest, int32_t gl, int32_t gr, int32_t ef);
+
+DM_FAST1_CODE static void render_voice(struct voice *v, int32_t *mix, uint32_t n)
+{
+    int32_t tl = v->tl, tr = v->tr, *gp = v->grp ? GB[v->gb] : 0;
     while (n && v->stage != ST_OFF) {
         uint32_t m = n < SUB ? n : SUB;
         int32_t e0, e1, gl, gr, dgl, dgr, ef, sgl, sdgl, sgr, sdgr, lv0;
@@ -1342,47 +1651,51 @@ DM_FAST_CODE static void render_voice(struct voice *v, int32_t *mix, uint32_t n)
         else               { dgl /= (int32_t)m; dgr /= (int32_t)m; }
         sgl = gl; sdgl = dgl; sgr = gr; sdgr = dgr;
         if (v->flt) {                                    /* unity gain into ftmp, then the filter */
-            dst = v == &E.v[DM_MAX_VOICES] ? fz_ftmp : E.ftmp;   /* freeze: not shared with audio */
-            memset(dst, 0, m * 2 * sizeof *dst);
-            sgl = sgr = FLT_UNITY;
+            if (gp) dst = gp;                            /* a group: summed in its buffer */
+            else {
+                dst = v == &E.v[DM_MAX_VOICES] ? fz_ftmp : E.ftmp;   /* freeze: not shared with audio */
+                memset(dst, 0, m * 2 * sizeof *dst);
+            }
+            sgl = sgr = FLT_UNITY >> v->gsh;
             sdgl = sdgr = 0;
         }
 
-        if (v->wt) {
-            span_wave(v, dst, m, sgl, sdgl, sgr, sdgr);
-        } else if (v->gmode) {
-            span_grain(v, dst, m, sgl, sdgl, sgr, sdgr);
-        } else if (v->strm) {
-            uint32_t span = (v->frac + (m - 1) * v->step) >> 16;
-            alive = span_stream(v, dst, m, span, sgl, sdgl, sgr, sdgr);
-        } else {
-            /* fast span: forward, and every frame read (and the one after
-             * it) before the sample end and before a loop end */
-            uint32_t span = (v->frac + (m - 1) * v->step) >> 16;   /* last frame offset */
-            uint32_t lim = looping && v->lend - 1 < last ? v->lend - 1 : last;
-            if (!v->reverse && v->pos + span < lim) {
-                const int16_t *d = pf_ptr(v->data, v->base + v->pos, span + 2, v->ch);
-                uint32_t p = (v->step == 0x10000 && !v->frac
-                              ? (v->ch == 1 ? mix_span_mono_u : mix_span_stereo_u)
-                              : (v->ch == 1 ? mix_span_mono : mix_span_stereo))
-                             (d, v->frac, v->step, dst, m, sgl, sdgl, sgr, sdgr);
-                v->pos += p >> 16;
-                v->frac = p & 0xffff;
-                if (looping) {
-                    if (v->pos >= v->lend)
-                        v->pos = v->lstart + (v->pos - v->lend) % (v->lend - v->lstart);
-                } else if (v->pos > last) {
-                    alive = 0;
-                }
-            } else {
-                alive = span_generic(v, dst, m, sgl, sdgl, sgr, sdgr);
+        if (v->nu) {                                     /* unison: each oscillator in turn */
+            struct uosc *o = UO[v - E.v];
+            uint32_t step0 = v->step, j;
+            int32_t el = sgl + sdgl * (int32_t)m, er = sgr + sdgr * (int32_t)m;
+            if (el < 0) el = 0;                          /* rounding of the ramps */
+            if (er < 0) er = 0;
+            alive = 0;
+            for (j = 0; j < v->nu; j++, o++) {
+                int32_t al, ar, dl, dr;
+                if (!o->on) continue;
+                v->pos = o->pos; v->frac = o->frac; v->wbase = o->wbase;
+                v->step = mulq16(step0, o->ratio);
+                if (!v->step) v->step = 1;
+                al = uo_gain(sgl, o->ul); dl = uo_gain(el, o->ul) - al;
+                ar = uo_gain(sgr, o->ur); dr = uo_gain(er, o->ur) - ar;
+                dl /= (int32_t)m; dr /= (int32_t)m;      /* toward 0: never below 0 */
+                if (span_one(v, dst, m, looping, al, dl, ar, dr)) alive = 1;
+                else o->on = 0;
+                o->pos = v->pos; o->frac = v->frac; o->wbase = v->wbase;
             }
+            o = UO[v - E.v];
+            v->step = step0; v->pos = o->pos; v->frac = o->frac; v->wbase = o->wbase;
+        } else {
+            alive = span_one(v, dst, m, looping, sgl, sdgl, sgr, sdgr);
         }
-        if (v->flt)
+        if (v->flt && v->grp != 1)                       /* a member: its leader filters */
             filter_mix(v, dst, mix, m, gl, dgl, gr, dgr, ef);
 
-        if (!alive) { v->stage = ST_OFF; break; }
+        if (!alive) {
+            if (v->grp == 2) grp_orphan(v, gp + 2 * m, mix + 2 * m, n - m, gl + dgl * (int32_t)m,
+                                        gr + dgr * (int32_t)m, ef);
+            v->stage = ST_OFF;
+            break;
+        }
         mix += 2 * m;
+        if (gp) gp += 2 * m;
         n -= m;
     }
 }
@@ -1412,18 +1725,19 @@ static void apply_cmds(void)
         int i;
         switch (c->type) {
         case C_TRIG: {
-            struct dm_event ev = { c->a, 100, 0, 0, 0 };
+            struct dm_event ev = { c->a, 100, 0, 0, 0, 0 };
             ev.vel = (uint8_t)((uintptr_t)c->p & 127);
             ev.pitch = c->c;
             start_voice(&ev);
             break;
         }
         case C_TRIGEV: {                    /* with a length and a mono channel */
-            struct dm_event ev = { c->a, 100, 0, 0, 0 };
+            struct dm_event ev = { c->a, 100, 0, 0, 0, 0 };
             ev.vel = (uint8_t)((uintptr_t)c->p & 127);
             ev.pitch = c->c;
             ev.gate = c->gate;
-            ev.chan = c->b;
+            ev.chan = c->b & 0x7f;
+            ev.nocut = c->b >> 7;
             start_voice(&ev);
             break;
         }
@@ -1478,7 +1792,7 @@ static void collect(void *ctx, uint32_t off, const struct dm_event *ev)
 
 /* Where the fast loop of voice v will read in the next n frames, as one
  * window to prefetch; 0 = none (reverse, straddling head and ring, ...) */
-DM_FAST_CODE static int pf_plan(const struct voice *v, uint32_t n, struct pfwin *w, int16_t *buf)
+DM_FAST1_CODE static int pf_plan(const struct voice *v, uint32_t n, struct pfwin *w, int16_t *buf)
 {
     uint32_t span = (v->frac + (n - 1) * v->step) >> 16, cnt = span + 2, idx;
     const int16_t *base;
@@ -1510,9 +1824,40 @@ DM_FAST_CODE static int pf_plan(const struct voice *v, uint32_t n, struct pfwin 
     return 1;
 }
 
+/* one voice into the mix and, if it sends, into the send bus too (post
+ * volume / pan: its frames once more, x the send level) */
+DM_FAST1_CODE static void voice_out(struct voice *v, int32_t *mix, uint32_t n)
+{
+    int md = E.send_mode;
+    int32_t ga = v->sg, gb = v->sg2, g = md == 2 ? gb : ga, *t = send_tmp, *sm;
+    uint32_t i;
+    if (v->grp == 1 || !E.smix || md == 4 || (md == 3 ? !(ga | gb) : !g)) {   /* member: nothing to mix */
+        render_voice(v, mix, n);
+        return;
+    }
+    sm = E.smix + (mix - E.mix);
+    memset(t, 0, n * 2 * sizeof *t);
+    render_voice(v, t, n);
+    if (md == 3) {                        /* L = mono x reverb send, R = mono x delay send */
+        for (i = 0; i < 2 * n; i += 2) {
+            int32_t m = (t[i] >> 1) + (t[i + 1] >> 1);
+            mix[i] += t[i];
+            mix[i + 1] += t[i + 1];
+            sm[i] += mulq15(m, ga);
+            sm[i + 1] += mulq15(m, gb);
+        }
+    } else {
+        for (i = 0; i < 2 * n; i++) {
+            mix[i] += t[i];
+            sm[i] += mulq15(t[i], g);
+        }
+    }
+    E.nsend++;
+}
+
 /* the voices of one segment, each one's frames copied into SRAM (DMA)
  * while the one before is mixed */
-DM_FAST_CODE static void render_segment_pf(int32_t *mix, uint32_t n)
+DM_FAST1_CODE static void render_segment_pf(int32_t *mix, uint32_t n)
 {
     struct pfwin w[2];
     int ok[2] = { 0, 0 }, list[DM_MAX_VOICES], nl = 0, i, cur = 0, k;
@@ -1528,18 +1873,132 @@ DM_FAST_CODE static void render_segment_pf(int32_t *mix, uint32_t n)
         voice_targets(&E.v[list[i]]);           /* SDRAM reads while no copy runs */
         ok[cur ^ 1] = i + 1 < nl && E.pf_on ? pf_plan(&E.v[list[i + 1]], n, &w[cur ^ 1], E.pf_buf[cur ^ 1]) : 0;
         E.cw = ok[cur] ? &w[cur] : 0;
-        render_voice(&E.v[list[i]], mix, n);
+        voice_out(&E.v[list[i]], mix, n);
         E.cw = 0;
         cur ^= 1;
     }
     if (ok[cur]) E.pf_wait();                   /* never leave a copy running */
 }
 
-DM_FAST_CODE static void render_block(int32_t *out, uint32_t frames)
+/* ---------------------------------------------------------------- */
+/* Paraphonic filter.  The notes of a chord (tracker channel, same sound,
+ * started on the same frame with the same velocity and pan) have the same
+ * envelopes, so their unity-gain signals are summed into one buffer and
+ * filtered once by the group's leader (its last voice in render order)
+ * with the leader's cutoff (key follow: the leader's note), then scaled by
+ * the shared envelope and pan as one voice.  Linear filters (lpf, bpf,
+ * hpf, peak) sound the same as one filter per note; the saturating ones
+ * (ladder, acid, warm, scream) saturate the chord as a whole, as an analog
+ * paraphonic synth.  3+ notes go in at half level (out doubled), so the
+ * drive is about that of one note.  A note whose envelope parts from the
+ * others (stolen, cut by the CPU guard) leaves the group with an empty
+ * filter; the group's state stays with the leader. */
+static int grp_ok(const struct voice *v)
 {
-    uint32_t pos = 0, i;
+    return v->stage != ST_OFF && v->flt && v->chan && !v->nu && !v->gmode;
+}
+
+static int grp_same(const struct voice *a, const struct voice *b)
+{
+    return a->sp == b->sp && a->chan == b->chan && a->born == b->born && a->fch == b->fch &&
+           a->flt == b->flt && a->vg == b->vg && a->panv == b->panv && a->stage == b->stage &&
+           a->env == b->env && a->fe == b->fe && a->gl == b->gl && a->gr == b->gr &&
+           a->gate == b->gate && a->tl == b->tl && a->tr == b->tr;
+}
+
+static void flt_state(struct voice *to, struct voice *from, int add)
+{
+    int ch;
+    for (ch = 0; ch < 2; ch++) {
+        if (add) {                          /* a joining note: its state into the group's */
+            to->s1[ch] += from->s1[ch]; to->s2[ch] += from->s2[ch];
+            to->s3[ch] += from->s3[ch]; to->s4[ch] += from->s4[ch];
+            from->s1[ch] = from->s2[ch] = from->s3[ch] = from->s4[ch] = 0;
+        } else {
+            to->s1[ch] = from->s1[ch]; to->s2[ch] = from->s2[ch];
+            to->s3[ch] = from->s3[ch]; to->s4[ch] = from->s4[ch];
+        }
+    }
+}
+
+__attribute__((noinline))                  /* SDRAM: once per segment */
+static void form_groups(uint32_t n)
+{
+    uint8_t pg[DM_MAX_VOICES], pl[DM_MAX_VOICES], ps[DM_MAX_VOICES];
+    int i, j, g = 0, nf = 0, cnt;
+    for (i = 0; i < DM_MAX_VOICES; i++) {
+        struct voice *v = &E.v[i];
+        pg[i] = v->grp; pl[i] = v->glead; ps[i] = v->gsh;
+        v->grp = 0;
+        v->gsh = 0;
+        nf += grp_ok(v);
+    }
+    eng_groups = 0;
+    if (nf < 2) return;
+    for (i = DM_MAX_VOICES - 1; i > 0 && g < GRP_MAX; i--) {
+        struct voice *L = &E.v[i];
+        if (L->grp || !grp_ok(L)) continue;
+        for (cnt = 0, j = i - 1; j >= 0; j--) {
+            struct voice *m = &E.v[j];
+            if (m->grp || !grp_ok(m) || !grp_same(m, L)) continue;
+            if (!cnt) {                                     /* L leads */
+                L->grp = 2;
+                L->gb = (uint8_t)g;
+                if (pg[i] == 2) L->gsh = ps[i];             /* as it was */
+                else if (pg[i] == 1 && pl[i] != i) {        /* its leader left: the state comes over */
+                    struct voice *P = &E.v[pl[i]];
+                    if (P->born == L->born && P->sp == L->sp && P->chan == L->chan) {
+                        flt_state(L, P, 0);
+                        L->gsh = P->gsh ? P->gsh : ps[pl[i]];
+                    }
+                }
+            }
+            if (!(pg[j] == 1 && pl[j] == i)) flt_state(L, m, 1);   /* joins */
+            m->grp = 1;
+            m->gb = (uint8_t)g;
+            m->glead = (uint8_t)i;
+            cnt++;
+        }
+        if (!cnt) continue;
+        if (pg[i] != 2 && !(pg[i] == 1 && pl[i] != i)) L->gsh = cnt >= 2;   /* a new group */
+        for (j = 0; j < i; j++)
+            if (E.v[j].grp == 1 && E.v[j].gb == g) E.v[j].gsh = L->gsh;
+        memset(GB[g], 0, n * 2 * sizeof(int32_t));
+        g++;
+    }
+    eng_groups = g;
+}
+
+/* the leader's sample ended inside the segment: the members' frames still
+ * in the buffer are filtered (its gains of then), and another member takes
+ * the filter state and leads */
+__attribute__((noinline))
+static void grp_orphan(struct voice *v, int32_t *g, int32_t *mix, uint32_t rest, int32_t gl, int32_t gr, int32_t ef)
+{
+    int i;
+    if (rest) filter_mix(v, g, mix, rest, gl, 0, gr, 0, ef);
+    for (i = DM_MAX_VOICES - 1; i >= 0; i--) {
+        struct voice *m = &E.v[i];
+        if (m->grp == 1 && m->glead == (uint8_t)(v - E.v) && m->stage != ST_OFF) {
+            flt_state(m, v, 0);
+            m->grp = 2;
+            break;
+        }
+    }
+}
+
+int engine_filter_groups(void)
+{
+    return eng_groups;
+}
+
+DM_FAST1_CODE static void render_block(int32_t *out, int32_t *sout, uint32_t frames)
+{
+    uint32_t pos = 0, i, clk0 = eng_clk;
     int e = 0, k, nv = 0;
 
+    eng_clk += frames;
+    eng_now = clk0;
     apply_cmds();
     E.nev = 0;
     if (E.src)
@@ -1549,24 +2008,31 @@ DM_FAST_CODE static void render_block(int32_t *out, uint32_t frames)
             drop_stream(&E.v[k]);
         if (k == DM_MAX_VOICES) {
             memset(out, 0, frames * 2 * sizeof(int32_t));
+            if (sout) memset(sout, 0, frames * 2 * sizeof(int32_t));
             E.nvoices = 0;
             return;
         }
     }
     memset(E.mix, 0, frames * 2 * sizeof(int32_t));
+    E.smix = sout ? send_mix : 0;
+    E.nsend = 0;
+    if (sout) memset(send_mix, 0, frames * 2 * sizeof(int32_t));
     while (pos < frames) {
         uint32_t end = e < E.nev ? E.evs[e].off : frames;
         if (end > frames) end = frames;
+        if (end > pos + GRP_N) end = pos + GRP_N;     /* the group buffers' size */
         if (end > pos) {
+            form_groups(end - pos);
             if (E.pf_on) render_segment_pf(E.mix + 2 * pos, end - pos);
             else
                 for (k = 0; k < DM_MAX_VOICES; k++)
                     if (E.v[k].stage != ST_OFF) {
                         voice_targets(&E.v[k]);
-                        render_voice(&E.v[k], E.mix + 2 * pos, end - pos);
+                        voice_out(&E.v[k], E.mix + 2 * pos, end - pos);
                     }
             pos = end;
         }
+        eng_now = clk0 + pos;                     /* a chord's notes: the same start */
         while (e < E.nev && E.evs[e].off <= pos)
             start_voice(&E.evs[e++].ev);
     }
@@ -1576,6 +2042,19 @@ DM_FAST_CODE static void render_block(int32_t *out, uint32_t frames)
         out[i] = l;
         out[i + 1] = r;
     }
+    if (sout && E.send_mode == 4) {       /* insert: everything to the effect, nothing dry */
+        memcpy(sout, out, frames * 2 * sizeof(int32_t));
+        memset(out, 0, frames * 2 * sizeof(int32_t));
+    } else if (sout) {                    /* send bus: after the master, clipped hard */
+        if (!E.nsend)
+            memset(sout, 0, frames * 2 * sizeof(int32_t));
+        else
+            for (i = 0; i < 2 * frames; i++) {
+                int32_t x = mulq15(send_mix[i], E.master);
+                sout[i] = x > ENG_FS ? ENG_FS : x < -ENG_FS ? -ENG_FS : x;
+            }
+    }
+    E.smix = 0;
     for (k = 0; k < DM_MAX_VOICES; k++) {
         nv += E.v[k].stage != ST_OFF;
         if (E.v[k].stage == ST_OFF) drop_stream(&E.v[k]);
@@ -1583,14 +2062,87 @@ DM_FAST_CODE static void render_block(int32_t *out, uint32_t frames)
     E.nvoices = (uint8_t)nv;
 }
 
-DM_FAST_CODE void engine_render(int32_t *lr, uint32_t frames)
+/* ---------------------------------------------------------------- */
+/* CPU guard.  The audio task runs above everything else: when rendering
+ * takes longer than real time it never sleeps and the whole unit freezes
+ * (ladder filters on many voices did).  The output queue holds 512 frames
+ * ahead, so a short peak (a chord change: the old chord fading while the
+ * new one starts) is absorbed: the time over real time is counted as debt
+ * and paid back by lighter calls.  The costliest sounding voice fades out
+ * and the polyphony is capped one below what sounded when the debt passes
+ * DEBT_BLK calls' worth and still grows, or the load averaged over ~16
+ * calls passes LOAD_HI % (the other tasks need the rest) and this call is
+ * heavy too.  After LOAD_CALM calls under LOAD_LO % the cap goes back up
+ * one voice at a time. */
+#define LOAD_HI   88
+#define LOAD_LO   70
+#define LOAD_CALM 64               /* calls (64 frames: ~0.1 s) */
+#define DEBT_BLK  3                /* calls' worth (192 of the 512 frames queued) */
+#define SHED_COOL 8                /* calls after a shed: its fade, the average moving */
+
+static int voice_cost(const struct voice *v)
 {
+    int ty = v->sp->filter ? v->sp->filter : v->flt, c = 2;
+    if (v->flt && v->grp != 1) c += FT_IS_LADDER(ty) ? 6 : 2;   /* a group member: no filter */
+    if (v->sp->mode == PM_GRAIN || v->sp->mode == PM_WAVE) c += 2;
+    return c * (v->fch ? v->fch : 1) + (v->stage == ST_RELEASE);
+}
+
+__attribute__((noinline))                  /* SDRAM (I-cache): SRAM0 is nearly full */
+static void cpu_guard(uint32_t dt, uint32_t frames)
+{
+    uint32_t budget = frames * 1000000u / E.rate + 1;
+    struct voice *victim = 0;
+    int i, active = 0, vc = 0, c, pct;
+    static uint32_t debt;                    /* us behind real time */
+    if (dt > budget * 4) dt = budget * 4;
+    pct = (int)(dt * 100 / budget);
+    E.load += (pct * 16 - E.load) / 16;      /* Q4, ~16 calls */
+    debt = debt + dt > budget ? debt + dt - budget : 0;
+    if (debt > 8 * budget) debt = 8 * budget;
+    if (!(debt > DEBT_BLK * budget && pct > 100) && !(E.load > LOAD_HI * 16 && pct > LOAD_HI)) {
+        if (E.cool) E.cool--;
+        if (pct >= LOAD_LO) E.calm = 0;
+        else if (E.cap < E.poly && ++E.calm >= LOAD_CALM) { E.cap++; E.calm = 0; }
+        return;
+    }
+    E.calm = 0;
+    if (E.cool) { E.cool--; return; }       /* the last one is still fading out */
+    for (i = 0; i < DM_MAX_VOICES; i++) {
+        struct voice *x = &E.v[i];
+        if (x->stage == ST_OFF || x->stage == ST_FADE) continue;
+        active++;
+        c = voice_cost(x);
+        if (!victim || c > vc || (c == vc && x->age < victim->age)) { victim = x; vc = c; }
+    }
+    if (!victim) return;
+    fade(victim);
+    E.cap = active > 1 ? active - 1 : 1;
+    E.cool = SHED_COOL;
+    E.shed++;
+}
+
+void engine_set_clock(engine_clock_fn fn)
+{
+    E.clock = fn;
+}
+
+DM_FAST1_CODE void engine_render_send(int32_t *lr, int32_t *send, uint32_t frames)
+{
+    uint32_t t0 = E.clock ? E.clock() : 0, all = frames;
     while (frames) {
         uint32_t n = frames > ENG_BLOCK ? ENG_BLOCK : frames;
-        render_block(lr, n);
+        render_block(lr, send, n);
         lr += 2 * n;
+        if (send) send += 2 * n;
         frames -= n;
     }
+    if (E.clock) cpu_guard(E.clock() - t0, all);
+}
+
+void engine_render(int32_t *lr, uint32_t frames)
+{
+    engine_render_send(lr, 0, frames);
 }
 
 /* ---------------------------------------------------------------- */
@@ -1599,7 +2151,9 @@ void engine_init(uint32_t rate)
     memset(&E, 0, sizeof E);
     E.rate = rate;
     E.poly = DM_DEF_POLY;
+    E.cap = DM_MAX_VOICES;
     E.master = tab_vol[100];
+    E.send_mode = 1;
     E.env_off = 1;                          /* default: no envelopes (projects say otherwise) */
     E.rng = 0x2545f491;
     memset(G, 0, sizeof G);
@@ -1645,7 +2199,7 @@ void engine_set_master(int v)   { post(C_MASTER, (uint8_t)v, 0, 0, 0); }
 void engine_set_poly(int n)
 {
     if (n < 1) n = 1;
-    if (n > DM_MAX_VOICES - 4) n = DM_MAX_VOICES - 4;
+    if (n > DM_MAX_POLY) n = DM_MAX_POLY;
     post(C_POLY, (uint8_t)n, 0, 0, 0);
 }
 void engine_kill_all(void)      { post(C_KILL, 0, 0, 0, 0); engine_sync(); }
@@ -1679,29 +2233,75 @@ void engine_preview(const struct kit_slot *ks)
  * may run in between, the voice does not notice. */
 uint32_t engine_freeze_render(const struct kit_slot *ks, int16_t *out, int ch, uint32_t cap, uint32_t hold)
 {
+    /* unison: its voices take turns on the spare slot, 128 frames each
+     * (state + grains swapped in and out), into one int32 mix.  Their sum
+     * can pass 16-bit full scale (in phase at the start: sqrt(n) x): a
+     * first pass only measures the peak, the second renders scaled down
+     * to fit (the live engine has the headroom, the copy does not) */
+    static struct voice uv[UNI_MAX];
+    static struct grain ug[UNI_MAX][GR_MAX];
     static int32_t mix[2 * 128];
     struct voice *v = &E.v[DM_MAX_VOICES];
-    struct dm_event ev = { 0, 127, 0, 0, 0 };
+    struct dm_event ev = { 0, 127, 0, 0, 0, 0 };
     const struct sample *s = ks->smp;
-    uint32_t done = 0, lim = hold && hold < cap ? hold : cap, i, n;
+    uint32_t done = 0, lim = hold && hold < cap ? hold : cap, i, n, peak = 0;
+    /* unison: grains as voices in turn here, the rest inside the voice */
+    int nu = ks->p.unison >= 2 && ks->p.mode == PM_GRAIN ? (ks->p.unison > UNI_MAX ? UNI_MAX : ks->p.unison) : 1;
+    int j, live = 0, pass, many = ks->p.unison >= 2;
+    int32_t sc = 32768;                   /* Q15 scale of the mix, 32768 = as is */
     if (!s || !s->data || !s->loaded || s->sf || !lim) return 0;
-    init_voice(v, ks, &ev, 1);
-    v->held = 1;                          /* gate / loop / wave / grain: held all along */
-    if (ks->p.mode == PM_ONESHOT) v->held = 0;
-    while (done < lim && v->stage != ST_OFF) {
-        n = lim - done > 128 ? 128 : lim - done;
-        memset(mix, 0, n * 2 * sizeof mix[0]);
-        render_voice(v, mix, n);
-        for (i = 0; i < n; i++) {
-            int32_t l = (mix[2 * i] + 128) >> 8, r = (mix[2 * i + 1] + 128) >> 8;
-            l = l > 32767 ? 32767 : l < -32768 ? -32768 : l;
-            r = r > 32767 ? 32767 : r < -32768 ? -32768 : r;
-            if (ch == 1) out[done + i] = (int16_t)l;
-            else { out[2 * (done + i)] = (int16_t)l; out[2 * (done + i) + 1] = (int16_t)r; }
+    for (pass = many ? 0 : 1; pass < 2; pass++) {
+        for (j = 0; j < nu; j++) {
+            struct uni u;
+            uni_make(&u, j, nu, &ks->p);
+            init_voice(v, ks, &ev, 1, nu > 1 ? &u : 0);
+            v->held = 1;                  /* gate / loop / wave / grain: held all along */
+            if (ks->p.mode == PM_ONESHOT) v->held = 0;
+            if (nu > 1) { uv[j] = *v; memcpy(ug[j], G[DM_MAX_VOICES], sizeof ug[j]); }
         }
-        done += n;
+        if (pass && peak > 32767u * 256)  /* would clip: scale to full scale */
+            sc = (int32_t)(8388352u / (peak >> 15));
+        done = 0;
+        live = nu;
+        while (done < lim && live) {
+            n = lim - done > 128 ? 128 : lim - done;
+            memset(mix, 0, n * 2 * sizeof mix[0]);
+            if (nu == 1) {
+                render_voice(v, mix, n);
+                live = v->stage != ST_OFF;
+            } else {
+                for (j = live = 0; j < nu; j++) {
+                    if (uv[j].stage == ST_OFF) continue;
+                    *v = uv[j];
+                    memcpy(G[DM_MAX_VOICES], ug[j], sizeof ug[j]);
+                    render_voice(v, mix, n);
+                    uv[j] = *v;
+                    memcpy(ug[j], G[DM_MAX_VOICES], sizeof ug[j]);
+                    live += v->stage != ST_OFF;
+                }
+            }
+            if (!pass) {                  /* measure only */
+                for (i = 0; i < 2 * n; i++) {
+                    uint32_t a = (uint32_t)(mix[i] < 0 ? -mix[i] : mix[i]);
+                    if (a > peak) peak = a;
+                }
+                done += n;
+                continue;
+            }
+            for (i = 0; i < n; i++) {
+                int32_t l = mix[2 * i], r = mix[2 * i + 1];
+                if (sc != 32768) { l = mulq15(l, sc); r = mulq15(r, sc); }
+                l = (l + 128) >> 8; r = (r + 128) >> 8;
+                l = l > 32767 ? 32767 : l < -32768 ? -32768 : l;
+                r = r > 32767 ? 32767 : r < -32768 ? -32768 : r;
+                if (ch == 1) out[done + i] = (int16_t)l;
+                else { out[2 * (done + i)] = (int16_t)l; out[2 * (done + i) + 1] = (int16_t)r; }
+            }
+            done += n;
+        }
+        v->stage = ST_OFF;
     }
-    if (v->stage != ST_OFF) {             /* cut while sounding: short fade, no click */
+    if (live) {                           /* cut while sounding: short fade, no click */
         uint32_t f = done < 256 ? done : 256;
         for (i = 0; i < f; i++) {
             uint32_t k = done - f + i, c;
@@ -1734,6 +2334,7 @@ void engine_set_prefetch(engine_pf_start_fn start, engine_pf_wait_fn wait, int16
 }
 
 void engine_params_changed(void) { E.pgen++; }
+void engine_set_send_mode(int m)  { E.send_mode = m >= 1 && m <= 4 ? m : 1; }
 
 void engine_set_env(int on) { E.env_off = !on; }
 int  engine_env_on(void) { return !E.env_off; }
@@ -1751,4 +2352,5 @@ void engine_meters(struct engine_meters *m)
     m->clips = E.clips; E.clips = 0;
     m->voices = E.nvoices;
     m->trig = E.trig; E.trig = 0;
+    m->shed = E.shed; E.shed = 0;
 }

@@ -15,7 +15,7 @@ mix_span_fn mix_span_mono_u SRAM_DATA = mix_span_mono_mul;      /* until checked
 mix_span_fn mix_span_stereo_u SRAM_DATA = mix_span_stereo_mul;
 
 static int16_t bench_smp[2 * 128];
-static int32_t bench_mix[2 * 32] SRAM_DATA;
+static int32_t bench_mix[2 * 32];           /* boot check only: not in fast RAM */
 
 /* us for 400 spans of 32 frames (mono + stereo alternating), samples in SDRAM */
 static uint32_t bench(mix_span_fn mono, mix_span_fn stereo)
@@ -37,6 +37,16 @@ void mixspan_select(void)
     };
     int i, best = -1;
     uint32_t tb = 0;
+#ifndef DM_TEST
+    /* the EMAC loops, checked on the unit in every test build (always 0
+     * failures); the check and the timing: test build only */
+    (void)v; (void)i; (void)best; (void)tb; (void)bench;
+    mix_span_mono = mix_span_mono_emac;
+    mix_span_stereo = mix_span_stereo_emac;
+    mix_span_mono_u = mix_span_mono_u_emac;
+    mix_span_stereo_u = mix_span_stereo_u_emac;
+    return;
+#endif
     /* 2000 cases each (20000 took ~4 s per version at boot, 1.33); MULS.L
      * only if the EMAC version is not exact */
     for (i = 0; i < 2 && best < 0; i++) {

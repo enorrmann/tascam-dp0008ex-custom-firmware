@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-070 Funk",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [62,58,52,36] },
+{ "name": "C#", "role": "Normal", "notes": [64,60,55,38] },
+{ "name": "D", "role": "Normal", "notes": [63,60,54,38] },
+{ "name": "D#", "role": "Normal", "notes": [62,58,55,39] },
+{ "name": "E", "role": "Normal", "notes": [62,60,55,40] },
+{ "name": "F", "role": "Normal", "notes": [63,58,55,41] },
+{ "name": "F#", "role": "Normal", "notes": [63,58,52,42] },
+{ "name": "G", "role": "Normal", "notes": [62,59,53,43] },
+{ "name": "G#", "role": "Normal", "notes": [64,59,53,44] },
+{ "name": "A", "role": "Normal", "notes": [64,60,55,45] },
+{ "name": "A#", "role": "Normal", "notes": [66,62,57,47] },
+{ "name": "B", "role": "Normal", "notes": [66,63,57,47] }
+]
+}
+}

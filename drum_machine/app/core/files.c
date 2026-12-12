@@ -11,7 +11,8 @@
 
 static const char *const modes[PM_COUNT] = { "oneshot", "gate", "loop", "wave", "grain" };
 static const char *const emodes[EM_COUNT] = { "adsr", "adr", "cyclic" };
-static const char *const ftypes[FT_COUNT] = { "off", "lpf", "bpf", "hpf", "peak" };
+static const char *const ftypes[FT_COUNT] = { "off", "lpf", "bpf", "hpf", "peak", "ladder", "acid", "warm",
+                                               "scream" };
 static const char *const apans[AP_COUNT] = { "off", "alt", "swing", "rnd" };
 const char *mode_name(int m) { return m >= 0 && m < PM_COUNT ? modes[m] : "?"; }
 const char *env_mode_name(int m) { return m >= 0 && m < EM_COUNT ? emodes[m] : "?"; }
@@ -50,8 +51,11 @@ static int two_ints(const char *v, int *a, int *b)
  *               pe_mode pe_attack pe_decay pe_sustain pe_release pe_depth pe_vel,
  *               detune autopan (off alt swing rnd) lvl_jit chop,
  *               g_pos g_speed g_spread g_dens g_shape g_size g_rev g_jit g_keyf
- *               g_start (cold hot), freeze fz_len,
+ *               g_start (cold hot), freeze fz_len, unison (0 off, 2..10)
+ *               uni_detune,
  *               region = a b, loop = a b */
+static const char *const rk_names[RK_COUNT] = { "rev", "dly", "both", "cut" };   /* kit key rev_knob */
+
 static void write_params(dmfile *f, const struct sound_params *p)
 {
     dmf_printf(f, "vol = %d\r\npan = %d\r\ntune = %d\r\nfine = %d\r\n", p->vol, p->pan, p->tune, p->fine);
@@ -77,6 +81,9 @@ static void write_params(dmfile *f, const struct sound_params *p)
     dmf_printf(f, "g_size = %d\r\ng_rev = %d\r\ng_jit = %d\r\ng_keyf = %d\r\ng_start = %s\r\n",
                p->g_size, p->g_rev, p->g_jit, p->g_keyf, p->g_hot ? "hot" : "cold");
     dmf_printf(f, "freeze = %d\r\nfz_len = %d\r\n", p->freeze, p->fz_len);
+    dmf_printf(f, "send = %d\r\ndsend = %d\r\n", p->send, p->send2);
+    if (p->rev_knob) dmf_printf(f, "rev_knob = %s\r\n", rk_names[p->rev_knob % RK_COUNT]);
+    dmf_printf(f, "unison = %d\r\nuni_detune = %d\r\n", p->unison, p->uni_detune);
 }
 
 int kit_save(const char *path, const struct kit *k)
@@ -163,6 +170,16 @@ static int param_key(struct sound_params *p, const char *key, const char *v)
     else if (!strcmp(key, "g_start")) p->g_hot = !strcmp(v, "hot");
     else if (!strcmp(key, "freeze"))  p->freeze = ini_int(v) != 0;
     else if (!strcmp(key, "fz_len"))  p->fz_len = (uint8_t)clampi(ini_int(v), 1, FZ_LEN_MAX);
+    else if (!strcmp(key, "send"))    p->send = (uint8_t)clampi(ini_int(v), 0, 127);
+    else if (!strcmp(key, "dsend"))   p->send2 = (uint8_t)clampi(ini_int(v), 0, 127);
+    else if (!strcmp(key, "unison")) {
+        a = clampi(ini_int(v), 0, UNI_MAX);
+        p->unison = (uint8_t)(a < 2 ? 0 : a);
+    }
+    else if (!strcmp(key, "uni_detune")) p->uni_detune = (uint8_t)clampi(ini_int(v), 0, 100);
+    else if (!strcmp(key, "rev_knob")) {
+        for (a = 0; a < RK_COUNT; a++) if (!strcmp(v, rk_names[a])) p->rev_knob = (uint8_t)a;
+    }
     else if (!strcmp(key, "mode")) {
         for (a = 0; a < PM_COUNT; a++) if (!strcmp(v, modes[a])) p->mode = (uint8_t)a;
     } else return 0;
@@ -285,6 +302,17 @@ int project_save(const struct project *pr)
     dmf_printf(f, "kit = %s\r\npattern = %s\r\nmaster = %d\r\n", pr->kit, pr->pattern, pr->master);
     dmf_printf(f, "; 1 = envelopes (attack/decay/sustain/release) on, 0 = off (full level, less CPU)\r\n");
     dmf_printf(f, "env = %d\r\n", pr->env);
+    {   /* DSP effect (1.6): module name, rate divider, return level, parameters */
+        int i;
+        int k;
+        dmf_printf(f, "; DSP effect: fx = module, fx_rate = 44100 / n, fx_return 0..127,\r\n");
+        dmf_printf(f, "; fx_<module>_p<n> = parameter n of each module (kept when switching)\r\n");
+        dmf_printf(f, "fx = %s\r\nfx_rate = %d\r\nfx_return = %d\r\n", pr->fx, pr->fx_rate, pr->fx_ret);
+        for (k = 0; k < PROJ_FX_MOD; k++)
+            for (i = 0; i < PROJ_FX_PAR; i++)
+                if (pr->fxm[k].name[0] && (pr->fxm[k].set & (1ul << i)))
+                    dmf_printf(f, "fx_%s_p%d = %d\r\n", pr->fxm[k].name, i, pr->fxm[k].par[i]);
+    }
     dmf_close(f);
     return 0;
 }
@@ -297,6 +325,41 @@ static void proj_key(void *ctx, const char *sect, const char *key, const char *v
     else if (!strcmp(key, "pattern")) dm_strlcpy(pr->pattern, v, sizeof pr->pattern);
     else if (!strcmp(key, "master"))  pr->master = (uint8_t)clampi(ini_int(v), 0, 127);
     else if (!strcmp(key, "env"))     pr->env = ini_int(v) != 0;
+    else if (!strcmp(key, "fx"))      dm_strlcpy(pr->fx, v, sizeof pr->fx);
+    else if (!strcmp(key, "fx_rate")) pr->fx_rate = (uint8_t)clampi(ini_int(v), 1, 4);
+    else if (!strcmp(key, "fx_return")) pr->fx_ret = (uint8_t)clampi(ini_int(v), 0, 127);
+    else if (!strncmp(key, "fx_", 3)) {   /* fx_<module>_p<n> */
+        size_t l = strlen(key), d = 0;
+        char name[12];
+        struct proj_fx *e;
+        int n = 0;
+        while (d < 2 && l > d && key[l - 1 - d] >= '0' && key[l - 1 - d] <= '9') d++;   /* 1 or 2 digits */
+        if (!d || l < 6 + d || key[l - d - 1] != 'p' || key[l - d - 2] != '_') return;
+        n = key[l - d] - '0';
+        if (d == 2) n = n * 10 + key[l - 1] - '0';
+        if (n >= PROJ_FX_PAR || l - d - 5 >= sizeof name) return;
+        memcpy(name, key + 3, l - d - 5);
+        name[l - d - 5] = 0;
+        e = project_fx(pr, name, 1);
+        if (!e) return;
+        e->par[n] = (int16_t)clampi(ini_int(v), -32768, 32767);
+        e->set |= 1ul << n;
+    }
+}
+
+struct proj_fx *project_fx(struct project *pr, const char *name, int create)
+{
+    int k;
+    for (k = 0; k < PROJ_FX_MOD; k++)
+        if (pr->fxm[k].name[0] && !strcmp(pr->fxm[k].name, name)) return &pr->fxm[k];
+    if (!create) return 0;
+    for (k = 0; k < PROJ_FX_MOD; k++)
+        if (!pr->fxm[k].name[0]) {
+            memset(&pr->fxm[k], 0, sizeof pr->fxm[k]);
+            dm_strlcpy(pr->fxm[k].name, name, sizeof pr->fxm[k].name);
+            return &pr->fxm[k];
+        }
+    return 0;
 }
 
 int project_load(const char *name, struct project *pr)
@@ -305,6 +368,9 @@ int project_load(const char *name, struct project *pr)
     memset(pr, 0, sizeof *pr);
     dm_strlcpy(pr->name, name, sizeof pr->name);
     pr->master = 100;
+    strcpy(pr->fx, "reverb");
+    pr->fx_rate = 1;
+    pr->fx_ret = 100;
     strcpy(pr->kit, "Kit 1");
     strcpy(pr->pattern, "Patron 1");
     project_dir(path, sizeof path, name, "project.ini");
@@ -495,8 +561,9 @@ int project_remove(const char *name)
     return dm_remove_tree(a);
 }
 
-/* drums.ini: the last project and the RAM / stream limit */
+/* drums.ini: the last project, the RAM / stream limit, import, polyphony */
 int dm_ram_limit_kb = SMP_RAM_MAX_DEF;
+int dm_poly = DM_DEF_POLY;
 static char last_name[DM_NAME_MAX];
 
 static void last_key(void *ctx, const char *sect, const char *key, const char *v)
@@ -504,6 +571,7 @@ static void last_key(void *ctx, const char *sect, const char *key, const char *v
     if (!strcmp(key, "project")) dm_strlcpy((char *)ctx, v, DM_NAME_MAX);
     else if (!strcmp(key, "ram_limit_kb")) dm_ram_limit_kb = clampi(ini_int(v), 0, 8192);
     else if (!strcmp(key, "import_16bit")) dm_import_16 = clampi(ini_int(v), 0, 2);
+    else if (!strcmp(key, "polyphony")) dm_poly = clampi(ini_int(v), 1, DM_MAX_POLY);
 }
 
 int last_project(char *name, size_t n)
@@ -527,6 +595,8 @@ static void settings_save(void)
     dmf_printf(f, "ram_limit_kb = %d\r\n", dm_ram_limit_kb);
     dmf_printf(f, "; samples added to a project: 0 copied as they are, 1 stored as 16-bit,\r\n; 2 stored as 16-bit mono ((L+R)/2); 24/32-bit and float are dithered\r\n");
     dmf_printf(f, "import_16bit = %d\r\n", dm_import_16);
+    dmf_printf(f, "; voices sounding at once (1..%d; the CPU guard may cut below it)\r\n", DM_MAX_POLY);
+    dmf_printf(f, "polyphony = %d\r\n", dm_poly);
     dmf_close(f);
 }
 
@@ -539,6 +609,12 @@ void set_last_project(const char *name)
 void set_import_16(int on)
 {
     dm_import_16 = clampi(on, 0, 2);
+    settings_save();
+}
+
+void set_poly(int n)
+{
+    dm_poly = clampi(n, 1, DM_MAX_POLY);
     settings_save();
 }
 

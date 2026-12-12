@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-043 Synthwave",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [67,63,58,48] },
+{ "name": "C#", "role": "Normal", "notes": [65,62,58,48] },
+{ "name": "D", "role": "Normal", "notes": [67,63,58,44] },
+{ "name": "D#", "role": "Normal", "notes": [65,62,58,44] },
+{ "name": "E", "role": "Normal", "notes": [67,63,58,53] },
+{ "name": "F", "role": "Normal", "notes": [53,62,58,53] },
+{ "name": "F#", "role": "Normal", "notes": [63,60,58,44] },
+{ "name": "G", "role": "Normal", "notes": [65,62,58,46] },
+{ "name": "G#", "role": "Normal", "notes": [63,60,55,44] },
+{ "name": "A", "role": "Normal", "notes": [65,60,55,45] },
+{ "name": "A#", "role": "Normal", "notes": [65,62,55,46] },
+{ "name": "B", "role": "Normal", "notes": [65,63,56,47] }
+]
+}
+}

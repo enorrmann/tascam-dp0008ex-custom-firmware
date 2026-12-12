@@ -17,6 +17,11 @@
 /* on-chip SRAM1 (RAMBAR1 0xA0010000, 64 KB): the only SRAM the DMA can reach;
  * uninitialised buffers (NOLOAD, not cleared), see kernel.ld */
 #define SRAM1_BSS __attribute__((section(".sram1.bss"), aligned(16)))
+/* SRAM1's top 12 KB, loaded and copied at boot as SRAM0 (kernel.ld .sram1x): hot code / initialised hot data */
+#define SRAM1_CODE __attribute__((section(".sram1.text"), noinline))
+#define SRAM1_DATA __attribute__((section(".sram1.data"), aligned(4)))
+/* SRAM1 0xA0017000..0xA0017FEF, 4 KB, NOLOAD (not cleared): CPU-only hot state the owner initialises */
+#define SRAM1M_BSS __attribute__((section(".sram1m.bss"), aligned(4)))
 #define KERNEL_BASE     0x00600000UL       /* see kernel.ld / kboot; below it the
                                               stock SD driver state (0x219ae0..) */
 

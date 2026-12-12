@@ -103,6 +103,19 @@ stack, which is used only while leaving to the stock firmware; it is not
 cleared by the loader, `engine_init` clears the pool. 1.4.0 is the first
 build that uses it at run time (untested on the unit).
 
+**Update (kernel, 2026-12):** the rest of SRAM1 is in use too
+(PORTING.md rule 19):
+- `.sram1m` covers `0xA0017000`..`0xA0017FEF`: 4 KB, NOLOAD, `SRAM1M_BSS`.
+  It sits under the reset stack, which is used only while leaving to the
+  stock firmware.
+- `.sram1x` covers `0xA001D000`..`0xA001FFFF`: 12 KB, loaded after
+  `.sram` and copied by `_start`, `SRAM1_CODE` / `SRAM1_DATA`. That is
+  where the stock SD driver lives, which this firmware does not use
+  since v0.14.
+
+The drum machine's engine code (`DM_FAST1_CODE`, 11 KB) runs from
+`.sram1x`. That leaves SRAM0 for the engine state.
+
 ### 2.2 How code and data get there
 
 - `kernel/kernel.ld`: output section `.sram` at VMA `0xA0000000`, LMA right
@@ -251,6 +264,59 @@ Findings from the manuals and the stock firmware (2026-11-26). They are
 research, not implemented yet. Each item says whether it was **verified**
 on the unit, **read** in a manual or the stock code, or **inferred**.
 
+### 5.0.0 The panel's rows are read after a real settling time (kernel 1.56)
+
+**What was seen.** Under SLOOP the parameters on faders and knobs (ENV
+AMT, ATTACK, DECAY, CUT…) changed with nobody touching them. The same unit
+with JT-4000 was fine.
+
+**Why.** The panel task scans one row of the key matrix and the analog mux
+every `ROW_DWELL` passes of 1 ms (`vTaskDelayUntil`). When the task runs
+late, `vTaskDelayUntil` catches up with passes back to back. Under SLOOP
+the task runs late: its UI suspends the scheduler around the sequencer's
+edits (`fm1_irq_off` = `vTaskSuspendAll`) and the CPU is busy. In that
+case a row was read microseconds after the mux switched, and the ADC still
+held the previous pot. The value jumped to another pot's position. The
+application ("jump" mode, `ctl.c`) took the jump for a move and set the
+mapped parameter.
+
+**Fix.** A row is read only once `ROW_SETTLE_US` (1.5 ms) of real time
+(`cpu_us`) has passed since the switch; otherwise the read waits for the
+next pass. `panel_adc_late()` counts the reads put off.
+
+**Measured.** In SLOOP's CPU log (`late`) about 5 reads a second are put
+off, stopped or playing. With the fix nothing moves on its own.
+
+**Rule.** Hardware that needs a settling time is timed in real time, never
+in scheduler passes: a pass can come right after the previous one.
+
+### 5.0.1 Profiling clock and the audio profile (kernel 1.56)
+
+- `prof_t()` (kernel.h): TIMER0 free running at bus / 8 = 8.75 MHz,
+  started in `hw_early_init`. One bus read; an interval is
+  `(uint16_t)(prof_t() - t0)`, up to 7.4 ms.
+- `audio_prof()` (audio.h), in DM_TEST and DM_RTSTATS builds: the audio
+  task's loop, the application's render + post, the half-rate stage, the
+  bodies of the three audio interrupts and their count, in prof_t counts.
+- `cpu_us()` converts the tick timer's count with a multiply and a shift
+  instead of a divide (exact for the 279 counts of the period).
+- First reading (SLOOP CPU log): the audio task's own work `k` 6.6 %, of
+  which the half-band stage `hb` 6.2 %; the audio interrupts 1.2 %
+  (11.7k a second); the panel task 5.5 %.
+- The half-band now runs on the EMAC (`dsplib/halfband.h`,
+  `hb_up_emac`): both channels at once, MAC.W on the halves of the packed
+  history, 32 MACs a frame. It is checked at boot against its C model
+  (`hb_check`, C fallback). The packed history also halves its SRAM.
+  `tools/halfband/check.sh` checks it word for word against 1.55.
+- The panel task runs every 2 ms (`PANEL_MS`; it was 1 ms). The jog's
+  quadrature moved to the tick interrupt (`vApplicationTickHook`,
+  `scan_jog`, still 1 ms). A row is still held 2 ms and read after
+  `ROW_SETTLE_US`. Key repeat, the slow debounce and the LED blink count
+  in ms.
+- The half-band's coefficients are immediates (they were read from the
+  SDRAM at each tap). `AUDIO_HALF_ONLY` keeps the full-rate path
+  (`fill_full`) out of SRAM0 for a port that runs only at 22.05 kHz.
+
 ### 5.1 DMA on the main CPU (MCF5249)
 
 The MCF5249 has 4 DMA channels (UM ch. 14). Request sources (DMAROUTE,
@@ -339,9 +405,12 @@ mixspan emac fallas <n> <us>
 mixspan muls fallas <n> <us>
 mixspan usa emac|muls
 ```
-The EMAC version is used only if it has 0 mismatches. The accumulators are
-not saved on task switches. Only the audio task uses them, and MACSR is
-restored on return (`muls` does not depend on MACSR).
+The EMAC version is used only if it has 0 mismatches. MACSR is restored on
+return (`muls` does not depend on MACSR). The context switch saves MACSR,
+ACC0–3, ACCEXT01/23 and MASK (32 bytes per task, `EMAC_SAVE` /
+`EMAC_RESTORE` in `portasm.S`; new tasks start with them zeroed): the
+freeze / resample render in the UI task uses the same loops, and before
+this an audio-task preemption could corrupt its accumulators.
 
 **Measured on the unit (0.61, 2026-11-26):**
 
@@ -360,6 +429,76 @@ no longer the bottleneck. Most of the time goes to reading the sample data
 from SDRAM: two long-word reads per stereo frame on the 16-bit bus with no
 data cache. Next candidates: move sample data into SRAM1 ahead of the voice
 loop (DMA bursts), and check the SDRAM controller timing set by the loader.
+
+**EMAC filters** (`kernel/dsplib/fltemac.h`, `fltemac_cf.S`, `kernel/src/dsplib_init.c`; in `app/` until kernel 1.52):
+the ladder (ladder / acid / warm), the SVF (lpf / bpf / hpf / peak /
+scream) and the filtered voice's output into the mix run in signed
+**fractional** mode (MACSR = 0x20, truncating, no saturation; the
+caller's MACSR is restored). One `mac.l` (1 cycle issue) replaces each
+`muls.l` (4 cycles) plus the shifts and fraction carries of the integer
+loops, and the four ladder feedback terms are folded into one accumulator
+(`u = x·ax + s1·c1 + … + s4·c4`, all Q31). States run 16× finer than the
+integer filters (ladder sample × 4096, SVF × 1024), so no fraction carry is
+needed. The SVF adds +2 after each `<<2` integrator product: without it
+the floor's mean bias gave a DC offset ~1/g at low cutoffs. The noise
+floor is a xorshift32. `fltemac.c` holds the C model (64-bit accumulator in
+32-bit arithmetic, since there is no `__muldi3`). The PC build uses the
+model, and the unit checks the assembly against it bit for bit at every
+boot (`fltemac probe <p> fallas ladder <n> svf <n> mix <n>`; the probe
+0.5 × 0.5 must read 0x20000000). Each loop falls back to the integer code
+on its own mismatch.
+
+Against a float reference (same input, 35 SVF and 21 ladder settings,
+loud and −36 dB halves), with the old integer loops as the baseline:
+- Ladder: same output as the integer loop (levels within 2.5 %;
+  differences ≥ 38 dB down except in self-oscillation, where the phase
+  differs).
+- SVF: mean SNR 71 dB, against 61 dB for the integer loop. Scream at high
+  resonance now follows the ideal filter (57–66 dB, was 6–30 dB). The old
+  loop damped its self-oscillation to ~0.6×, so scream at full Reso rings
+  ~1.6× louder now.
+
+A temporary system menu bench measured % CPU per mono voice, integer vs
+EMAC, for lpf / scream / ladder / acid: filter + output into the mix on 64
+frames, the best of 20 runs. It ran in the audio task (from `cpu_guard`
+after the render was timed), so the stack was in SRAM as in a real
+render, with its buffers in SRAM1. It was removed after these
+measurements.
+
+First version (run in the UI task: its stack and the buffers were in
+SDRAM, no data cache), measured on the unit on 2026-12-09:
+
+| filter | int | EMAC |
+|---|---|---|
+| lpf | 18.9 % | 13.4 % |
+| scream | 19.6 % | 14.3 % |
+| ladder | 31.1 % | 19.6 % |
+| acid | 31.9 % | 18.2 % |
+
+About 13 % of each row was the bench's own SDRAM traffic, the same for
+all four.
+
+In the audio task (SRAM stack and buffers), measured on the unit on
+2026-12-09; boot check `ok L0 S0 M0`:
+
+| filter | int | EMAC | gain |
+|---|---|---|---|
+| lpf | 6.6 % | 3.1 % | 2.1× |
+| scream | 7.3 % | 3.9 % | 1.9× |
+| ladder | 11.5 % | 5.9 % | 1.9× |
+| acid | 11.5 % | 5.4 % | 2.1× |
+
+1 % is ~27 cycles per frame, so the EMAC ladder costs ~160 cycles per
+frame, filter and output into the mix together (estimate was ~110). 16
+ladder voices needed 184 % of the CPU for the filters alone with the
+integer code (the hang), and ~94 % with EMAC. With the voice loop
+(~4 % per voice) that is ~9–10 ladder voices before the CPU guard cuts
+(was ~6).
+
+Writing new EMAC loops: `kernel/dsplib/emac.inc` (the instructions as
+macros) and `kernel/tools/emacsim/` (a model of the CFPRM EMAC for qemu,
+whose own EMAC is wrong; checked against this section's chip results:
+`selftest.sh`). The rules every port follows: `../PORTING.md`.
 
 Note: the Debian `m68k-linux-gnu` libgcc is built for 68020 (its
 `__muldi3` uses the 64-bit `mulu.l`). It cannot run on ColdFire, so
@@ -443,6 +582,181 @@ sample memory (SDRAM).
 3. **DSP:** a second-stage loader, then an effect
    (reverb) on a send through the stock topology (option 1).
 4. Option 2 (DSP in the main path) only if master processing is wanted.
+
+### 5.6 Effects on the DSP: send / return (kernel 1.44, app 1.6.0)
+
+Not measured on the unit yet: the numbers below are design values and
+host-test results, to be checked with the log (`/CPU.LOG`, `fx` and `snd`
+columns, see `app/ui/cpulog.c`).
+
+**Signal path.**
+
+```
+ engine: voice x "FX send" (per kit sample, post vol/pan, x master) -> send bus
+ send bus -> send_ring (SRAM1hi, 2048 fr) -IRQ-> PDOR1 -> main IIS2 TX -> DSP IIS3 RX
+ DSP runtime: PDIR2 -> module (44100/div Hz) -> PDOR3 -> DSP IIS2 TX
+ main IIS3 RX -> PDIR2 -DMA1-> in_blk[] -> x Return -> added to the output blocks
+```
+
+- PDOR1 has no DMA (UM 17.5), so the send is written by the "IIS2 TX FIFO
+  empty" interrupt (secondary interrupt 3, INTBASE 64 -> vector 67, level
+  6: FreeRTOS critical sections mask only up to 4), 4 frames per interrupt,
+  ~11,025 a second. Format: 16-bit sample in bits 29..14 (Table 17-26).
+  It starts once 512 frames are queued, so the send leaves at about the
+  same time as the dry output (both are rendered 512 frames ahead).
+- The return blocks are taken one per output block, 2 blocks behind DMA1.
+  The wet latency is measured at boot with an impulse (DSP in
+  pass-through): `lat` in the log, ~20 ms expected. Effects with a time
+  parameter flagged `FXF_TIMECOMP` (delay "Time") get it subtracted.
+- Guard: more than 400 send interrupts in one DMA0 block turns the send
+  interrupt off (`st` in the `snd` column).
+
+**Measured on the unit (1.44, reverb).** Runtime loads in 118 ms, reverb
+in 64 ms; wet latency 755 frames (17 ms); status reports over the UART
+arrive (the DSP -> main UART direction works). DSP load 71 % at 44.1 kHz
+(longest frame 17-21 us of 22.7), 43 % at 22.05 kHz, 24 % at 11.025 kHz;
+no DSP input overruns. Main CPU: the 1 M-loop bench went from 23.2 to
+24.3 ms with DMA + send interrupt. Problem found: ~40 late send
+interrupts a second (IIS2 TX underrun, `x`), each losing 4 frames, so the
+send drifted ~156 frames/s behind until the ring overflowed. Cause
+(likely): FreeRTOS's context switch ran at SR 0x2700, masking level 6.
+1.45: the switch and `cpu_us` mask only up to level 5, and the DMA0
+interrupt puts the send's read position back on the dry output's frame
+whenever they are more than 12 frames apart (`sr` in the `snd` column).
+
+**Measured with revdly (1.48).** 22.05 kHz: DSP load 48–53 %, longest
+frame 21–25 us (the frame that runs both cores; absorbed by the FIFO
+slack), 11.025 kHz: 31–34 %; no DSP overruns / underruns; send: 0 late
+interrupts, 0 drops (the 1.45 fix holds); wet latency 785 frames.
+
+**Fast RAM clean-up (1.49).** Release build by default (`make LOG=1` for
+the logs). Out of SRAM0: the -Os copies of the SD read / write loops (the
+-O2 ones are the default and stay), the access bench loop, the mixspan
+boot-check buffer, the import resampler's `rs_taps` (non-real-time, runs
+from the I-cache); the render timing in `fill` is compiled only with
+logs. SRAM0 31,632 -> 30,452 B (2.3 KB free).
+
+**Builds (1.50).** `make` = release: no logs, no tests, no measurements.
+`make LOG=1` adds the logs (klog, /KERNEL.LOG, /AUDIO.LOG, the Log
+screen). `make TEST=1` (DM_TEST) adds everything that tests or measures:
+the test screens (audio test + capture, SD speed / write tests, pots,
+keys, SD DMA probe, DSP probe), /CPU.LOG, the timing in the audio, SD,
+stream, LCD and UI paths (`TEST_US()` is 0 otherwise), FreeRTOS run-time
+stats, the boot benches and the mixspan check, the Status screen's load
+figures, and the DSP runtime's load measurement and status reports
+(FX_STATS; the runtime is built into build/dsp/ per variant). Measuring
+needs `make clean; make TEST=1 LOG=1 image`. Release 1.50: SRAM0 30,240
+B, .bss -105 KB (capture buffers), DSP runtime 2.9 KB.
+
+**Delay pitch and crush (1.51, fxapi 4: 20 parameters).** In every delay
+type (delay and revdly), on what goes into the line, so each repeat gets
+it once more: Pitch -12..+12 semitones per repeat (two taps on a 2048-
+sample line, 1024-sample window, read at 2^(n/12), triangular crossfade;
+a 440 Hz sine comes out at 225 / 584 / 871 Hz for -12 / +5 / +12 on the
+host), Bits 16 (off) .. 2 and Decim 1 (off) .. 16 (sample-and-hold). The
+shifter lines take 8 KB (smaller pool first). The module slot is now
+10 KB (revdly 7.4 KB + bss).
+
+**Creative set (1.52, app 2.0.0, fxapi 5: 32 parameters, FXF_SYNC,
+FXH_INSERT; slot 14 KB).** Checked on the host (dsp/fx code built
+natively), not yet on the unit:
+- delay (and revdly D.*): Sync (note values from the tracker's BPM, the
+  main CPU sets Time, `dspfx_synced`), Scale (the Pitch steps walk a
+  major / minor / pentatonic / minor pent / whole-tone scale, or octaves /
+  fifths: 440 Hz -> 494, 554, 587, 659, 740, 880 in major), Tilt (each
+  repeat darker / thinner), type reverse (blocks of Time backwards, two
+  crossfaded heads, pitch kept), Freeze, Duck, Chorus;
+- reverb (and revdly R.*): types spring and reverse (swell, cut), Shimmer
+  (tail an octave up fed back, band-limited 300 Hz..5 kHz, capped near
+  Size 100 and on spring so it always decays), Gate (80s gated reverb),
+  Mod (slow chorus on the tail);
+- granular (send A): 8 grains from a 32768-sample buffer, size / density /
+  spread / pitch / random pitch (semis, oct+5th, octaves) / reverse /
+  width / freeze / feedback;
+- resonator (send A): up to four tuned combs (chord on root / octave),
+  periods from a 44.1 kHz table (A3 = 220.5 Hz at every rate);
+- tapestop (FXH_INSERT: the engine sends the whole mix and mutes the dry
+  output; send mode 4): Stop brakes to a halt over Brake ms, off spins up
+  over Start ms and crossfades back to the live mix.
+Shared: `ps.h` (pitch shifter), `fxlib.h` `udiv` (no divide instruction:
+the Makefile check now matches objdump's `divul` / `remul`; before 1.52 it
+never matched).
+
+**DSP side (`dsp/fx/`).** `rt.c` (runtime, 3.9 KB at 0x70B000, sent to
+dsp_own's loader) polls PDIR2 frame by frame like the 1.07 probe, runs
+the module, polls both UARTs for commands and sends a status report
+about once a second. Modules are C files linked at `FX_SLOT` (0x700400,
+8 KB) with a `struct fx_module` header (`fxapi.h`: name, up to 8
+parameters with range / default / unit, `init`, `set_param`,
+`process`). Memory for delay lines comes from `host->alloc`: pool A
+0x70E000..0x720000 (72 KB, SRAM0 and SRAM1 are contiguous) and pool B
+0x703C00..0x708000 (17 KB; the module slot grew to 10 KB in 1.51, 14 KB in 1.52). The rate divider (1..4) is the runtime's:
+input averaged over `div` frames, output interpolated back, so a module
+only sees `fs` and gets the same room / delay time in less memory.
+
+| module | 44.1 kHz | 22.05 kHz | 11.025 kHz |
+|---|---|---|---|
+| reverb (Freeverb layout, 8 combs + 4 allpasses per side, pre-delay) | 68.5 KB | 34 KB | 17 KB |
+| delay (stereo / ping-pong / mono, damped feedback), longest time | 0.42 s | 0.83 s | 1.67 s |
+
+**Why loadable modules and not one parametric engine.** The scarce
+resource is memory for delay lines, not code (a module is 1–2 KB and
+loads in ~0.1 s at 36 KB/s). A single "delay-line network" engine would
+cover reverb, delay, chorus and flanger only, would run every stage
+whether used or not, and needs to grow into an interpreter for anything
+else (compressor, bit crusher, filters, pitch). Each module still covers
+variants through its parameters (delay: stereo / ping-pong / mono).
+
+**Boot** (`dspfx_boot`): runtime sent; impulse must come back in
+pass-through (latency) and must NOT come back after `FXM_MUTE` (proves
+the runtime runs and hears commands: dsp_own would pass it through);
+then reverb loaded, return 100. The UART is the DSP link from then on, so
+klog's copy to it stays off. The DSP probe (system test menu) needs
+dsp_own's loader and no longer works once the runtime runs.
+
+**UI.** "FX send" per kit sample: sample settings, AMP page, or the
+REVERB knob of track n (sample n of the bank, like fader / PAN). The
+REVERB key (or MENU -> Project -> "FX (DSP)") opens the FX screen: effect, rate,
+return and the module's parameters. Each effect keeps its own values
+when switching; `project.ini` saves `fx`, `fx_rate`, `fx_return` and
+`fx_<module>_p<n>` for every effect used.
+
+**Types (1.46, fxapi 2).** A parameter with unit `FXU_LIST` names its
+values in a `"a|b|c"` string in the image (`fx_param.list`, a DSP
+address; the main CPU reads it from the blob). Reverb Type room / hall /
+plate / ambience / chamber: the lines are allocated for hall and the
+other types use a part of each (length scale, feedback range, damping,
+allpass gain per type), switched live; feedback products are truncated
+towards zero so tails decay to silence (rounding left a limit cycle).
+**Both at once (1.48, fxapi 3: 16 parameters, `hflags`, `min_div`,
+`host->avail`).** Module "revdly" = the reverb and delay cores
+(`rev_core.h`, `dly_core.h`, also used by "reverb" and "delay"). Each kit
+sample has two sends, "Rev send" (REVERB knob) and "Dly send"; the
+REVERB knob drives, per sample (`rev_knob` RK_*, kit key `rev_knob =
+dly|both|cut`, default reverb), Rev send, Dly send, both or the filter
+cutoff: ASSIGN cycles the sample of the last REVERB knob moved and shows
+"REV n -> ..." briefly (an overlay drawn by `lcd_flush`,
+`lcd_set_overlay`; "(off)" = cutoff with the filter off; frozen samples ignore the knob on
+cutoff, "(frz)"); sample
+settings mark the target "K"; the
+engine's send bus follows the loaded module's `hflags`: reverb = stereo x
+Rev send, delay = stereo x Dly send, revdly = L mono x Rev send, R mono x
+Dly send (the reverb is mono in anyway; the delay's "stereo" type gets
+mono there). Route parallel (outputs summed) or serial (the delay also
+feeds the reverb). `min_div` 2: 22.05 / 11.025 kHz only (the main CPU
+raises the rate before loading it). The runtime's `alloc` now fills the
+small pool B first, so the reverb's lines go there and the delay takes
+the rest of pool A in one block (`avail`): 22.05 kHz reverb 34 KB +
+delay 0.71 s stereo; 11.025 kHz reverb 17 KB + delay 1.67 s.
+Project keys `fx_<module>_p<n>`, n up to 15.
+
+Reverb "LPF" (1.47, index 6): a fixed one-pole low-pass (6 dB/oct, no
+resonance) on the reverb's input, 500 Hz .. 20 kHz (20 kHz = off); the
+coefficient 1 - e^(-2 pi f / fs) is computed on the DSP without a divide
+(`lp1_coef`, fxlib.h, within 0.05 % of the exact value).
+Delay Type stereo / ping-pong / mono / tape (wow +-3 ms, soft
+saturation, darker) / multitap (1/4 L, 1/2 R, 1 both) / slapback (one
+repeat, Time / 4, at most 120 ms).
 
 ## 6. Leaving the kernel: audio state reset
 
@@ -800,12 +1114,14 @@ Rules set by the user (and kept in this order of priority):
 ### 8.1 Files
 
 ```
-/DRUMS/drums.ini                       project = <last opened project>
+/DRUMS/drums.ini                       project = <last opened project>, ram_limit_kb,
+                                       import_16bit, polyphony (System menu, 1..20)
 /DRUMS/PROJECTS/<project>/
     project.ini                        kit, pattern (current), master
     KITS/<kit>.kit                     the project's kit
     PATTERNS/<name>.pat                one file per pattern
     SAMPLES/*.wav                      the project's own copies of its samples
+    MIDI/<pattern>.mid                 Export MIDI (only when asked)
 ```
 
 Kit (`format = dmkit 2`, `app/core/files.c`): `[kit]` name, size (8..128,
@@ -840,7 +1156,7 @@ cannot parse are skipped.
 
 - **Autosave** (`app.c`, `autosave_poll`): an FNV hash of the kit and of
   the current pattern every 400 ms; a change is written 1.5 s after the
-  last edit. PROJ → Save writes everything on request.
+  last edit. MENU → Project → Save writes everything on request.
 - Saved before: the system menu (USB mode may take the card), power off
   (POWER held asks first, `sys_set_shutdown_hook`), any project / pattern
   operation.
@@ -861,16 +1177,27 @@ cannot parse are skipped.
   has the real name. FatFs is reentrant (`FF_FS_REENTRANT`).
 - `bg_wait()` (progress "Copying samples") before USB mode, power off and
   project operations.
-- PROJ → **Clear unused samples** deletes files in `SAMPLES/` that no kit
+- MENU → Project → **Clear unused samples** deletes files in `SAMPLES/` that no kit
   of the project uses — only when asked.
 
 ### 8.5 Controls (summary)
 
 - HOME: flat sample list, title `Proj: <name>` … `Bank NN`; F1 CLEAR,
-  F2 INFO, F3 PROJ, F4 SAMPL; PLAY previews.
+  F2 INFO, F3 free, F4 SAMPL; PLAY previews.
+- MENU: main menu — Project (the project menu) / System (the system menu).
+  The System menu's app items: Polyphony (1..20 voices, default 16,
+  `drums.ini` polyphony, applied at boot and when changed; the CPU guard
+  may cap it lower), Import 16-bit, Resample imported, Env.
+- MENU → Project → **Export MIDI**: the current pattern → `MIDI/<pattern>.mid`
+  in the project folder (`app/core/midifile.c`).  SMF format 1, 480 PPQ, one
+  pass of the pattern rendered by the tracker player itself (chords, phrases,
+  swing, ties, mono cut per track; muted tracks left out).  Track 0 = tempo +
+  pattern name, then one track per sample used ("NN name"), each on its own
+  channel (10 skipped); C-4 = MIDI 60.  Up to 3072 notes (buffer from the
+  sample pool).
 - TRACK EDIT key: first press = tracker, again = pattern menu (toggles).
-- Tracker: REC key = edit on/off (REC LED); F1 INS, F3 TRK (filter
-  ALL/T1..T8), F4 BNK. Stopped: pads insert at the cursor. Playing with REC
+- Tracker: REC key = edit on/off (REC LED); F1 INS, F2 TOOL (step
+  tools, §11), F3 TRK (filter ALL/T1..T8), F4 BNK. Stopped: pads insert at the cursor. Playing with REC
   on: **realtime record**, quantised to the nearest step of what is heard
   (`trk_play_nearest`, compensated by `audio_queued()`); an early hit is
   written after the player has passed its step, so it does not sound
@@ -1018,13 +1345,72 @@ these modes plays as a normal sample and the screen shows `wave(strm!)` /
   `-O2`). The voice is rendered at unity gain into `E.ftmp`, filtered,
   then gains / pan are applied into the mix. Coefficients once per
   sub-block (32 frames) from `cutoff*8 + envelope*Env>Flt + fofs`
-  (1/8 steps), table `flt_g` (20 Hz..18 kHz exponential, `flttab.c`).
+  (1/8 steps), table `flt_g` (20 Hz..18 kHz exponential, `kernel/dsplib/flttab.c`).
   The products need rounding: plain shifts left a −46 dB floor at low
   cutoff and high resonance.
 - **Filter**: `off`, `lpf`, `bpf` (k·bp, unity gain at the cutoff),
   `hpf`, `peak` (x + 3·k·bp: +12 dB at the cutoff, width from Reso).
   On/off is taken at the note start (state); the type, Cutoff, Reso and
   Env>Flt follow live.
+- Analog-style types (saturating; `ladder_run`, `fsat`):
+  - `ladder`: 4-pole 24 dB low-pass, Moog-style: four TPT one-poles, the
+    feedback solved without delay for the linear part (y4 from the stage
+    states), the ladder input soft-clipped (u − u³/3L², then 2L/3), so the
+    resonance saturates and self-oscillates (k up to 4.5, from Reso ~113)
+    without blowing up. The bass drops as Reso rises (input × (1 + k/4)).
+  - `acid`: the same core tapped after 3 stages (18 dB), clipped 2× harder,
+    k up to 3.9 (rings hard, does not whistle), bass partly kept (× 1 + 0.6k):
+    squelchy, TB-303-style with Env>Flt and short F.decay.
+  - `warm`: 4-pole, OTA / cascade style, bass kept (input × (1 + k)).
+  - `scream`: the SVF with its band-pass state clipped and k down to 0.01:
+    12 dB, a screaming, saturated resonance (MS-20 style).
+  The ladder runs at sample × 256 (2^23 full scale) and carries each
+  stage's fraction (Q15) to the next frame: at low cutoffs a stage moves
+  less than one unit per frame and small signals would stop there (no
+  self-oscillation below ~1 kHz). A noise floor (~−100 dB, LCG) at its
+  input starts the oscillation as in hardware. Cost ≈ 3× the SVF per
+  filtered voice; frozen copies bake it in. The feedback is folded per
+  call (`u = sat(A·x − KB·S′)`, A = (1 + k·cmp)·D, KB = k·D·B, using
+  1 − k·G⁴·D = D) and the loop is built once per type (`ladder_ch`;
+  the EMAC loop replaces it when it checks, §5.2):
+  161 instructions / 22 MULS per frame on the unit, was ~170 / 28 with
+  twice the stack spills; output the same as before (levels within
+  0.05 %, differences ≥ 55 dB down except self-oscillation phase).
+- **CPU guard** (`cpu_guard`, `engine_set_clock(cpu_us)`): the audio task
+  has the highest priority, so a render slower than real time froze the
+  whole unit (many voices with ladder filters did). Every render call is
+  timed. The output queue holds 512 frames, so short peaks (a chord
+  change: the old chord fading while the new one starts) are absorbed:
+  time over real time is counted as debt and paid back by lighter calls.
+  The costliest sounding voice (ladder > other filters > grain / wave >
+  plain; stereo filtering ×2; a paraphonic group member counts without
+  filter; then the oldest) fades out and the polyphony is capped one below
+  what sounded when the debt passes 3 calls' worth and still grows, or the
+  load averaged over ~16 calls passes 88 % and the current call is above
+  it too. The cap comes back one voice per ~0.1 s under 70 %. The UI shows
+  "CPU full: voice cut". Kernel safety net: when the audio task has
+  rendered QBLK blocks in one wake-up and is still behind, it sleeps one
+  tick (`audio_overloads`, in the dma log line). The first version (shed
+  on one call over 110 % or ~4 calls over 80 %) cut chord notes on every
+  chord change with filters (2026-12-10).
+- **Paraphonic filter** (`form_groups`, `grp_orphan`): the notes of a
+  chord (same tracker channel and sound, started on the same frame, same
+  velocity, pan and envelope state) share one filter. Each note renders
+  at unity gain into the group's buffer (`GB`, 4 groups × 64 frames in
+  SRAM1); the leader (the group's last voice in render order) filters the
+  sum once with its cutoff (key follow: its note) and applies the shared
+  envelope and pan. A 4-note chord costs one filter instead of four.
+  Linear filters (lpf / bpf / hpf / peak) sound the same as a filter per
+  note (host test: 60 dB SNR); ladder / acid / warm / scream saturate the
+  chord as a whole, like an analog paraphonic synth. Groups of 3+ go in at
+  half level, out doubled, so the drive is about one note's. A joining
+  note's filter state is added to the leader's; a note that leaves (faded
+  by the guard, stolen) starts from an empty filter. When the leader's
+  sample ends first, the members' frames left in the segment are filtered
+  with its last gains and another member takes the state over. Segments
+  are cut at 64 frames (the buffers' size; the device renders 64 per
+  call). Strums (notes 12 ms apart) and unison / grain voices are not
+  grouped.
 - **Flt key** (0..127): the cutoff follows the note, 127 = 1:1 (~8.63
   eighth steps per semitone). **Flt vel** (0..127): cutoff moves ±Flt vel
   steps around velocity 64. Both computed once per note (`v->fofs`).
@@ -1105,7 +1491,7 @@ p. 110, MIXER p. 112):
   scales the depth by velocity (127: velocity 1 ≈ no change). The step is
   recomputed once per sub-block (`pitch_now`); for grain voices it scales
   every grain.
-- **Detune** (`detune`, 0..100 cents): random ± per note, per grain in
+- **Rnd detune** (`detune`, 0..100 cents): random ± per note, per grain in
   grain mode.
 - **Auto pan** (`autopan`): `alt` (L/R alternately), `swing` (8-note
   sweep L→R→L), `rnd`; per kit sample note counter `E.apc`; per grain in
@@ -1117,6 +1503,27 @@ p. 110, MIXER p. 112):
   and plays it at the sample's own pitch (tune / fine still apply). The
   slice is also the loop region in loop mode. Streamed samples start the
   stream at the slice (not covered by a test).
+- **Unison** (`unison`, off / 2..10, GEN page) and **Uni detune**
+  (`uni_detune`, 0..100 cents, default 20; row shown while unison is on):
+  oscillator j of n gets x = (2j − (n−1)) / (n−1) ∈ [−1, 1]: + x·uni_detune
+  cents, pan x·40, level 1/√n. In every mode but grain the oscillators
+  live **inside one voice** (`init_voice` sets `v->nu`, state in
+  `UO[voice][j]`: pos / frac / wbase, pitch ratio, L/R gain normalised to
+  centre = 1): per sub-block `render_voice` advances the envelopes once,
+  then swaps each oscillator into the voice's pos / frac / step / wbase and
+  calls `span_one` into the same buffer (the mix, or `ftmp` when filtered,
+  then **one** filter pass, stereo: `fch` 2). The voice ends when every
+  oscillator has ended. Cost per extra oscillator: one interpolated sample
+  read (no envelope, filter, voice slot). Wave mode: oscillators start at
+  random phases in their cycle (free-running supersaw). Grain mode plays
+  unison as n voices (`start_voice`, stealing as for n notes, capped at
+  the polyphony; spread via `upan` / `vg`, auto pan drawn once). Streamed
+  samples play one voice. Frozen: unison is **baked** into the freeze /
+  resample copy (stereo; grain voices run in turn on the spare slot, 128
+  frames each, state and grains swapped, into one int32 mix; wave phases
+  spread by the golden ratio, the same every time),
+  and the copy plays as one voice. The fields are after `rev_knob`; `fz_key`
+  adds them only while unison is on, so older copies keep their key.
 - All random values come from one xorshift32 in the engine (`rnd`).
 
 Not taken from the P-6: envelope time key follow, mute groups (choke
@@ -1125,8 +1532,8 @@ groups already exist), the output-bus / send settings (no effects yet).
 ### 10.6 Settings screen and kit keys
 
 Since app 1.5 the screen has four pages (F1 = next, <<| |>> with edit
-off = previous / next; HOME = back): **GEN** (mode, freeze / resample,
-wavetable / grains, chop, choke, reverse, region / loop, memory, file),
+off = previous / next; HOME = back): **GEN** (mode, unison / uni detune,
+freeze / resample, wavetable / grains, chop, choke, reverse, region / loop, memory, file),
 **PTCH** (tune, fine, detune, pitch envelope: Env>Pitch = P.depth ±48 st,
 P.vel, P.*; rows always shown), **FILT** (filter and its envelope F.*),
 **AMP** (volume, pan, auto pan, level jitter, Vel sens, Env>Amp,
@@ -1158,11 +1565,12 @@ mode = oneshot | gate | loop | wave | grain
 wt_size wt_pos env_pos wt_xfade wt_frames wt_mip              (1.1–1.2)
 amp_env, flt_mode flt_attack flt_decay flt_sustain flt_release (1.5)
 freeze fz_len                                                  (1.5)
-filter = off | lpf | bpf | hpf | peak, cutoff reso env_flt    (1.3–1.4)
+filter = off | lpf | bpf | hpf | peak | ladder | acid | warm | scream, cutoff reso env_flt
 flt_key flt_vel                                                (1.4)
 env_mode = adsr | adr | cyclic                                 (1.4)
 pe_mode = adsr | adr | cyclic, pe_attack pe_decay pe_sustain pe_release pe_depth pe_vel
 detune, autopan = off | alt | swing | rnd, lvl_jit, chop
+unison uni_detune
 g_pos g_speed g_spread g_dens g_shape g_size g_rev g_jit g_keyf, g_start = cold | hot
 ```
 
@@ -1189,7 +1597,7 @@ rendered once with its settings, as a plain voice (no filter, grains,
 crossfade or pitch envelope per note; the note's pitch is only
 resampling). On / off is lossless: off drops the copy, the sample and its
 settings are never touched. Turning it on renders at once; a baked
-setting changed while on renders again 400 ms after the last change (the
+setting changed while on renders again 1.5 s after the last change (the
 old copy plays until then).
 
 - Baked (C-4, velocity 127): region, tune / fine, reverse, mode, filter
@@ -1197,7 +1605,8 @@ old copy plays until then).
   sustain, mode), pitch envelope, wavetable, grains (with their per-grain
   randomness), the project's Env on / off.
 - Live on the copy: the note, Vel sens, volume, pan, release, choke,
-  detune, auto pan, level jitter (they are not in `fz_key`).
+  detune, auto pan, level jitter (they are not in `fz_key`). Unison is
+  baked (all its voices in the copy).
 - One-shot: rendered until the voice ends (≤ 30 s, `FZ_MAX_SECS`). Gate /
   loop / wave / grain: rendered held for **Frz len** (0.5–16 s, no
   release: it is applied live); a note held longer ends there (256-frame
@@ -1211,7 +1620,9 @@ old copy plays until then).
   renders and overwrites it. Freeze off deletes the file. The key
   (`fz_key`) has no pointers, so it is the same from one session to the
   next: baked settings, sample file name, frames, rate, channels, bits,
-  region / loop, wavetable table (frames, levels) and Env on / off. A
+  region / loop, wavetable table (frames, levels) and Env on / off. The
+  effect sends (Rev / Dly send) are zeroed in the key: they feed the
+  external FX live, so changing them does not re-render. A
   wave slot with WT frames / mipmap waits for its table before loading or
   rendering. A sample replaced on the PC with the same name, length and
   format is not noticed (turn freeze off and on).
@@ -1243,3 +1654,91 @@ not part of the kit (`engine_preview`, inst `ENG_PREVIEW`); it is opened
 as head + stream, so a long file takes little RAM. Moving, STOP, picking
 or leaving stops it; STOP again leaves. F4 picks (PLAY on a folder opens
 it).
+
+---
+
+## 11. Tracker: chords, phrases, swing, tools (ideas from the J-6)
+
+What was taken from the Roland J-6 (manual and its 100 chord-set files in
+`ideas/`) and how it fits the tracker, which stays a plain list of events:
+
+- **Chord sets** (`CHD` column, 00 = the note alone, 01..64 hex = sets
+  1..100): the note's key C..B picks a voiced chord of the set (2..4
+  notes, the J-6 voicings with their voice leading), its octave moves it
+  (C-4 = as listed: the bass of the C chord on the sample's own pitch).
+  Table generated from the `.progression` JSON files by
+  `tracker/gen_chords.py` → `tracker/trk_chords.c` (notes relative to
+  MIDI 48). Genres: Pop, Jazz, Blues, Trad, Cinematic, Synthwave, Trance,
+  House, Techno, Gospel/R&B, Lofi, Funk, Neo Soul, Bossa, Classical,
+  Modern, stacks and utility triads.
+- **Phrases** (`PHR` column, 00 = none, high digit style 1..9, low digit
+  variation 1..C), `trk_phrase.c`: 1 Arp 8 / 2 Arp 16 (up, up&down, down,
+  2-octave versions; 7..C triplets), 3 Beat (the chord again every 2 bars
+  .. 1/16, and triplets), 4 Rhythm (one-beat 16th figures o___ .. _ooo),
+  5 Rhy 16 (two hits in four 16ths, then 3-16th syncopations), 6 Comp /
+  7 Comp Rh (bass + chord comping, one bar), 8 Strum / 9 Strum Rh (down /
+  up strokes, 12 ms between strings). Styles 1..5 follow the J-6 phrase
+  list; 6..9 are our own patterns in a one-char-per-16th notation (C
+  chord, B bass, U chord over the bass, D/P strum down/up, '-' hold, '.'
+  rest, upper case = accent = the event's VEL, lower case = 3/4).
+  A phrase plays **up to the track's next event** (the whole loop if
+  none) and is locked to a 1/48-beat grid counted from the playback
+  start, so an event on an off step waits for the phrase's next hit and
+  every track grooves together. With a phrase, **GATE is each hit's
+  length** (at most up to the next hit; 00 `==` = up to the next hit,
+  less 1/16 of it). The header shows it when the cursor is on GATE
+  ("Hit: 1+3/6 step"). Shorter hits free voices sooner. Until 2026-12-10
+  GATE was the phrase's length and each hit ran to the next one; older
+  patterns with phrases now run their phrase to the next event. Phrases on
+  a single note work too: ratchets / rolls / figures on drum hits.
+- **Tie**: GATE 00 (shown `==`) holds the note / chord until the
+  track's next event (the J-6 HOLD); none → the whole loop.
+- **Swing** (header `S`, 50..75): odd steps late by (2·S − 100) % of a
+  step (66 ≈ triplet feel); phrase hits on odd 16ths too. Pattern key
+  `swing`.
+- **Tools** (F2): insert / delete step, copy / paste step, double length
+  (J-6 DUPL), clear — on every track in ALL (insert / delete change the
+  length), only the shown track in Tn (it slides inside the length).
+- A new event on a track takes CHD / PHR from the track's previous event
+  (a chord track stays one; drums do not pick up chords).
+- The top line explains the cell under the cursor on CHD / PHR (set
+  number, genre and the chord's notes; phrase style and its pattern).
+
+Player (`trk_play.c`): times are Q8 frames from the block start, `t_next`
+signed (swing can put a step past the block end). An event with a phrase
+starts a run on its track (`p->run[t]`: chord notes, grid position `pt`,
+its time `tb`, the gate end); the process loop emits, in time order,
+whichever comes first: the next step (ties go to the step, which replaces
+the run), a run's next hit, or the next note of a strum. Chord notes and
+strums carry `poly` → `dm_event.nocut` (engine: does not cut the track's
+other notes; `engine_trigger_gate(..., chan | ENG_NOCUT)` for previews);
+a new hit / note on the track cuts as before (mono tracks).
+
+Pattern file: `swing = N`; events `step Tn = note inst vel gate [chord
+phrase]` (the last two only when set; hex).
+
+Tests: `tracker/test` (chord voicing, arpeggio order and timing, 2-octave
+arp, strum spacing, beat-grid start, tie, swing, tools, inheritance, the
+hint line; the library still links against nothing), `host/test_dm.c`
+(pattern round trip with the new keys, chord notes sharing a track).
+
+
+---
+
+## 12. Kernel services shared with other applications (kernel 1.54)
+
+The kernel in `kernel/` also runs the JT-4000 synth (`../jt4000`) and
+ECHOFIELD (`../echofield`), which build against this folder. The parts both applications need are kernel
+services now:
+
+| Service | Files | What |
+|---|---|---|
+| DSP library | `kernel/dsplib/` (`dsplib.h`) | the EMAC filter loops and their C models (moved from `app/core/fltemac*`, `flttab.c`), the `flt_g` cutoff table, a ready ladder filter (`vaflt_*`: cutoff + resonance → coefficients, the same design as `ladder_run`), pitch → phase increment (`dsp_pitch_inc`, no 64-bit), sine / exp2 / envelope-time / LFO-rate tables (`dsptab.c`, generated by `kernel/tools/gen_dsptab.py`), fixed-point helpers. Portable: the host tests build it too. |
+| DSP library boot | `kernel/src/dsplib_init.c` | the EMAC check that `app/ui/fltemac_sel.c` did, now run by `sys_task` before `app_main` (same log line `fltemac probe ...`). |
+| Files | `kernel/src/kfile.c` (`kfile.h`) | whole-file read, safe write (`.TMP` then rename), `mkdir -p`, sorted listing by extension. |
+| Panel controls | `kernel/src/ctl.c` (`ctl.h`) | the 25 faders / knobs as one numbered set with change detection ("jump" mode). |
+| Output stage (1.54) | `kernel/src/audio.c` (`audio_post`) | a hook on the whole mix: called in the audio task after the effects return is added, before the output is packed; it may change the samples (24-bit scale). ECHOFIELD runs its automatic level, limiter, output level and RESAMPLE there, so they see the dry signal and the DSP's echo / reverb together. Nobody else sets it. |
+| FX editor | `kernel/src/fxui.c` (`fxui.h`) | the DSP effect screen of `scr_fx.c` without the project, plus a binary snapshot of the effect settings. The drum machine still uses its own `scr_fx.c` (the snapshot lives in its project file). |
+
+The drum machine's image is unchanged in behaviour: only the place of the
+filter files and of the boot check moved.

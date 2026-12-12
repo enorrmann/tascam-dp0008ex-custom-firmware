@@ -1,7 +1,7 @@
 # DP-008EX drum machine: kernel (kernel/) + application (app/) in one image.
 #
 #   make            build/dm.bin (+ .elf, .map, size report)
-#   make image      out/DP008E22_drum.101 = stock firmware + kboot + drum machine
+#   make image      out/drum.101 = stock firmware + kboot + drum machine
 #   make host       PC build of the core + tests (host/), writes host/out/demo.wav
 #   make clean
 #
@@ -21,41 +21,63 @@ B       := build
 K       := kernel
 
 INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/port \
-       -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs \
-       -Iapp/core -Iapp/ui -I$(TRK)
+       -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs -I$(K)/dsplib \
+       -Iapp/core -Iapp/ui -I$(TRK) -Idsp/fx
 
-CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc \
+CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
           -isystem $(GCCINC) $(INC) \
           -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
           -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \
           -fomit-frame-pointer -Wall -Wextra -Wno-unused-parameter -MMD -MP
 ASFLAGS := -mcpu=5249 $(INC) -MMD -MP
 
-# make NOLOG=1 ...: release build without any logging (no klog lines, no
-# /KERNEL.LOG, /AUDIO.LOG or /CPU.LOG, no "Log" in the system menu).
-# After switching NOLOG run "make clean" (objects do not track the flag).
+# Release build by default (1.49): no logging (no klog lines, no
+# /KERNEL.LOG, /AUDIO.LOG or /CPU.LOG, no "Log" in the system menu, no
+# render timing in the audio path).  make LOG=1 ... = with logging.
+# After switching run "make clean" (objects do not track the flag).
+ifeq ($(LOG),1)
+NOLOG := 0
+else
+NOLOG := 1
+endif
 ifeq ($(NOLOG),1)
 CFLAGS += -DDM_NOLOG
+endif
+# make TEST=1 ...: test build: the test screens in the system menu (audio
+# test, SD tests, pots, keys, DMA / DSP probes), the measurements (CPU
+# log, render / SD / stream timing, FreeRTOS run-time stats, the DSP's
+# load reports, Status screen figures) and the boot checks / benches.
+# Not in a normal build.  After switching run "make clean".
+ifeq ($(TEST),1)
+CFLAGS += -DDM_TEST
+DSPFX_DEF := -DFX_STATS
 endif
 
 # ---- kernel: drivers, RTOS, file system, system services ----
 KERNEL_C := main.c cpu.c log.c printf.c libc.c panic.c qspi.c lcd.c gfx.c panel.c \
-            sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspprobe.c uikit.c sys.c
+            sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspfx.c uikit.c sys.c \
+            dsplib_init.c kfile.c ctl.c fxui.c
+# kernel DSP library (kernel/dsplib, portable: the host tests build it too)
+DSPLIB_C := fltemac.c flttab.c dsptab.c dsputil.c
+ifeq ($(TEST),1)
+KERNEL_C += dspprobe.c
+endif
 SRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) \
          $(K)/port/port.c \
          $(K)/third_party/freertos/tasks.c $(K)/third_party/freertos/queue.c \
          $(K)/third_party/freertos/list.c $(K)/third_party/freertos/portable/MemMang/heap_4.c \
-         $(K)/third_party/fatfs/ff.c $(K)/third_party/fatfs/ffunicode.c
-SRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S \
+         $(K)/third_party/fatfs/ff.c $(K)/third_party/fatfs/ffunicode.c \
+         $(addprefix $(K)/dsplib/,$(DSPLIB_C))
+SRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S $(K)/dsplib/fltemac_cf.S \
          app/core/mixspan_cf.S
 
 # ---- application: portable core + device UI ----
-SRC_C += app/core/util.c app/core/wav.c app/core/smplib.c app/core/sstream.c app/core/wavconv.c app/core/rstab.c app/core/engine.c app/core/wavetable.c app/core/freeze.c app/core/wttab.c app/core/flttab.c \
-         app/core/ini.c app/core/files.c app/core/patfile.c app/core/tables.c app/core/mixspan_check.c \
-         app/ui/io_fatfs.c app/ui/app.c app/ui/screens.c app/ui/mixspan_sel.c app/ui/scr_tracker.c app/ui/scr_project.c app/ui/bgcopy.c app/ui/strmtask.c app/ui/scr_sample.c app/ui/cpulog.c
+SRC_C += app/core/util.c app/core/wav.c app/core/smplib.c app/core/sstream.c app/core/wavconv.c app/core/rstab.c app/core/engine.c app/core/wavetable.c app/core/freeze.c app/core/wttab.c \
+         app/core/ini.c app/core/files.c app/core/patfile.c app/core/midifile.c app/core/tables.c app/core/mixspan_check.c \
+         app/ui/io_fatfs.c app/ui/app.c app/ui/screens.c app/ui/mixspan_sel.c app/ui/scr_tracker.c app/ui/scr_project.c app/ui/bgcopy.c app/ui/strmtask.c app/ui/scr_sample.c app/ui/scr_fx.c app/ui/cpulog.c
 
 # tracker library (shared, lives outside this project)
-TRK_C := tracker.c trk_play.c
+TRK_C := tracker.c trk_play.c trk_phrase.c trk_chords.c
 
 OBJ := $(patsubst %.c,$(B)/%.o,$(SRC_C)) $(patsubst %.S,$(B)/%.o,$(SRC_S)) \
        $(addprefix $(B)/tracker/,$(TRK_C:.c=.o))
@@ -101,7 +123,27 @@ $(K)/blobs/dsp_probe.bin: dsp/probe/start.S dsp/probe/probe.c dsp/probe/probe.ld
 	$(LD) -T dsp/probe/probe.ld -o $(B)/dsp/probe.elf $(B)/dsp/probe_start.o $(B)/dsp/probe.o
 	$(OBJCOPY) -O binary $(B)/dsp/probe.elf $@
 
-$(B)/$(K)/src/dsp_blobs.o: $(K)/blobs/dsp_own.bin $(K)/blobs/dsp_probe.bin
+# DSP effects (kernel 1.44): runtime (sent to dsp_own's loader, DSP 0x70B000)
+# and effect modules (linked at FX_SLOT, sent to the runtime), all C
+DSPFX_CFLAGS := $(DSPP_CFLAGS) -O2 -Idsp/fx -fno-tree-loop-distribute-patterns -fno-common
+# the runtime goes to build/ (not kernel/blobs): it differs between test and
+# normal builds (FX_STATS: load measurement and status reports)
+$(B)/dsp/dsp_fxrt.bin: dsp/fx/rt_start.S dsp/fx/rt.c dsp/fx/rt.ld dsp/fx/fxapi.h
+	@mkdir -p $(B)/dsp
+	$(CC) $(DSPFX_CFLAGS) -c dsp/fx/rt_start.S -o $(B)/dsp/fxrt_start.o
+	$(CC) $(DSPFX_CFLAGS) $(DSPFX_DEF) -c dsp/fx/rt.c -o $(B)/dsp/fxrt.o
+	$(LD) -T dsp/fx/rt.ld -o $(B)/dsp/fxrt.elf $(B)/dsp/fxrt_start.o $(B)/dsp/fxrt.o
+	$(OBJCOPY) -O binary $(B)/dsp/fxrt.elf $@
+$(K)/blobs/fx_%.bin: dsp/fx/%.c dsp/fx/mod.ld dsp/fx/fxapi.h dsp/fx/fxlib.h dsp/fx/rev_core.h dsp/fx/dly_core.h dsp/fx/ps.h
+	@mkdir -p $(B)/dsp
+	$(CC) $(DSPFX_CFLAGS) -c $< -o $(B)/dsp/fx_$*.o
+	$(LD) -T dsp/fx/mod.ld -o $(B)/dsp/fx_$*.elf $(B)/dsp/fx_$*.o
+	$(OBJCOPY) -O binary -j .text $(B)/dsp/fx_$*.elf $@
+	@! $(CROSS)objdump -d $(B)/dsp/fx_$*.elf | grep -E '\s(div|rem)[su]' || (echo "divide in DSP module"; false)
+
+$(B)/$(K)/src/dsp_blobs.o: $(K)/blobs/dsp_own.bin $(K)/blobs/dsp_probe.bin $(B)/dsp/dsp_fxrt.bin \
+                           $(K)/blobs/fx_reverb.bin $(K)/blobs/fx_delay.bin $(K)/blobs/fx_revdly.bin \
+                           $(K)/blobs/fx_granular.bin $(K)/blobs/fx_resonator.bin $(K)/blobs/fx_tapestop.bin
 
 $(B)/dm.elf: $(OBJ) $(K)/kernel.ld
 	$(LD) -T $(K)/kernel.ld --gc-sections -nostdlib -Map $(B)/dm.map -o $@ $(OBJ)
@@ -111,7 +153,7 @@ $(B)/dm.bin: $(B)/dm.elf
 	$(OBJCOPY) -O binary $< $@
 	@python3 $(K)/tools/kcheck.py $< $@
 
-IMAGE := out/DP008E22_drum.101
+IMAGE := out/drum.101
 
 image: $(B)/dm.bin
 	@mkdir -p out

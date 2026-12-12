@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-014 Oct Stack",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [72,60] },
+{ "name": "C#", "role": "Normal", "notes": [73,61] },
+{ "name": "D", "role": "Normal", "notes": [74,62] },
+{ "name": "D#", "role": "Normal", "notes": [75,63] },
+{ "name": "E", "role": "Normal", "notes": [76,64] },
+{ "name": "F", "role": "Normal", "notes": [77,65] },
+{ "name": "F#", "role": "Normal", "notes": [78,66] },
+{ "name": "G", "role": "Normal", "notes": [79,67] },
+{ "name": "G#", "role": "Normal", "notes": [80,68] },
+{ "name": "A", "role": "Normal", "notes": [81,69] },
+{ "name": "A#", "role": "Normal", "notes": [82,70] },
+{ "name": "B", "role": "Normal", "notes": [83,71] }
+]
+}
+}

@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-055 Jazz House",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [71,69,64,60] },
+{ "name": "C#", "role": "Normal", "notes": [71,68,64,60] },
+{ "name": "D", "role": "Normal", "notes": [72,68,65,62] },
+{ "name": "D#", "role": "Normal", "notes": [71,67,65,62] },
+{ "name": "E", "role": "Normal", "notes": [74,72,67,64] },
+{ "name": "F", "role": "Normal", "notes": [72,69,67,65] },
+{ "name": "F#", "role": "Normal", "notes": [72,68,67,65] },
+{ "name": "G", "role": "Normal", "notes": [77,71,69,67] },
+{ "name": "G#", "role": "Normal", "notes": [76,74,71,68] },
+{ "name": "A", "role": "Normal", "notes": [83,74,72,69] },
+{ "name": "A#", "role": "Normal", "notes": [79,74,72,70] },
+{ "name": "B", "role": "Normal", "notes": [76,72,71,68] }
+]
+}
+}

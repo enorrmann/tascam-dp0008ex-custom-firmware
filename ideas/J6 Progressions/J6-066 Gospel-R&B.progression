@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-066 Gospel-R&B",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [65,58,56,48] },
+{ "name": "C#", "role": "Normal", "notes": [65,60,58,49] },
+{ "name": "D", "role": "Normal", "notes": [65,60,58,50] },
+{ "name": "D#", "role": "Normal", "notes": [66,61,56,51] },
+{ "name": "E", "role": "Normal", "notes": [66,62,57,52] },
+{ "name": "F", "role": "Normal", "notes": [68,63,59,53] },
+{ "name": "F#", "role": "Normal", "notes": [70,63,61,54] },
+{ "name": "G", "role": "Normal", "notes": [70,65,61,55] },
+{ "name": "G#", "role": "Normal", "notes": [71,66,61,56] },
+{ "name": "A", "role": "Normal", "notes": [71,64,61,57] },
+{ "name": "A#", "role": "Normal", "notes": [68,66,62,58] },
+{ "name": "B", "role": "Normal", "notes": [70,66,61,59] }
+]
+}
+}

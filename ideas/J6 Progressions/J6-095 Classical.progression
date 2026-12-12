@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-095 Classical",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [69,65,64] },
+{ "name": "C#", "role": "Normal", "notes": [71,65,62] },
+{ "name": "D", "role": "Normal", "notes": [72,64,57] },
+{ "name": "D#", "role": "Normal", "notes": [74,65,59,56] },
+{ "name": "E", "role": "Normal", "notes": [76,64,60,67] },
+{ "name": "F", "role": "Normal", "notes": [81,70,64,60] },
+{ "name": "F#", "role": "Normal", "notes": [79,69,65,60] },
+{ "name": "G", "role": "Normal", "notes": [77,69,65,50] },
+{ "name": "G#", "role": "Normal", "notes": [76,67,60,43] },
+{ "name": "A", "role": "Normal", "notes": [72,64,55,43] },
+{ "name": "A#", "role": "Normal", "notes": [69,65,60,43] },
+{ "name": "B", "role": "Normal", "notes": [68,65,62,43] }
+]
+}
+}

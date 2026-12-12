@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-013 Jazz Min",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [62,58,51,48] },
+{ "name": "C#", "role": "Normal", "notes": [63,59,53,49] },
+{ "name": "D", "role": "Normal", "notes": [64,60,53,50] },
+{ "name": "D#", "role": "Normal", "notes": [65,61,55,51] },
+{ "name": "E", "role": "Normal", "notes": [66,63,56,40] },
+{ "name": "F", "role": "Normal", "notes": [67,63,56,41] },
+{ "name": "F#", "role": "Normal", "notes": [63,60,57,42] },
+{ "name": "G", "role": "Normal", "notes": [64,59,53,43] },
+{ "name": "G#", "role": "Normal", "notes": [65,63,59,44] },
+{ "name": "A", "role": "Normal", "notes": [67,63,60,45] },
+{ "name": "A#", "role": "Normal", "notes": [65,61,56,46] },
+{ "name": "B", "role": "Normal", "notes": [65,62,57,47] }
+]
+}
+}

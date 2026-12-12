@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-083 Bossa Nova",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [74,71,64,60] },
+{ "name": "C#", "role": "Normal", "notes": [76,70,67,61] },
+{ "name": "D", "role": "Normal", "notes": [77,72,69,62] },
+{ "name": "D#", "role": "Normal", "notes": [83,78,72,63] },
+{ "name": "E", "role": "Normal", "notes": [79,74,72,64] },
+{ "name": "F", "role": "Normal", "notes": [79,76,69,65] },
+{ "name": "F#", "role": "Normal", "notes": [81,75,72,66] },
+{ "name": "G", "role": "Normal", "notes": [81,77,70,67] },
+{ "name": "G#", "role": "Normal", "notes": [81,76,73,60] },
+{ "name": "A", "role": "Normal", "notes": [81,74,72,65] },
+{ "name": "A#", "role": "Normal", "notes": [84,81,74,70] },
+{ "name": "B", "role": "Normal", "notes": [76,71,68,55] }
+]
+}
+}

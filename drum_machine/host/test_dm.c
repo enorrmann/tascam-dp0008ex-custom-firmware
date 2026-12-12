@@ -13,6 +13,7 @@
 #include "smplib.h"
 #include "files.h"
 #include "patfile.h"
+#include "midifile.h"
 
 #include "engine.h"
 #include "wavetable.h"
@@ -107,6 +108,15 @@ static void wav_out(const char *path, const int32_t *lr, int frames, int rate)
     fclose(f);
 }
 
+static const char *midi_name(void *ctx, int inst)
+{
+    static char b[8];
+    (void)ctx;
+    if (inst < 1 || inst > 3) return 0;
+    snprintf(b, sizeof b, "S%d", inst);
+    return b;
+}
+
 static void test_wav_formats(void)
 {
     static const struct { const char *f; int bits, fl, rate, ch, ext; } t[] = {
@@ -167,6 +177,7 @@ static void trk_to_engine(void *c, uint32_t off, const struct trk_event *ev)
     d.pitch = (int8_t)(ev->note - TRK_NOTE_BASE);
     d.gate = ev->gate;
     d.chan = (uint8_t)(ev->track + 1);
+    d.nocut = ev->poly;
     g_ec.emit(g_ec.ectx, off, &d);
 }
 
@@ -634,6 +645,9 @@ static double g_s1k(int i, int c, int r) { (void)c; return 0.03 * sin(2 * M_PI *
 static double g_s2k_st(int i, int c, int r) { return (c ? 0.25 : 0.5) * sin(2 * M_PI * 2000 * i / r); }
 
 /* peak of the left channel of sample 0 played with params p, frames a..b */
+static uint32_t guard_now, guard_step;
+static uint32_t guard_clock(void) { return guard_now += guard_step; }
+
 static int flt_peak(struct sample *s, const struct sound_params *p, int a, int b)
 {
     static struct kit k;
@@ -691,6 +705,30 @@ static void test_filter(void)
     p.reso = 127;
     b = flt_peak(s1k, &p, 4410, 22050);
     CHECK(b > a * 8, "filter reso: %d -> %d (x%.1f)", a, b, (double)b / a);
+    {   /* analog-style types: low-pass, resonance, bounded when self-oscillating */
+        static const char *const nm[4] = { "ladder", "acid", "warm", "scream" };
+        int t;
+        for (t = 0; t < 4; t++) {
+            int lo, hi, open, rs, r0;
+            sound_defaults(&p);
+            p.pan = 0; p.filter = (uint8_t)(FT_LADDER + t);
+            open = flt_peak(s440, &p, 4410, 22050);
+            p.cutoff = (uint8_t)cutoff_for(500);
+            hi = flt_peak(s5k, &p, 4410, 22050);
+            lo = flt_peak(s440, &p, 4410, 22050);
+            p.cutoff = (uint8_t)cutoff_for(1000);
+            r0 = flt_peak(s1k, &p, 4410, 22050);
+            p.reso = 127;
+            rs = flt_peak(s1k, &p, 4410, 22050);
+            p.cutoff = (uint8_t)cutoff_for(300);
+            c = flt_peak(s5k, &p, 4410, 22050);           /* rings / whistles at 300 Hz: bounded */
+            CHECK(open > 0 && hi < lo / 20 && rs > r0 * 2 && c < open * 4 && rs < open * 4,
+                  "filter %s: open %d, 500 Hz: 5k %d 440 %d, reso %d -> %d, self-osc %d",
+                  nm[t], open, hi, lo, r0, rs, c);
+            printf("  %-6s open %d, 5k/440 at 500 Hz %.3f, reso x%.1f, ringing %d\n",
+                   nm[t], open, (double)hi / lo, (double)rs / r0, c);
+        }
+    }
     /* envelope: cutoff 20 Hz + 127: open at first, closed after the decay */
     sound_defaults(&p);
     /* attack 0, decay ~0.5 s to sustain 0 (amplitude too: the filter is
@@ -732,6 +770,112 @@ static void test_filter(void)
             if (v > hi) hi = v;
         }
         CHECK(hi > lo * 4, "filter env cyclic: %d..%d", lo, hi);
+    }
+    /* CPU guard: renders slower than real time drop voices (one per fade)
+     * and cap the polyphony; light ones bring the cap back */
+    {
+        static struct kit kg;
+        static int32_t o[2 * 64];
+        struct engine_meters me;
+        int i, n0, n1, shed = 0;
+        kit_defaults(&kg, "G");
+        for (i = 0; i < 4; i++) {
+            kg.s[i].smp = s440;
+            sound_defaults(&kg.s[i].p);
+            kg.s[i].p.mode = PM_GATE;
+            kg.s[i].p.filter = i == 2 ? FT_LADDER : FT_OFF;
+        }
+        engine_set_kit(&kg);
+        engine_kill_all();
+        engine_sync();
+        engine_meters(&me);
+        for (i = 0; i < 4; i++) engine_trigger(i, 100, 0);
+        engine_render(o, 64);
+        n0 = engine_voices();
+        guard_step = 2000;                             /* 2 ms for 64 frames (1.45 ms) */
+        engine_set_clock(guard_clock);
+        for (i = 0; i < 80; i++) { engine_render(o, 64); engine_meters(&me); shed += me.shed; }
+        n1 = engine_voices();
+        CHECK(n0 == 4 && n1 == 0 && shed == 4, "cpu guard: %d voices -> %d, %d shed", n0, n1, shed);
+        guard_step = 100;                              /* light: the cap comes back slowly */
+        for (i = 0; i < 4; i++) engine_trigger(i, 100, 0);
+        engine_render(o, 64);
+        n0 = engine_voices();
+        for (i = 0; i < 4 * 256 + 8; i++) engine_render(o, 64);
+        for (i = 0; i < 4; i++) engine_trigger(i, 100, 0);
+        engine_render(o, 64);
+        n1 = engine_voices();
+        engine_meters(&me);
+        CHECK(n0 == 1 && n1 >= 4 && !me.shed, "cpu guard cap: %d, then %d voices", n0, n1);
+        /* a short peak (one call at 2x, as a chord change) is absorbed */
+        engine_kill_all();
+        engine_sync();
+        guard_step = 900;
+        for (i = 0; i < 4; i++) engine_trigger(i, 100, 0);
+        for (i = 0; i < 40; i++) {
+            guard_step = i == 20 ? 2900 : 900;
+            engine_render(o, 64);
+            engine_meters(&me);
+            shed += me.shed;
+        }
+        CHECK(engine_voices() == 4 && !me.shed, "cpu guard: a peak cut %d voices", 4 - engine_voices());
+        engine_set_clock(0);
+        engine_kill_all();
+        engine_sync();
+    }
+    /* paraphonic filter: a chord on one tracker channel shares one filter;
+     * with a linear filter it sounds as one filter per note (the same
+     * chord on four channels).  The highest note is the leader and its
+     * sample ends first: another note takes the filter over. */
+    {
+        static struct kit kp;
+        static int32_t o[2 * 64], a[2 * 16384], b[2 * 16384];
+        static const int pit[4] = { 0, 4, 7, 24 };
+        int i, k, run, grouped = 0, single = 0;
+        double ps = 0, pe = 0;
+        kit_defaults(&kp, "P");
+        kp.s[0].smp = s440;
+        sound_defaults(&kp.s[0].p);
+        kp.s[0].p.mode = PM_GATE;
+        kp.s[0].p.filter = FT_LPF;
+        kp.s[0].p.cutoff = 70;
+        kp.s[0].p.reso = 90;
+        engine_set_kit(&kp);
+        for (run = 0; run < 2; run++) {
+            int32_t *d = run ? b : a;
+            engine_kill_all();
+            engine_sync();
+            for (i = 0; i < 64; i++) engine_render(o, 64);     /* the fades out */
+            for (k = 0; k < 4; k++)                            /* run 0: chan 1, the others join; 1: chans 1..4 */
+                engine_trigger_gate(0, 60, pit[k], 100000, run ? 1 + k : (k ? 0x81 : 1));
+            for (i = 0; i < 256; i++) {
+                engine_render(o, 64);
+                memcpy(d + 128 * i, o, sizeof o);
+                if (run) single += engine_filter_groups();
+                else grouped += engine_filter_groups() == 1;
+            }
+        }
+        for (i = 0; i < 2 * 16384; i++) {
+            ps += (double)b[i] * b[i];
+            pe += ((double)a[i] - b[i]) * ((double)a[i] - b[i]);
+        }
+        printf("  paraphonic lpf: grouped %d/256 blocks, SNR %.1f dB against a filter per note\n", grouped,
+               10 * log10(ps / (pe + 1)));
+        CHECK(grouped == 256 && !single && ps > 0 && 10 * log10(ps / (pe + 1)) > 50,
+              "paraphonic lpf: grouped %d/256, %d on 4 channels, SNR %.1f dB", grouped, single,
+              10 * log10(ps / (pe + 1)));
+        kp.s[0].p.filter = FT_LADDER;                         /* saturating: the chord as a whole */
+        engine_kill_all();
+        engine_sync();
+        for (i = 0; i < 64; i++) engine_render(o, 64);
+        for (k = 0; k < 4; k++) engine_trigger_gate(0, 60, pit[k], 100000, k ? 0x81 : 1);
+        for (ps = 0, i = 0; i < 64; i++) {
+            engine_render(o, 64);
+            for (k = 0; k < 128; k++) ps += (double)o[k] * o[k];
+        }
+        CHECK(ps > 0, "paraphonic ladder: silent");
+        engine_kill_all();
+        engine_sync();
     }
     /* Env>Amp: 127 = the envelope, 0 = full level, 64 ~ half way at
      * sustain 0, -127 = inverted (silent at the top, full at the bottom) */
@@ -864,6 +1008,7 @@ static void test_freeze(void)
     {
         uint32_t k0 = fz_key(&k.s[0], 1);
         k.s[0].p.vol = 3; k.s[0].p.pan = 0; k.s[0].p.release = 99; k.s[0].p.freeze = 1;
+        k.s[0].p.send = 90; k.s[0].p.send2 = 40;           /* effect sends: external FX */
         CHECK(fz_key(&k.s[0], 1) == k0, "freeze key: live settings changed it");
         k.s[0].p.cutoff++;
         CHECK(fz_key(&k.s[0], 1) != k0, "freeze key: cutoff did not change it");
@@ -1237,6 +1382,71 @@ static void test_creative(void)
     engine_kill_all();
     printf("chop slices, auto pan ok\n");
 
+    /* unison: n oscillators in one voice (one envelope / filter), the level
+     * about the same, spread in stereo; grains: n voices */
+    sound_defaults(&p);
+    p.mode = PM_LOOP; p.vel_sens = 0;
+    play(s440, &p, 0, 127, 22050, 0);
+    a = rms(0, 4410, 22050) + rms(1, 4410, 22050);
+    p.unison = 7; p.uni_detune = 30;
+    kit_defaults(&ck, "U");
+    ck.s[0].smp = s440; ck.s[0].p = p;
+    engine_init(44100);
+    engine_set_env(1);
+    engine_set_kit(&ck);
+    engine_trigger(0, 127, 0);
+    render_cmp(co, 1024, 0, 64);
+    n = engine_voices();
+    engine_kill_all();
+    play(s440, &p, 0, 127, 22050, 0);
+    b = rms(0, 4410, 22050) + rms(1, 4410, 22050);
+    c = fabs(rms(0, 4410, 22050) - rms(1, 4410, 22050));
+    CHECK(n == 1 && b > a * 0.4 && b < a * 2.5, "unison: %d voices, rms %.0f vs %.0f", n, b, a);
+    {   /* a chord on one tracker track: its notes join (nocut), a new note cuts them */
+        struct sound_params g;
+        sound_defaults(&g);
+        g.mode = PM_LOOP;
+        ck.s[1].smp = s440; ck.s[1].p = g;
+        engine_kill_all();
+        engine_trigger_gate(1, 100, 0, 20000, 3);
+        engine_trigger_gate(1, 100, 4, 20000, 3 | ENG_NOCUT);
+        engine_trigger_gate(1, 100, 7, 20000, 3 | ENG_NOCUT);
+        render_cmp(co, 1024, 0, 64);
+        n = engine_voices();
+        engine_trigger_gate(1, 100, 2, 20000, 3);
+        render_cmp(co, 1024, 0, 64);
+        CHECK(n == 3 && engine_voices() == 1, "chord on a track: %d voices, then %d", n, engine_voices());
+        engine_kill_all();
+        ck.s[1].smp = 0;
+    }
+    p.filter = FT_LADDER; p.cutoff = 90;                /* filtered: still one voice */
+    play(s440, &p, 0, 127, 22050, 0);
+    CHECK(engine_voices() == 1 && rms(0, 4410, 22050) > 100, "unison filtered: %d voices", engine_voices());
+    p.filter = FT_OFF;
+    for (i = 0; i < 2; i++) {                           /* wave: own phase and frame each */
+        p.mode = PM_WAVE; p.wt_xfade = (uint8_t)i; p.env_pos = 127; p.decay = 80; p.sustain = 0;
+        play(s440, &p, 0, 127, 22050, 0);
+        CHECK(engine_voices() <= 1 && rms(0, 1000, 8000) > 100 && rms(1, 1000, 8000) > 100,
+              "unison wave xf %d: voices %d rms %.0f", i, engine_voices(), rms(0, 1000, 8000));
+    }
+    sound_defaults(&p);
+    p.vel_sens = 0; p.unison = 7; p.uni_detune = 30;
+    p.mode = PM_GRAIN;
+    ck.s[0].p = p;
+    engine_kill_all();
+    engine_trigger(0, 127, 0);
+    render_cmp(co, 1024, 0, 64);
+    i = engine_voices();
+    engine_kill_all();
+    engine_set_poly(4);
+    engine_trigger(0, 127, 0);
+    render_cmp(co, 1024, 0, 64);
+    n = engine_voices();
+    engine_kill_all();
+    engine_set_poly(DM_DEF_POLY);
+    CHECK(i == 7 && n == 4, "unison grains: %d voices, %d with polyphony 4", i, n);
+    printf("unison: 7 oscillators in 1 voice, level %.2fx; grains 7 voices\n", b / a);
+
     /* kit file round trip */
     {
         static struct kit k, k2;
@@ -1248,12 +1458,58 @@ static void test_creative(void)
         x->pe_depth = -33; x->pe_vel = 11; x->detune = 12; x->auto_pan = AP_SWING; x->lvl_jit = 13; x->chop = 16;
         x->g_pos = 14; x->g_speed = -15; x->g_spread = 16; x->g_dens = 9; x->g_shape = 0; x->g_size = 18;
         x->g_rev = 19; x->g_jit = 20; x->g_keyf = 21; x->g_hot = 1;
+        x->unison = 9; x->uni_detune = 42;
         kit_save(DM_LIB_ROOT "/Test/cr.kit", &k);
         kit_load(DM_LIB_ROOT "/Test/cr.kit", &k2);
         CHECK(!memcmp(&k.s[2].p, &k2.s[2].p, sizeof k.s[2].p) && !memcmp(&k.s[3].p, &k2.s[3].p, sizeof k.s[3].p),
               "creative: kit round trip");
     }
     smp_put(s440, 0); smp_put(sst, 0); smp_put(lvl, 0); smp_put(sl, 0); smp_put(s5k, 0); smp_put(s1k, 0);
+}
+
+/* unison baked into the frozen copy: stereo, one voice, the same sound */
+static void test_unison_freeze(void)
+{
+    static struct kit k;
+    static int32_t o1[2 * 30000], o2[2 * 30000];
+    struct sample *s, *z;
+    const char *err;
+    int i, md = 0, pk, n1, n2;
+    const int N = 30000;
+    s = smp_get(DM_LIB_ROOT "/Test/s440.wav", 0, 0);
+    if (!s) { CHECK(0, "unison freeze: sample"); return; }
+    kit_defaults(&k, "U");
+    k.s[0].smp = s;
+    dm_strlcpy(k.s[0].file, "SAMPLES/s440.wav", sizeof k.s[0].file);
+    k.s[0].p.vel_sens = 0; k.s[0].p.unison = 5; k.s[0].p.uni_detune = 25;
+    engine_set_kit(&k);
+    engine_kill_all();
+    engine_trigger(0, 127, 0);
+    render_cmp(o1, 512, 0, 64);
+    n1 = engine_voices();
+    render_cmp(o1 + 2 * 512, N - 512, 0, 64);
+    engine_kill_all();
+    z = fz_build(&k.s[0], 44100, &err);
+    CHECK(z && z->channels == 2, "unison freeze: build %s", err);
+    if (!z) return;
+    k.s[0].fz = z;
+    k.s[0].p.freeze = 1;
+    engine_trigger(0, 127, 0);
+    render_cmp(o2, 512, 0, 64);
+    n2 = engine_voices();
+    render_cmp(o2 + 2 * 512, N - 512, 0, 64);
+    engine_kill_all();
+    pk = peak_of(o1, 0, N);
+    {   /* the copy is scaled down to fit 16 bits (the voices start in phase) */
+        double k = (double)peak_of(o2, 0, N) / pk;
+        for (i = 0; i < 2 * N; i++) if (fabs(o1[i] * k - o2[i]) > md) md = (int)fabs(o1[i] * k - o2[i]);
+        CHECK(n1 == 1 && n2 == 1 && pk > 100000 && k > 0.3 && k <= 1.0 && md < pk / 100,
+              "unison freeze: voices %d -> %d, peak %d, scale %.2f, max diff %d", n1, n2, pk, k, md);
+    }
+    printf("  frozen unison x5: %d voice live, %d frozen, peak %d, max diff %d\n", n1, n2, pk, md);
+    k.s[0].fz = 0;
+    fz_free(z);
+    smp_put(s, 0);
 }
 
 static void test_import16(void)
@@ -1462,6 +1718,7 @@ int main(void)
     test_filter();
     printf("Freeze, preview:\n");
     test_freeze();
+    test_unison_freeze();
     printf("P-6 features:\n");
     test_creative();
 
@@ -1581,9 +1838,11 @@ int main(void)
         FILE *hf;
         trk_song_init(&sg);
         sg.length = 32; sg.bpm = 97; sg.spb = 3; sg.mute = 0x12;
-        sg.ev[0][0] = (struct trk_ev){ 48, 1, 0x64, 6 };
-        sg.ev[5][3] = (struct trk_ev){ 61, 0x4a, 0x7f, 0xff };
-        sg.ev[31][7] = (struct trk_ev){ 0, 0x80, 1, 1 };
+        sg.ev[0][0] = (struct trk_ev){ 48, 1, 0x64, 6, 0, 0 };
+        sg.ev[5][3] = (struct trk_ev){ 61, 0x4a, 0x7f, 0xff, 0, 0 };
+        sg.ev[31][7] = (struct trk_ev){ 0, 0x80, 1, 1, 0, 0 };
+        sg.ev[8][2] = (struct trk_ev){ 50, 2, 0x70, 0, 12, 0x2a };   /* tie, chord set 12, Arp 16 */
+        sg.swing = 61;
         project_dir(path, sizeof path, "Demo", "PATTERNS/Groove A.pat");
         CHECK(trkpat_save(path, &sg) == 0, "trkpat_save");
         CHECK(trkpat_load(path, &sg2) == 0 && !memcmp(&sg, &sg2, sizeof sg), "trkpat round trip");
@@ -1597,6 +1856,32 @@ int main(void)
               sg2.ev[3][1].note == 61 && sg2.ev[3][1].inst == 10 && sg2.ev[3][1].vel == 0x64 &&
               sg2.ev[3][1].gate == TRK_TPS && sg2.ev[7][7].note == 45 && sg2.ev[7][7].gate == 12 &&
               sg2.ev[2][0].note == TRK_NOTE_EMPTY, "trkpat hand-written");
+        /* MIDI export: one pass as heard (gates, ties, mono cut, chord, mute) */
+        {
+            static struct trk_song ms;
+            uint8_t hd[14];
+            int full, n, nc;
+            uint8_t cn[4];
+            trk_song_init(&ms);
+            ms.length = 16; ms.bpm = 120; ms.spb = 4; ms.swing = 50;
+            ms.ev[0][0] = (struct trk_ev){ 48, 1, 100, 6, 0, 0 };   /* one step */
+            ms.ev[4][0] = (struct trk_ev){ 48, 1, 100, 0, 0, 0 };   /* tie: to the end */
+            ms.ev[0][1] = (struct trk_ev){ 50, 2, 90, 24, 0, 0 };   /* cut by the next at step 2 */
+            ms.ev[2][1] = (struct trk_ev){ 52, 2, 90, 6, 0, 0 };
+            ms.ev[8][2] = (struct trk_ev){ 48, 3, 80, 6, 1, 0 };    /* chord */
+            ms.ev[0][3] = (struct trk_ev){ 60, 1, 80, 6, 0, 0 };    /* muted */
+            ms.ev[1][4] = (struct trk_ev){ 60, 9, 80, 6, 0, 0 };    /* not a kit sample */
+            ms.mute = 1u << 3;
+            nc = trk_chord_notes(&ms.ev[8][2], cn);
+            dm_mkdir("/DRUMS/PROJECTS/Demo/MIDI");
+            project_dir(path, sizeof path, "Demo", "MIDI/Groove A.mid");
+            n = midi_export(path, &ms, "Groove A", midi_name, 0, &full);
+            CHECK(n == 4 + nc && !full, "midi_export %d notes (want %d)", n, 4 + nc);
+            hf = fopen("sdroot/DRUMS/PROJECTS/Demo/MIDI/Groove A.mid", "rb");
+            CHECK(hf && fread(hd, 1, 14, hf) == 14 && !memcmp(hd, "MThd\0\0\0\6\0\1\0\4\1\xe0", 14),
+                  "midi header");
+            if (hf) fclose(hf);
+        }
         project_dir(path, sizeof path, "Demo", "PATTERNS");
         r = dm_list(path, PAT_EXT, names, 8);
         CHECK(r == 2 && !strcmp(names[0], "Groove A") && !strcmp(names[1], "hand"), "dm_list %d", r);

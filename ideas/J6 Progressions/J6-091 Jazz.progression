@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-091 Jazz",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [62,58,53,43] },
+{ "name": "C#", "role": "Normal", "notes": [63,60,55,44] },
+{ "name": "D", "role": "Normal", "notes": [64,60,55,45] },
+{ "name": "D#", "role": "Normal", "notes": [65,62,57,46] },
+{ "name": "E", "role": "Normal", "notes": [62,55,47] },
+{ "name": "F", "role": "Normal", "notes": [62,58,55,51] },
+{ "name": "F#", "role": "Normal", "notes": [62,58,55,51] },
+{ "name": "G", "role": "Normal", "notes": [62,57,54,50] },
+{ "name": "G#", "role": "Normal", "notes": [62,59,55,48] },
+{ "name": "A", "role": "Normal", "notes": [62,59,55,52] },
+{ "name": "A#", "role": "Normal", "notes": [62,60,57,53] },
+{ "name": "B", "role": "Normal", "notes": [62,57,54,48] }
+]
+}
+}

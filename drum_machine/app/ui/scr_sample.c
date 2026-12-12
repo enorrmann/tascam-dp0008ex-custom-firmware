@@ -1,13 +1,14 @@
 /*
  * Sample settings (HOME -> F2 EDIT): the settings of the selected kit
  * sample on four pages (title: page, sample):
- *   GEN   mode, freeze / resample, wavetable or grains, chop, choke,
+ *   GEN   mode, unison, freeze / resample, wavetable or grains, chop, choke,
  *         reverse, region / loop, memory, the file
  *   PTCH  tune, fine, detune and the pitch envelope: Env>Pitch (+-48 st at
  *         its peak, 0 = off), P.vel, P.mode, P.attack .. P.release
  *   FILT  filter type, cutoff, reso, Env>Flt, key / velocity follow and the
  *         filter's own envelope (F.mode, F.attack .. F.release)
- *   AMP   volume, pan, auto pan, level jitter, Vel sens, Env>Amp and the
+ *   AMP   volume, pan, Rev send (DSP reverb, post volume / pan; also the
+ *         REVERB knob, or Dly send with ASSIGN: "K" marks it), Dly send (DSP delay), auto pan, level jitter, Vel sens, Env>Amp and the
  *         amplitude envelope (A.mode, A.attack .. A.release; it also moves
  *         WT pos).  Env>Amp -127..127: 127 = the envelope sets the level,
  *         0 = full level (the envelope moves nothing; the release still
@@ -51,8 +52,18 @@
  * on high notes), "G start" hot = full density at once, cold = builds up.
  * Grain settings follow live while the note sounds.
  *
+ * "Unison" off / 2..10: each note plays that many voices, detuned evenly
+ * over +-"Uni detune" cents (outer voices) and spread across the stereo
+ * field, level / sqrt(voices): the supersaw effect (wave mode: each voice
+ * starts at a random phase).  The voices are oscillators inside one voice:
+ * summed first, then one envelope set and one filter for all (CPU: one
+ * sample read per oscillator); grain mode plays them as separate voices
+ * (polyphony).  Streamed samples play one voice ("(strm!)").  Freeze / Resample
+ * bake all the voices into the copy (stereo), which plays as one voice:
+ * the cheap supersaw.
+ *
  * Per note (per grain in grain mode): "Auto pan" alt / swing / rnd, "Lvl
- * jitter" (random level drop %), "Detune" (random +- cents).  "Chop" 2..64
+ * jitter" (random level drop %), "Rnd detune" (random +- cents).  "Chop" 2..64
  * cuts the region into equal slices, the note picks one (C-4 = the first,
  * wrapping), at the sample's own pitch.
  *
@@ -63,7 +74,10 @@
  * "P.depth" (+-48 st at the peak, the sustain level = the note's pitch) with
  * its own mode / times / sustain, "P.vel" = velocity scales the depth.
  *
- * Filter lpf / bpf / hpf / peak (+12 dB at the cutoff), resonant (Cutoff
+ * Filter lpf / bpf / hpf / peak (+12 dB at the cutoff) and analog-style,
+ * saturating: ladder (24 dB, self-oscillates at high Reso, bass drops),
+ * acid (18 dB, driven, squelchy), warm (24 dB, bass kept), scream (12 dB,
+ * saturated resonance); all resonant (Cutoff
  * 0..127 = 20 Hz..18 kHz, Reso), Env>Flt = how far the same ADSR moves the
  * cutoff (+-127 steps), "Flt key" = cutoff follows the note (127 = 1:1),
  * "Flt vel" = velocity moves it; cutoff, reso, type and amount follow live,
@@ -105,7 +119,7 @@ extern const uint16_t flt_hz[128];
 
 enum {
     /* page GEN */
-    P_MODE, P_FREEZE, P_FZLEN, P_RESAMPLE, P_WTSIZE, P_WTPOS, P_ENVPOS, P_WTXF, P_WTFR, P_WTMIP,
+    P_MODE, P_UNI, P_UNIDET, P_FREEZE, P_FZLEN, P_RESAMPLE, P_WTSIZE, P_WTPOS, P_ENVPOS, P_WTXF, P_WTFR, P_WTMIP,
     P_GPOS, P_GSPEED, P_GSIZE, P_GDENS, P_GSHAPE, P_GSPREAD, P_GREV, P_GJIT, P_GKEYF, P_GSTART,
     P_CHOP, P_CHOKE, P_REV, P_START, P_END, P_LSTART, P_LEND, P_STREAM, P_FORMAT, P_LENGTH, P_USED,
     /* page PITCH */
@@ -113,23 +127,23 @@ enum {
     /* page FILTER */
     P_FLT, P_CUT, P_RES, P_ENVF, P_FKEY, P_FVEL, P_FMODE, P_FATT, P_FDEC, P_FSUS, P_FREL,
     /* page AMP */
-    P_VOL, P_PAN, P_APAN, P_LJIT, P_VEL, P_ENVAMP, P_EMODE, P_ATT, P_DEC, P_SUS, P_REL,
+    P_VOL, P_PAN, P_SEND, P_SEND2, P_APAN, P_LJIT, P_VEL, P_ENVAMP, P_EMODE, P_ATT, P_DEC, P_SUS, P_REL,
     P_COUNT
 };
 static const char *const pname[P_COUNT] = {
     /* GEN */
-    "Mode", "Freeze", "Frz len", "Resample", "WT size", "WT pos", "Env>Pos", "WT xfade",
+    "Mode", "Unison", "Uni detune", "Freeze", "Frz len", "Resample", "WT size", "WT pos", "Env>Pos", "WT xfade",
     "WT frames", "WT mipmap", "G pos", "G speed", "G size", "G dens", "G shape", "G spread",
     "G reverse", "G jitter", "G keyf", "G start", "Chop", "Choke", "Reverse", "Start", "End",
     "Loop start", "Loop end", "Memory", "Format", "Length", "In RAM",
     /* PITCH */
-    "Tune", "Fine", "Detune", "Env>Pitch", "P.vel", "P.mode", "P.attack", "P.decay", "P.sustain",
+    "Tune", "Fine", "Rnd detune", "Env>Pitch", "P.vel", "P.mode", "P.attack", "P.decay", "P.sustain",
     "P.release",
     /* FILTER */
     "Filter", "Cutoff", "Reso", "Env>Flt", "Flt key", "Flt vel", "F.mode", "F.attack", "F.decay",
     "F.sustain", "F.release",
     /* AMP */
-    "Volume", "Pan", "Auto pan", "Lvl jitter", "Vel sens", "Env>Amp", "A.mode", "A.attack",
+    "Volume", "Pan", "Rev send", "Dly send", "Auto pan", "Lvl jitter", "Vel sens", "Env>Amp", "A.mode", "A.attack",
     "A.decay", "A.sustain", "A.release",
 };
 
@@ -160,6 +174,7 @@ static int shown(const struct sound_params *sp, int p)
     if (p >= P_CUT && p <= P_FREL) return sp->filter != FT_OFF;
     if (p == P_LSTART || p == P_LEND) return sp->mode == PM_LOOP;
     if (p == P_FZLEN) return sp->freeze && sp->mode != PM_ONESHOT;
+    if (p == P_UNIDET) return sp->unison >= 2;
     return 1;
 }
 
@@ -239,6 +254,11 @@ static void value_text(const struct kit_slot *ks, int p, char *b, size_t n)
     case P_APAN:   snprintf(b, n, "%s", autopan_name(sp->auto_pan)); break;
     case P_LJIT:   snprintf(b, n, "%d%%", sp->lvl_jit); break;
     case P_DETUNE: snprintf(b, n, "%d ct", sp->detune); break;
+    case P_UNI:                         /* streamed sample: one voice (one stream each) */
+        if (!sp->unison) snprintf(b, n, "off");
+        else snprintf(b, n, "%d%s", sp->unison, s && s->sf ? "(strm!)" : "");
+        break;
+    case P_UNIDET: snprintf(b, n, "+-%d ct", sp->uni_detune); break;
     case P_CHOP:   if (sp->chop) snprintf(b, n, "%d", sp->chop); else snprintf(b, n, "off"); break;
     case P_EMODE:  snprintf(b, n, "%s", env_mode_name(sp->env_mode)); break;
     case P_PDEPTH: if (sp->pe_depth) snprintf(b, n, "%+d st", sp->pe_depth); else snprintf(b, n, "0 (off)"); break;
@@ -277,6 +297,13 @@ static void value_text(const struct kit_slot *ks, int p, char *b, size_t n)
         else snprintf(b, n, "%s", ks->wt && ks->wt->levels > 1 ? "on" : "on*");
         break;
     case P_VOL:   snprintf(b, n, "%d", sp->vol); break;
+    case P_SEND:  /* K = the REVERB knob moves this one (ASSIGN) */
+    case P_SEND2: {
+        int v = p == P_SEND ? sp->send : sp->send2;
+        int on = sp->rev_knob == RK_BOTH || sp->rev_knob == (p == P_SEND ? RK_REV : RK_DLY);
+        if (v) snprintf(b, n, "%d%s", v, on ? " K" : ""); else snprintf(b, n, "off%s", on ? " K" : "");
+        break;
+    }
     case P_PAN:
         if (sp->pan == 64) snprintf(b, n, "C");
         else snprintf(b, n, "%c%d", sp->pan < 64 ? 'L' : 'R', sp->pan < 64 ? 64 - sp->pan : sp->pan - 64);
@@ -289,8 +316,9 @@ static void value_text(const struct kit_slot *ks, int p, char *b, size_t n)
     case P_REL:   fmt_ms(b, n, tab_time_ms[sp->release]); break;
     case P_FLT:   snprintf(b, n, "%s", filter_name(sp->filter)); break;
     case P_CUT:
-        if (flt_hz[sp->cutoff] < 1000) snprintf(b, n, "%d %uHz", sp->cutoff, flt_hz[sp->cutoff]);
-        else snprintf(b, n, "%d %u.%uk", sp->cutoff, flt_hz[sp->cutoff] / 1000, flt_hz[sp->cutoff] % 1000 / 100);
+        if (flt_hz[sp->cutoff] < 1000) snprintf(b, n, "%d %uHz%s", sp->cutoff, flt_hz[sp->cutoff], sp->rev_knob == RK_CUT ? " K" : "");
+        else snprintf(b, n, "%d %u.%uk%s", sp->cutoff, flt_hz[sp->cutoff] / 1000, flt_hz[sp->cutoff] % 1000 / 100,
+                      sp->rev_knob == RK_CUT ? " K" : "");
         break;
     case P_RES:   snprintf(b, n, "%d", sp->reso); break;
     case P_ENVF:  snprintf(b, n, "%+d", sp->env_flt); break;
@@ -372,6 +400,12 @@ static void change(int i, int p, int d, int big)
     case P_APAN:   sp->auto_pan = (uint8_t)clampi(sp->auto_pan + (d > 0 ? 1 : -1), 0, AP_COUNT - 1); break;
     case P_LJIT:   sp->lvl_jit = (uint8_t)clampi(sp->lvl_jit + d * k, 0, 100); break;
     case P_DETUNE: sp->detune = (uint8_t)clampi(sp->detune + d * k, 0, 100); break;
+    case P_UNI: {                              /* off, 2..UNI_MAX */
+        int v = clampi((sp->unison ? sp->unison : 1) + (d > 0 ? 1 : -1), 1, UNI_MAX);
+        sp->unison = (uint8_t)(v < 2 ? 0 : v);
+        break;
+    }
+    case P_UNIDET: sp->uni_detune = (uint8_t)clampi(sp->uni_detune + d * k, 0, 100); break;
     case P_CHOP: {                             /* off, 2..64 */
         int v = clampi((sp->chop ? sp->chop : 1) + d * k, 1, CHOP_MAX);
         sp->chop = (uint8_t)(v < 2 ? 0 : v);
@@ -401,6 +435,8 @@ static void change(int i, int p, int d, int big)
     case P_WTMIP:  sp->wt_mip = d > 0; break;
     case P_VOL:   sp->vol = (uint8_t)clampi(sp->vol + d * k, 0, 127); break;
     case P_PAN:   sp->pan = (uint8_t)clampi(sp->pan + d * k, 0, 127); break;
+    case P_SEND:  sp->send = (uint8_t)clampi(sp->send + d * k, 0, 127); engine_params_changed(); break;
+    case P_SEND2: sp->send2 = (uint8_t)clampi(sp->send2 + d * k, 0, 127); engine_params_changed(); break;
     case P_TUNE:  sp->tune = (int8_t)clampi(sp->tune + d * (big ? 12 : 1), -24, 24); break;
     case P_FINE:  sp->fine = (int8_t)clampi(sp->fine + d * k, -50, 50); break;
     case P_ATT:   sp->attack = (uint8_t)clampi(sp->attack + d * k, 0, 127); break;
@@ -479,7 +515,7 @@ void sample_settings(void)
         }
         if ((redraw && uptime_ms() - last >= UI_DRAW_MS) || uptime_ms() - last > 150) {   /* faders: volume / pan */
             char t[TEXT_COLS + 1];
-            uint32_t t0 = cpu_us();
+            uint32_t t0 = TEST_US();
             app_draws++;
             gfx_clear();
             snprintf(t, sizeof t, "%s %02d %s%s", pg_name[page], i + 1, ks->smp ? ks->smp->name : "!missing",
@@ -490,7 +526,7 @@ void sample_settings(void)
                          vis[l->sel] == P_RESAMPLE ? "DO IT" : edit_on ? "*EDIT" : "EDIT");
             lcd_flush();
             led_set(LED_RECKEY, edit_on ? LED_ON : LED_OFF);
-            app_draw_us += cpu_us() - t0;
+            app_draw_us += TEST_US() - t0;
             last = uptime_ms();
             redraw = 0;
         }
@@ -499,14 +535,14 @@ void sample_settings(void)
             continue;
         app_events++;
         redraw = 1;
-        if (e.code == K_HOME || e.code == K_MENU || e.code == K_TRACK_EDIT) {
+        if (e.code == K_HOME || e.code == K_MENU || e.code == K_TRACK_EDIT || e.code == K_REVERB) {
             if (e.type != EV_PRESS) continue;
             led_set(LED_RECKEY, LED_OFF);
-            app_common_event(&e);           /* HOME, the system menu, the tracker */
+            app_common_event(&e);           /* HOME, the system menu, the tracker, FX */
             return;
         }
-        if ((e.code >= K_REC1 && e.code <= K_REC8) || e.code == K_STOP) {
-            app_common_event(&e);           /* pads play and select, STOP silences */
+        if ((e.code >= K_REC1 && e.code <= K_REC8) || e.code == K_STOP || e.code == K_ASSIGN) {
+            app_common_event(&e);           /* pads play and select, STOP silences, ASSIGN: REVERB knob */
             continue;
         }
         if (e.code == K_REC && e.type != EV_JOG) {

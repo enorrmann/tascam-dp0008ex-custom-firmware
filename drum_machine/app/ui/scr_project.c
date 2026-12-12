@@ -1,5 +1,5 @@
 /*
- * Project menu (home F3 PROY).  A project is a folder under
+ * Project menu (MENU -> Project).  A project is a folder under
  * /DRUMS/PROJECTS with project.ini, its kit (KITS/, one for now) and its
  * patterns (PATTERNS/, as many as wanted); everything is plain text and
  * saved by itself (app.c).  The last opened project is in /DRUMS/drums.ini.
@@ -9,6 +9,7 @@
 #include "app.h"
 #include "mempool.h"
 #include "bgcopy.h"
+#include "midifile.h"
 
 #define LIST_MAX 256
 static char names[LIST_MAX][DM_NAME_MAX];
@@ -57,17 +58,64 @@ static void free_name(char *buf, const char *base)
     }
 }
 
+/* MIDI track names: "NN sample"; 0 = not a kit sample (left out) */
+static const char *midi_name(void *ctx, int inst)
+{
+    static char b[DM_NAME_MAX + 4];
+    const struct kit_slot *ks;
+    const char *n, *e;
+    (void)ctx;
+    if (inst < 1 || inst > A.kit.size) return 0;
+    ks = &A.kit.s[inst - 1];
+    if (!ks->file[0]) return 0;
+    if (ks->smp) n = ks->smp->name, e = n + strlen(n);
+    else {
+        n = strrchr(ks->file, '/');
+        n = n ? n + 1 : ks->file;
+        e = strrchr(n, '.');
+        if (!e) e = n + strlen(n);
+    }
+    snprintf(b, sizeof b, "%02d %.*s", inst, (int)(e - n), n);
+    return b;
+}
+
+/* the current pattern -> <project>/MIDI/<pattern>.mid */
+static void export_midi(void)
+{
+    char path[DM_PATH_MAX], l1[24], l2[24];
+    int n, full;
+    size_t k;
+    project_dir(path, sizeof path, A.proj.name, "MIDI");
+    if (dm_mkdir(path)) { ui_message("Export MIDI", "could not create", "the MIDI folder"); return; }
+    k = strlen(path);
+    snprintf(path + k, sizeof path - k, "/%s" MIDI_EXT, A.proj.pattern);
+    gfx_clear();
+    ui_title("Exporting MIDI...");
+    lcd_flush();
+    n = midi_export(path, tracker_song(), A.proj.pattern, midi_name, 0, &full);
+    snprintf(l1, sizeof l1, "MIDI/%.12s" MIDI_EXT, A.proj.pattern);
+    if (n == -2) ui_message("Export MIDI", "not enough memory", 0);
+    else if (n < 0) ui_message("Export MIDI", "could not write", l1);
+    else {
+        snprintf(l2, sizeof l2, "%d note%s%s", n, n == 1 ? "" : "s", full ? " (too many)" : "");
+        ui_message("MIDI exported", l1, l2);
+    }
+}
+
 void project_menu(void)
 {
     static const char *const items[] = {
-        "Save", "Open project", "New project", "Duplicate project", "Rename project",
+        "Save", "Export MIDI", "Open project", "New project", "Duplicate project", "Rename project",
         "Delete project", "Kit size", "Clear kit", "Clear unused samples", "Memory",
-        "RAM/stream limit",
+        "RAM/stream limit", "FX (DSP)",
     };
     char t[24], name[DM_NAME_MAX];
     int sel;
     snprintf(t, sizeof t, "Proj: %s", A.proj.name);
     sel = ui_menu(t, items, sizeof items / sizeof items[0], 0);
+    if (sel == 1) { bg_wait(); export_midi(); return; }
+    if (sel > 1) sel--;                     /* the rest as numbered below */
+    if (sel == 11) { fx_screen(); return; }
     if (sel >= 0 && sel != 6 && sel != 9 && sel != 10) bg_wait();      /* file operations: copies done first */
     if (sel == 0) {
         int err = app_save_all();

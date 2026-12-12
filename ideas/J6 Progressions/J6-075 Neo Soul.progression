@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-075 Neo Soul",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [71,64,60,55] },
+{ "name": "C#", "role": "Normal", "notes": [71,64,61,56] },
+{ "name": "D", "role": "Normal", "notes": [72,65,62,57] },
+{ "name": "D#", "role": "Normal", "notes": [74,67,63,58] },
+{ "name": "E", "role": "Normal", "notes": [74,67,64,59] },
+{ "name": "F", "role": "Normal", "notes": [76,69,65,60] },
+{ "name": "F#", "role": "Normal", "notes": [76,70,66,61] },
+{ "name": "G", "role": "Normal", "notes": [78,71,67,62] },
+{ "name": "G#", "role": "Normal", "notes": [79,72,68,63] },
+{ "name": "A", "role": "Normal", "notes": [79,72,69,64] },
+{ "name": "A#", "role": "Normal", "notes": [81,74,70,65] },
+{ "name": "B", "role": "Normal", "notes": [81,74,71,66] }
+]
+}
+}

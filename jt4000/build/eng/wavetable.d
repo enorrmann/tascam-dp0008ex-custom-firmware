@@ -1,0 +1,21 @@
+build/eng/wavetable.o: eng/wavetable.c \
+ ../drum_machine/kernel/include/libc/string.h eng/xport.h eng/xhost.h \
+ eng/xeng.h eng/xdsp.h ../drum_machine/kernel/dsplib/dsplib.h \
+ ../drum_machine/kernel/dsplib/fltemac.h \
+ eng/../engines/sdk/examples/wavetable/tables.h \
+ ../drum_machine/kernel/include/libc/stdio.h \
+ ../drum_machine/kernel/include/kernel.h \
+ ../drum_machine/kernel/include/board.h \
+ ../drum_machine/kernel/include/mcf5249.h
+../drum_machine/kernel/include/libc/string.h:
+eng/xport.h:
+eng/xhost.h:
+eng/xeng.h:
+eng/xdsp.h:
+../drum_machine/kernel/dsplib/dsplib.h:
+../drum_machine/kernel/dsplib/fltemac.h:
+eng/../engines/sdk/examples/wavetable/tables.h:
+../drum_machine/kernel/include/libc/stdio.h:
+../drum_machine/kernel/include/kernel.h:
+../drum_machine/kernel/include/board.h:
+../drum_machine/kernel/include/mcf5249.h:

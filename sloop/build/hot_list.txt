@@ -1,0 +1,192 @@
+song                        122 .bss.song                        arm_start, arp_play, arp_tick, cho_bus.constprop.0, djf_process.constprop.0, drum_input, d
+PITCH_OCT                   768 .rodata.PITCH_OCT                analog_lp_pulse, analog_lp_pwm, analog_lp_saw, analog_lp_sine, analog_lp_tri, analog_rende  (over --max: stays)
+SVF_G                       256 .rodata.SVF_G                    analog_lp_pulse, analog_lp_pwm, analog_lp_saw, analog_lp_sine, analog_lp_tri, analog_rende
+trk_sq                     3832 .bss.trk_sq                      chain_notes, erase_step, events_block, ft_close, hold_marker_clear, hold_restart, lock_ste  (over --max: stays)
+ENGINES                      48 .rodata.ENGINES                  input_on, kb_map, lock_write, mix_part_run.constprop.0, mono_play, proj_apply, trk_note_of
+eng_arena_own                 3 .bss.eng_arena_own               drawbar_block, drawbar_note_on, drawbar_render, fm6_done, fm6_note_on, fm6_render, grain_b
+eng_arena_p                  12 .rodata.eng_arena_p              drawbar_block, drawbar_note_on, drawbar_render, fm6_done, fm6_note_on, fm6_render, grain_b
+ft_on                         1 .bss.ft_on                       arm_start, drum_input, events_block, ft_close, input_off, input_off_now, input_on, key_up,
+ft_trk                        1 .bss.ft_trk                      arm_start, drum_input, ft_close, input_off, input_off_now, input_on, key_up, kh_release, r
+ft_t                          4 .bss.ft_t                        arm_start, drum_input, events_block, ft_close, ft_note_off, input_on, roll_hit
+clk_pos                       4 .bss.clk_pos                     arp_tick, events_block, punch_process.constprop.0, roll_start, seq_reset_tracks, trk_grid
+rng_state                     4 .data.rng_state                  arp_step, arp_tick, drum_synth_on, mix_part_run.constprop.0, phys_note_on, phys_render
+IMA_IDX                       8 .rodata.IMA_IDX                  drum_on, drums_mix, gr_fill, grain_block, grain_render, sample_render
+SMP_DATA                      4 .bss.SMP_DATA                    drum_on, drums_mix, gr_fill, grain_block, grain_render, sample_render
+clk_beat                      4 .bss.clk_beat                    arp_tick, events_block, roll_start, seq_reset_tracks, seq_stop, trk_grid
+live_held                    64 .bss.live_held                   events_block, input_off_now, input_on, kh_release, live_has, seq_release
+roll                         72 .bss.roll                        events_block, key_up, roll_end, roll_hit, roll_start, seq_reset_tracks
+kh_set                       64 .bss.kh_set                      chord_revoice, input_off, input_on, key_up, live_has, seq_release
+IMA_STEP                    178 .rodata.IMA_STEP                 drums_mix, gr_fill, grain_block, grain_render, sample_render
+sus_wait                     64 .bss.sus_wait                    events_block, input_off, input_on, live_has, seq_release
+LANE_NOTE                    16 .rodata.LANE_NOTE                drum_input, events_block, kb_map, roll_end, roll_hit
+mo_set                       64 .bss.mo_set                      events_block, roll_end, seq_out_off, seq_out_on.isra.0, seq_release
+thr_rev                       4 .bss.thr_rev                     drums_mix, mix_part_run.constprop.0, sl_render, slicer_drums
+thr_dly                       4 .bss.thr_dly                     drums_mix, mix_part_run.constprop.0, sl_render, slicer_drums
+ENV_LIN                     512 .rodata.ENV_LIN                  esync_coef, formant_render, glide_set, mix_part_run.constprop.0
+dsu                        1464 .bss.dsu                         drum_on, dsu_defaults, events_block, proj_apply  (over --max: stays)
+stq                         128 .bss.stq                         events_block, strum_cancel, trk_all_off, trk_note_chord
+arrangement                  36 .bss.arrangement                 arr_valid.constprop.0, events_block, seq_start, srec_finish
+DIV_DEN                       6 .rodata.DIV_DEN                  arp_tick, events_block, roll_hit, trk_grid
+er_notes                     16 .bss.er_notes                    erase_step, erasing, key_down, key_up
+er_lanes                      2 .bss.er_lanes                    erase_step, erasing, key_down, key_up
+voice_budget                  4 .data.voice_budget               sl_render, trk_note_on, voice_room
+fm1_ms                        4 .bss.fm1_ms                      events_block, ft_close, sl_render
+voice_kills                   4 .bss.voice_kills                 sl_render, trk_note_on, voice_room
+FM6_LEVELLUT                 20 .rodata.FM6_LEVELLUT             fm6_done, fm6_env_advance.part.0, fm6_note_on
+fm6_lfo                      72 .bss.fm6_lfo                     fm6_block, fm6_note_on, fm6_sync
+DECAY_K                     256 .rodata.DECAY_K                  drum_on, drum_synth_on, drums_mix
+rec_wait                      1 .bss.rec_wait                    arm_start, events_block, seq_start
+arrangement_clock             8 .bss.arrangement_clock           events_block, seq_start, seq_stop
+live_bar                      4 .data.live_bar                   events_block, seq_reset_tracks, seq_stop
+srec                          1 .bss.srec                        events_block, seq_stop, srec_finish
+chain_n                       1 .bss.chain_n                     events_block, seq_start, seq_stop
+V.17                          4 .rodata.V.17                     drum_input, events_block, roll_hit
+ROLL_DEN                      5 .rodata.ROLL_DEN                 events_block, roll_hit, roll_start
+srec_n                        1 .bss.srec_n                      events_block, seq_stop, srec_finish
+srec_e                       32 .bss.srec_e                      events_block, seq_stop, srec_finish
+DIV_BEATS                     3 .rodata.DIV_BEATS                events_block, roll_hit, trk_grid
+kb_kind                      27 .bss.kb_kind                     chord_revoice, key_down, key_up
+kb_n                         27 .bss.kb_n                        chord_revoice, key_down, key_up
+kb_trk                       27 .bss.kb_trk                      chord_revoice, key_down, key_up
+kb_root                      27 .bss.kb_root                     chord_revoice, input_on, key_down
+kb_nt                       108 .bss.kb_nt                       chord_revoice, key_down, key_up
+in_key                        1 .bss.in_key                      chord_revoice, input_on, key_down
+W.14                         12 .rodata.W.14                     kb_map, key_down, punch_fx_of_key
+klo.6                        12 .bss.klo.6                       punch_process.constprop.0, px_kill_run.constprop.0
+khi.5                        12 .bss.khi.5                       punch_process.constprop.0, px_kill_run.constprop.0
+duck                         12 .data.duck                       mix_part_run.constprop.0, sl_render
+click                        16 .bss.click                       events_block, sl_render
+TX_SCALE.7                   16 .rodata.TX_SCALE.7               fm6_sanitize, sl_render
+LEVEL_Q12                   256 .rodata.LEVEL_Q12                ins_drive, mix_part_run.constprop.0
+ex_off                        4 .bss.ex_off                      drums_mix, mix_part_run.constprop.0
+LFO_INC                     512 .rodata.LFO_INC                  ins_swept, mix_part_run.constprop.0
+RATIO_Q8                     30 .rodata.RATIO_Q8                 digital_render, unison_spread
+FM6_EXP2                   4100 .rodata.FM6_EXP2                 fm6_render, unison_spread  (over --max: stays)
+ESYNC_UNITS                  50 .rodata.ESYNC_UNITS              esync_coef, esync_one
+ENV_EXP                     256 .rodata.ENV_EXP                  digital_render, esync_coef
+fm6_lfo_v                    12 .bss.fm6_lfo_v                   fm6_block, fm6_render
+fm6_lfo_d                    12 .bss.fm6_lfo_d                   fm6_block, fm6_render
+FM6_PENV_TAB                100 .rodata.FM6_PENV_TAB             fm6_note_on, fm6_render
+FM6_PENV_RATE               100 .rodata.FM6_PENV_RATE            fm6_note_on, fm6_render
+gr_wait                       3 .bss.gr_wait                     grain_block, grain_render
+formant_nz                    4 .data.formant_nz                 formant_note_on, formant_render
+mo_any                        1 .bss.mo_any                      events_block, seq_out_on.isra.0
+ci_on                         1 .bss.ci_on                       arm_start, events_block
+fm1_in                        8 .bss.fm1_in                      events_block, key_down
+ft_bars                       1 .bss.ft_bars                     events_block, ft_close
+ft_close_ms                   4 .bss.ft_close_ms                 events_block, ft_close
+ft_closed                     1 .bss.ft_closed                   events_block, ft_close
+live_req                      1 .data.live_req                   events_block, seq_stop
+fill_last_bar                 4 .data.fill_last_bar              events_block, seq_reset_tracks
+fill_arm                      1 .bss.fill_arm                    events_block, seq_stop
+fill_held                     1 .bss.fill_held                   events_block, seq_stop
+fill_bar_on                   1 .bss.fill_bar_on                 events_block, seq_stop
+kb_prev                       4 .bss.kb_prev                     events_block, key_down
+ly_lock                       1 .bss.ly_lock                     events_block, key_down
+ly_bit                       32 .bss.ly_bit                      events_block, key_down
+mono_hint                     1 .bss.mono_hint                   events_block, input_on
+rec_go                        1 .bss.rec_go                      arm_start, events_block
+sus_on                        4 .bss.sus_on                      events_block, input_off
+fm6_pend                      1 .bss.fm6_pend                    events_block, fm6_track_loaded
+click_last                    4 .data.click_last                 events_block, seq_reset_tracks
+drum_mute                     2 .bss.drum_mute                   events_block, key_down
+proj_slot                 15264 .bss.proj_slot                   events_block, seq_start  (over --max: stays)
+undo_sess                     4 .data.undo_sess                  ft_close, key_down
+er_trk                        1 .bss.er_trk                      erasing, key_down
+kb_oct                       27 .bss.kb_oct                      input_on, key_down
+in_chord                      4 .bss.in_chord                    input_on, key_down
+in_chord_n                    4 .bss.in_chord_n                  input_on, key_down
+in_chord_i                    4 .bss.in_chord_i                  input_on, key_down
+lk_w                          4 .bss.lk_w                        key_down, key_up
+lk_r                          4 .bss.lk_r                        key_down, key_up
+lk_q                         32 .bss.lk_q                        key_down, key_up
+CSWTCH.1754                  40 .rodata.CSWTCH.1754              chord_revoice, key_down
+master_cur                    4 .data.master_cur                 mix_post
+lce                          16 .bss.lce                         mix_post
+lc_l2                         4 .bss.lc_l2                       mix_post
+lc_r2                         4 .bss.lc_r2                       mix_post
+dce_r                         4 .bss.dce_r                       mix_post
+lc_l1                         4 .bss.lc_l1                       mix_post
+lc_r1                         4 .bss.lc_r1                       mix_post
+dc_l                          4 .bss.dc_l                        mix_post
+dce_l                         4 .bss.dce_l                       mix_post
+dc_r                          4 .bss.dc_r                        mix_post
+fx_lowcut                     1 .bss.fx_lowcut                   mix_post
+kl.4                        128 .bss.kl.4                        punch_process.constprop.0
+kr.3                        128 .bss.kr.3                        punch_process.constprop.0
+punch_ring                65536 .bss.punch_ring                  punch_process.constprop.0  (over --max: stays)
+DIV.2                         8 .rodata.DIV.2                    punch_process.constprop.0
+dust                         32 .data.dust                       dust_process.constprop.0
+thr_req                       1 .bss.thr_req                     sl_render
+thr_ed                        1 .bss.thr_ed                      sl_render
+rev_frz                       1 .bss.rev_frz                     sl_render
+ms_frac                       4 .bss.ms_frac                     sl_render
+shed_count                    4 .bss.shed_count                  sl_render
+BARS.10                       5 .rodata.BARS.10                  sl_render
+tr.8                        128 .bss.tr.8                        sl_render
+tl.9                        128 .bss.tl.9                        sl_render
+seed.11                       4 .data.seed.11                    mix_part_run.constprop.0
+SL_DEN                        6 .rodata.SL_DEN                   slicer_track
+SL_PAT                       32 .rodata.SL_PAT                   slicer_track
+INS_HOLD                     16 .rodata.INS_HOLD                 ins_drive
+PH_A                         66 .rodata.PH_A                     ins_swept
+LSYNC_PULSES                 22 .rodata.LSYNC_PULSES             lfo_sync_inc
+NOISE_TAPS                   32 .rodata.NOISE_TAPS               noise_render
+NOISE_SEQ                   176 .rodata.NOISE_SEQ                noise_render
+PHYS_GAIN                    16 .rodata.PHYS_GAIN                phys_render
+PHYS_DETUNE                   3 .rodata.PHYS_DETUNE              phys_symp_pitches.isra.0
+PX_MEMB_IDEAL                40 .rodata.PX_MEMB_IDEAL            px_memb_block
+PX_MEMB_LOADED               40 .rodata.PX_MEMB_LOADED           px_memb_block
+PX_MEMB_M                    10 .rodata.PX_MEMB_M                px_memb_block
+phys_lay                      3 .bss.phys_lay                    phys_slot_of.part.0
+FM6_PMS                       8 .rodata.FM6_PMS                  fm6_render
+FM6_AMSENS                   16 .rodata.FM6_AMSENS               fm6_render
+FM6_STATICS                 308 .rodata.FM6_STATICS              fm6_env_advance.part.0
+GR_HANN                     514 .rodata.GR_HANN                  grain_render  (over --max: stays)
+GR_NORM                      26 .rodata.GR_NORM                  grain_render
+DRW_LV                       18 .rodata.DRW_LV                   drawbar_block
+DRW_FOLD_LIM                 36 .rodata.DRW_FOLD_LIM             drawbar_render
+TRIO_SETS                   160 .rodata.TRIO_SETS                trio_render
+TRIO_MIX                     24 .rodata.TRIO_MIX                 trio_render
+STEP_DUTY.26                  4 .rodata.STEP_DUTY.26             lofi_render
+transport_req                 1 .bss.transport_req               events_block
+ci_u                          4 .bss.ci_u                        events_block
+ci_beat                       1 .bss.ci_beat                     events_block
+click_n                       4 .bss.click_n                     events_block
+mco_play                      1 .bss.mco_play                    events_block
+mco_u                         4 .bss.mco_u                       events_block
+ft_btn_mask                   4 .bss.ft_btn_mask                 events_block
+ft_drop_mask                  4 .bss.ft_drop_mask                events_block
+ft_btn_prev                   4 .bss.ft_btn_prev                 events_block
+route_was.23                  1 .bss.route_was.23                events_block
+fill_now                      1 .bss.fill_now                    events_block
+panic_req                     1 .bss.panic_req                   events_block
+midi_sel_on                1024 .bss.midi_sel_on                 events_block  (over --max: stays)
+ch_sus                       16 .bss.ch_sus                      events_block
+ch_bend                      16 .bss.ch_bend                     events_block
+chans_was.22                  4 .data.chans_was.22               events_block
+arp_keep_req                  1 .bss.arp_keep_req                events_block
+mi_pen                       16 .bss.mi_pen                      events_block
+mi_trk_held                  64 .bss.mi_trk_held                 events_block
+aud_lanes                     4 .bss.aud_lanes                   events_block
+aud_lvl                       4 .bss.aud_lvl                     events_block
+dsu_aud_vel                   1 .bss.dsu_aud_vel                 events_block
+dsu_aud_k                     1 .bss.dsu_aud_k                   events_block
+dsu_aud_lane                  1 .bss.dsu_aud_lane                events_block
+DS_LANE_NOTE                 16 .rodata.DS_LANE_NOTE             events_block
+mi_r                          4 .bss.mi_r                        events_block
+mi_w                          4 .bss.mi_w                        events_block
+midi_in_lost                  1 .bss.midi_in_lost                events_block
+mclk                         42 .bss.mclk                        events_block
+live_sec                      1 .data.live_sec                   events_block
+chain_sec                     8 .bss.chain_sec                   events_block
+chain_i                       1 .bss.chain_i                     events_block
+chain_bars                    1 .bss.chain_bars                  events_block
+mo_ch                         4 .bss.mo_ch                       seq_out_on.isra.0
+pen_n                         1 .data.pen_n                      key_down
+undo_erase_sess               4 .bss.undo_erase_sess             key_down
+er_mute                       1 .bss.er_mute                     key_down
+dyn_bit                       8 .bss.dyn_bit                     key_down
+kb_grid                       1 .bss.kb_grid                     key_down
+kh_mo                        64 .bss.kh_mo                       key_up
+5961 bytes to move

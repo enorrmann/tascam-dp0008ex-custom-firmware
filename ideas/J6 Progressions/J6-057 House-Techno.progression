@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-057 House-Techno",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [60,55,49,48] },
+{ "name": "C#", "role": "Normal", "notes": [60,56,53,49] },
+{ "name": "D", "role": "Normal", "notes": [60,57,53,50] },
+{ "name": "D#", "role": "Normal", "notes": [61,58,56,51] },
+{ "name": "E", "role": "Normal", "notes": [63,58,56,52] },
+{ "name": "F", "role": "Normal", "notes": [60,56,55,53] },
+{ "name": "F#", "role": "Normal", "notes": [65,48,58,54] },
+{ "name": "G", "role": "Normal", "notes": [65,50,58,55] },
+{ "name": "G#", "role": "Normal", "notes": [67,62,60,56] },
+{ "name": "A", "role": "Normal", "notes": [67,61,60,57] },
+{ "name": "A#", "role": "Normal", "notes": [65,60,54,46] },
+{ "name": "B", "role": "Normal", "notes": [58,55,53,48] }
+]
+}
+}

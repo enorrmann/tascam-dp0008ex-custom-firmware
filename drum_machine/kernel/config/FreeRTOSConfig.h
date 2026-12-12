@@ -41,14 +41,18 @@
 
 /* Hooks */
 #define configUSE_IDLE_HOOK                      0
-#define configUSE_TICK_HOOK                      0
+#define configUSE_TICK_HOOK                      1   /* 1.56: the jog (panel.c scan_jog) */
 #define configCHECK_FOR_STACK_OVERFLOW           1
 #define configUSE_MALLOC_FAILED_HOOK             1
 #define configUSE_DAEMON_TASK_STARTUP_HOOK       0
 #define configUSE_SB_COMPLETED_CALLBACK          0
 
 /* Stats */
-#define configGENERATE_RUN_TIME_STATS            1    /* per-task CPU time (sys_cpu_log) */
+#if defined(DM_TEST) || defined(DM_RTSTATS)           /* per-task CPU time: test builds (DM_RTSTATS: an app's CPU log) */
+#define configGENERATE_RUN_TIME_STATS            1
+#else
+#define configGENERATE_RUN_TIME_STATS            0
+#endif
 #define configUSE_TRACE_FACILITY                 1
 #ifndef __ASSEMBLER__
 #include <stdint.h>

@@ -61,7 +61,7 @@ int dmf_fastseek(dmfile *f)
     return -1;
 }
 
-uint32_t dm_us(void) { return cpu_us(); }
+uint32_t dm_us(void) { return TEST_US(); }   /* stream / import stats: test build only */
 
 int dm_fragments(const char *path)
 {

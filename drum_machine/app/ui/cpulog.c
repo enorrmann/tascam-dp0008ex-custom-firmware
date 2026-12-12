@@ -27,12 +27,24 @@
  *            drw = ms drawing (incl. LCD), lcd = ms in lcd_flush, pg = LCD
  *            pages sent (of 8 per redraw), ctl = ms in faders/LEDs/meters,
  *            sav = ms in the autosave check (kit + pattern hash)
+ *   fx       DSP effect (dspfx.c, last status report of the runtime): up/DOWN,
+ *            module, d = rate divider, m = mode (0 run 1 mute 2 thru),
+ *            st = reports received, L = DSP load %, mx = longest frame (us,
+ *            budget 22.7), ov / un = DSP input overruns / output underruns
+ *            (64-frame windows, total), in / out = peaks (16-bit), c = commands
+ *            ok / bad, ld = loads ok / failed, f = faults, pool = bytes of
+ *            effect memory, stl = input stalls, x = last exception
+ *            (format@pc), rx = status bytes / bad reports
+ *   snd      send interrupts, frames sent as zeros (ring empty), frames
+ *            dropped (ring full), late interrupts (IIS2 TX under/overrun),
+ *            return resyncs, lat = wet latency (frames)
  */
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
 #include "app.h"
 #include "audio.h"
+#include "dspfx.h"
 #include "sstream.h"
 #include "FreeRTOS.h"
 #include "task.h"
@@ -111,6 +123,9 @@ static void line(uint32_t el)
     {
         uint32_t lus, lpg, lfl;
         lcd_stats(&lus, &lpg, &lfl);
+        char fx[200];
+        dspfx_stats(fx, sizeof fx);
+        put("%s", fx);
         put(" | ui %c ev%u dr%u drw%u lcd%u pg%u ctl%u sav%u\r\n", "hts"[app_where < 3 ? app_where : 0],
             (unsigned)(app_events - ev0), (unsigned)(app_draws - dr0),
             (unsigned)((app_draw_us - dw0) / 1000), (unsigned)((lus - lus0) / 1000),
@@ -151,8 +166,8 @@ static void cpulog_task(void *arg)
 /* UI, before the card may leave (system menu / USB): the lines so far */
 void cpulog_flush(void)
 {
-#ifdef DM_NOLOG
-    return;
+#ifndef DM_TEST
+    return;                                 /* measurements: test build only */
 #endif
     if (!mtx) return;
     xSemaphoreTake(mtx, portMAX_DELAY);
@@ -162,8 +177,8 @@ void cpulog_flush(void)
 
 void cpulog_start(void)
 {
-#ifdef DM_NOLOG
-    return;                                 /* release build: no /CPU.LOG */
+#ifndef DM_TEST
+    return;                                 /* measurements: test build only (no /CPU.LOG) */
 #endif
     mtx = xSemaphoreCreateMutex();
     xTaskCreate(cpulog_task, "cpulog", 1024, NULL, 6, NULL);

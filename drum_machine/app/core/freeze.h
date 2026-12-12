@@ -5,7 +5,8 @@
  * plays that copy as a plain voice: no filter, grains, crossfade or pitch
  * envelope per note, only resampling for the note's pitch.  Live on the
  * copy: the note, velocity (Vel sens), volume, pan, release, choke,
- * detune, auto pan, level jitter.
+ * detune, auto pan, level jitter.  Unison is baked: all its voices are
+ * in the copy, which then plays as one voice (the cheap way to a supersaw).
  *
  * Off is lossless: the copy is dropped (and its file deleted), the sample
  * and its settings were never changed.  Every time freeze is turned on, or

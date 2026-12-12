@@ -1,7 +1,7 @@
 # DP-008EX kernel (FreeRTOS + FatFs) and the dual-boot firmware image.
 #
 #   make            kernel only: build/kernel.bin (+ .elf, .map, size report)
-#   make image      out/DP008E22_kernel.101 = stock firmware + kboot + kernel
+#   make image      out/kernel.101 = stock firmware + kboot + kernel
 #   make clean
 #
 # Needs: binutils-m68k-linux-gnu gcc-m68k-linux-gnu python3 (fwkit).
@@ -59,7 +59,7 @@ $(B)/kernel.bin: $(B)/kernel.elf
 	@python3 tools/kcheck.py $< $@
 
 # ---- firmware image (dual boot): stock TASCAM firmware + kboot + kernel ----
-IMAGE := out/DP008E22_kernel.101
+IMAGE := out/kernel.101
 
 image: $(B)/kernel.bin
 	@mkdir -p out

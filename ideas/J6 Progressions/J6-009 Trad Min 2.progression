@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-009 Trad Min 2",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [72,67,63,48] },
+{ "name": "C#", "role": "Normal", "notes": [68,65,61,49] },
+{ "name": "D", "role": "Normal", "notes": [68,65,62,50] },
+{ "name": "D#", "role": "Normal", "notes": [71,67,63,51] },
+{ "name": "E", "role": "Normal", "notes": [71,67,64,52] },
+{ "name": "F", "role": "Normal", "notes": [68,65,60,41] },
+{ "name": "F#", "role": "Normal", "notes": [69,63,60,42] },
+{ "name": "G", "role": "Normal", "notes": [67,62,59,43] },
+{ "name": "G#", "role": "Normal", "notes": [60,63,68,44] },
+{ "name": "A", "role": "Normal", "notes": [67,63,60,45] },
+{ "name": "A#", "role": "Normal", "notes": [70,65,62,46] },
+{ "name": "B", "role": "Normal", "notes": [71,65,62,47] }
+]
+}
+}

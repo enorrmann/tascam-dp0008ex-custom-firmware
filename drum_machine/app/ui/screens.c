@@ -4,8 +4,8 @@
  *
  * Controls: REC1-8 play (and select) the 8 samples of the bank, jog / <<|
  * |>> move (the bank follows the selection), F1-F4 soft keys, fader / PAN n
- * = volume / pan of the bank's sample n, MASTER = master, MENU = system
- * menu, HOME = this main screen.
+ * = volume / pan of the bank's sample n, MASTER = master, MENU = main
+ * menu (Project / System), HOME = this main screen.
  */
 #include <stdio.h>
 #include <string.h>
@@ -51,7 +51,7 @@ void home_draw(void)
     ui_list_init(&l, A.kit.size, 6);
     ui_list_set(&l, A.sel);
     ui_list_draw(&l, 1, home_item, 0);
-    gfx_softkeys("CLEAR", "EDIT", "PROJ", "SAMPL");
+    gfx_softkeys("CLEAR", "EDIT", "", "SAMPL");
 }
 
 static void sample_info(const char *file, int slot);
@@ -80,7 +80,6 @@ void home_event(const struct panel_event *e)
         if (browser_pick(s->file[0] ? "Replace sample" : "Add sample", f, sizeof f))
             app_set_slot(A.sel, f);
     }
-    if (ui_pressed(e, K_F3)) project_menu();
     if (ui_pressed(e, K_F2) && s->file[0]) sample_settings();
 }
 

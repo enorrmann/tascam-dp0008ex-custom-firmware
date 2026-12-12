@@ -1,0 +1,2642 @@
+
+Discarded input sections
+
+ .text          0x00000000        0x0 build/k/src/main.o
+ .data          0x00000000        0x0 build/k/src/main.o
+ .bss           0x00000000        0x0 build/k/src/main.o
+ .comment       0x00000000       0x20 build/k/src/main.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/main.o
+ .text          0x00000000        0x0 build/k/src/cpu.o
+ .data          0x00000000        0x0 build/k/src/cpu.o
+ .bss           0x00000000        0x0 build/k/src/cpu.o
+ .text.irq_restore
+                0x00000000        0x8 build/k/src/cpu.o
+ .text.hw_reboot
+                0x00000000        0x8 build/k/src/cpu.o
+ .rodata.flash_probe.str1.1
+                0x00000000       0x94 build/k/src/cpu.o
+ .text.flash_probe
+                0x00000000       0xf8 build/k/src/cpu.o
+ .comment       0x00000000       0x20 build/k/src/cpu.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/cpu.o
+ .text          0x00000000        0x0 build/k/src/log.o
+ .data          0x00000000        0x0 build/k/src/log.o
+ .bss           0x00000000        0x0 build/k/src/log.o
+ .text.klog_total
+                0x00000000        0x4 build/k/src/log.o
+ .text.klog_line
+                0x00000000       0x22 build/k/src/log.o
+ .text.klog_stamp
+                0x00000000        0x4 build/k/src/log.o
+ .bss.lines     0x00000000     0x1f40 build/k/src/log.o
+ .comment       0x00000000       0x20 build/k/src/log.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/log.o
+ .text          0x00000000        0x0 build/k/src/printf.o
+ .data          0x00000000        0x0 build/k/src/printf.o
+ .bss           0x00000000        0x0 build/k/src/printf.o
+ .comment       0x00000000       0x20 build/k/src/printf.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/printf.o
+ .text          0x00000000        0x0 build/k/src/libc.o
+ .data          0x00000000        0x0 build/k/src/libc.o
+ .bss           0x00000000        0x0 build/k/src/libc.o
+ .text.memmove  0x00000000       0x52 build/k/src/libc.o
+ .text.strncmp  0x00000000       0x4e build/k/src/libc.o
+ .text.strcat   0x00000000       0x28 build/k/src/libc.o
+ .comment       0x00000000       0x20 build/k/src/libc.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/libc.o
+ .text          0x00000000        0x0 build/k/src/panic.o
+ .data          0x00000000        0x0 build/k/src/panic.o
+ .bss           0x00000000        0x0 build/k/src/panic.o
+ .comment       0x00000000       0x20 build/k/src/panic.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/panic.o
+ .text          0x00000000        0x0 build/k/src/qspi.o
+ .data          0x00000000        0x0 build/k/src/qspi.o
+ .bss           0x00000000        0x0 build/k/src/qspi.o
+ .comment       0x00000000       0x20 build/k/src/qspi.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/qspi.o
+ .text          0x00000000        0x0 build/k/src/lcd.o
+ .data          0x00000000        0x0 build/k/src/lcd.o
+ .bss           0x00000000        0x0 build/k/src/lcd.o
+ .text.lcd_stats
+                0x00000000       0x1c build/k/src/lcd.o
+ .text.lcd_set_overlay
+                0x00000000        0xc build/k/src/lcd.o
+ .text.lcd_contrast
+                0x00000000       0x38 build/k/src/lcd.o
+ .comment       0x00000000       0x20 build/k/src/lcd.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/lcd.o
+ .text          0x00000000        0x0 build/k/src/gfx.o
+ .data          0x00000000        0x0 build/k/src/gfx.o
+ .bss           0x00000000        0x0 build/k/src/gfx.o
+ .text.gfx_hline
+                0x00000000       0x20 build/k/src/gfx.o
+ .comment       0x00000000       0x20 build/k/src/gfx.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/gfx.o
+ .text          0x00000000        0x0 build/k/src/panel.o
+ .data          0x00000000        0x0 build/k/src/panel.o
+ .bss           0x00000000        0x0 build/k/src/panel.o
+ .rodata.key_name.str1.1
+                0x00000000        0x6 build/k/src/panel.o
+ .text.key_name
+                0x00000000       0x2e build/k/src/panel.o
+ .text.panel_jog_total
+                0x00000000        0x8 build/k/src/panel.o
+ .text.panel_keys_down
+                0x00000000        0x8 build/k/src/panel.o
+ .text.panel_fader
+                0x00000000       0x1a build/k/src/panel.o
+ .text.panel_fader_raw
+                0x00000000       0x1a build/k/src/panel.o
+ .text.panel_leds
+                0x00000000       0x12 build/k/src/panel.o
+ .text.panel_led_gpio
+                0x00000000       0x1c build/k/src/panel.o
+ .text.led_name
+                0x00000000       0x1e build/k/src/panel.o
+ .text.led_get  0x00000000       0x20 build/k/src/panel.o
+ .text.key_led  0x00000000       0x4c build/k/src/panel.o
+ .text.panel_misc_inputs
+                0x00000000       0x34 build/k/src/panel.o
+ .text.panel_suspend
+                0x00000000       0x24 build/k/src/panel.o
+ .text.panel_fader_log
+                0x00000000        0xc build/k/src/panel.o
+ .text.panel_adc_late
+                0x00000000        0x8 build/k/src/panel.o
+ .text.panel_fader_last
+                0x00000000       0x2a build/k/src/panel.o
+ .rodata.CSWTCH.111
+                0x00000000       0x17 build/k/src/panel.o
+ .rodata.str1.1
+                0x00000000       0xad build/k/src/panel.o
+ .rodata.n.3    0x00000000       0x38 build/k/src/panel.o
+ .rodata.names  0x00000000       0x88 build/k/src/panel.o
+ .comment       0x00000000       0x20 build/k/src/panel.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/panel.o
+ .text          0x00000000        0x0 build/k/src/sd.o
+ .data          0x00000000        0x0 build/k/src/sd.o
+ .bss           0x00000000        0x0 build/k/src/sd.o
+ .text.sd_stat_reads
+                0x00000000        0x8 build/k/src/sd.o
+ .text.sd_stat_writes
+                0x00000000        0x8 build/k/src/sd.o
+ .text.sd_read_le16
+                0x00000000       0x80 build/k/src/sd.o
+ .text.sd_set_mode
+                0x00000000       0x36 build/k/src/sd.o
+ .text.sd_high_speed
+                0x00000000       0x1c build/k/src/sd.o
+ .text.sd_reinit
+                0x00000000       0x26 build/k/src/sd.o
+ .text.sd_probe_nodata
+                0x00000000       0x2c build/k/src/sd.o
+ .comment       0x00000000       0x20 build/k/src/sd.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/sd.o
+ .text          0x00000000        0x0 build/k/src/sdhost.o
+ .data          0x00000000        0x0 build/k/src/sdhost.o
+ .bss           0x00000000        0x0 build/k/src/sdhost.o
+ .text.sdh_set_fast_rx
+                0x00000000        0xc build/k/src/sdhost.o
+ .text.sdh_set_swap
+                0x00000000        0xc build/k/src/sdhost.o
+ .text.sdh_set_mode
+                0x00000000       0x52 build/k/src/sdhost.o
+ .text.sdh_hs_on
+                0x00000000        0x8 build/k/src/sdhost.o
+ .text.sdh_set_tx_loop
+                0x00000000        0xc build/k/src/sdhost.o
+ .text.sdh_write_multi_on
+                0x00000000       0x18 build/k/src/sdhost.o
+ .text.sdh_set_wdiv
+                0x00000000        0xc build/k/src/sdhost.o
+ .text.sdh_write_defaults
+                0x00000000       0x22 build/k/src/sdhost.o
+ .text.sdh_set_preerase
+                0x00000000       0x12 build/k/src/sdhost.o
+ .text.sdh_probe_nodata
+                0x00000000      0x1e8 build/k/src/sdhost.o
+ .rodata.sdh_bench.str1.1
+                0x00000000       0x40 build/k/src/sdhost.o
+ .text.sdh_bench
+                0x00000000      0x162 build/k/src/sdhost.o
+ .bss.sdram_word.0
+                0x00000000        0x4 build/k/src/sdhost.o
+ .rodata.str1.1
+                0x00000000       0x74 build/k/src/sdhost.o
+ .rodata.t.1    0x00000000       0x90 build/k/src/sdhost.o
+ .comment       0x00000000       0x20 build/k/src/sdhost.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/sdhost.o
+ .text          0x00000000        0x0 build/k/src/usb.o
+ .data          0x00000000        0x0 build/k/src/usb.o
+ .bss           0x00000000        0x0 build/k/src/usb.o
+ .comment       0x00000000       0x20 build/k/src/usb.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/usb.o
+ .text          0x00000000        0x0 build/k/src/fs.o
+ .data          0x00000000        0x0 build/k/src/fs.o
+ .bss           0x00000000        0x0 build/k/src/fs.o
+ .text.get_fattime
+                0x00000000        0x8 build/k/src/fs.o
+ .comment       0x00000000       0x20 build/k/src/fs.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/fs.o
+ .text          0x00000000        0x0 build/k/src/mempool.o
+ .data          0x00000000        0x0 build/k/src/mempool.o
+ .bss           0x00000000        0x0 build/k/src/mempool.o
+ .text.pool_largest
+                0x00000000        0xe build/k/src/mempool.o
+ .comment       0x00000000       0x20 build/k/src/mempool.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/mempool.o
+ .text          0x00000000        0x0 build/k/src/stream.o
+ .data          0x00000000        0x0 build/k/src/stream.o
+ .bss           0x00000000        0x0 build/k/src/stream.o
+ .text.fill     0x00000000       0xee build/k/src/stream.o
+ .text.stream_task
+                0x00000000      0x26a build/k/src/stream.o
+ .rodata.stream_service_start.str1.1
+                0x00000000        0x7 build/k/src/stream.o
+ .text.stream_service_start
+                0x00000000       0x3e build/k/src/stream.o
+ .text.stream_open
+                0x00000000       0xd0 build/k/src/stream.o
+ .text.stream_close
+                0x00000000       0x5e build/k/src/stream.o
+ .text.stream_read
+                0x00000000      0x100 build/k/src/stream.o
+ .text.stream_avail
+                0x00000000       0x4a build/k/src/stream.o
+ .text.stream_done
+                0x00000000       0x54 build/k/src/stream.o
+ .text.stream_restart
+                0x00000000       0x4e build/k/src/stream.o
+ .bss.task      0x00000000        0x4 build/k/src/stream.o
+ .bss.rq        0x00000000        0x4 build/k/src/stream.o
+ .bss.st        0x00000000     0x25e0 build/k/src/stream.o
+ .comment       0x00000000       0x20 build/k/src/stream.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/stream.o
+ .text          0x00000000        0x0 build/k/src/audio.o
+ .data          0x00000000        0x0 build/k/src/audio.o
+ .bss           0x00000000        0x0 build/k/src/audio.o
+ .text.audio_hb_mode
+                0x00000000       0x18 build/k/src/audio.o
+ .text.audio_prof
+                0x00000000       0x16 build/k/src/audio.o
+ .text.audio_hw_ok
+                0x00000000        0x8 build/k/src/audio.o
+ .text.audio_pause
+                0x00000000       0x96 build/k/src/audio.o
+ .text.audio_tap
+                0x00000000        0x8 build/k/src/audio.o
+ .text.audio_tap_pos
+                0x00000000        0x8 build/k/src/audio.o
+ .text.audio_dac_from_dsp
+                0x00000000       0x1a build/k/src/audio.o
+ .text.audio_frames
+                0x00000000        0x8 build/k/src/audio.o
+ .text.audio_load_pct
+                0x00000000        0x8 build/k/src/audio.o
+ .text.audio_overruns
+                0x00000000        0x8 build/k/src/audio.o
+ .text.audio_capture_start
+                0x00000000        0xe build/k/src/audio.o
+ .text.audio_capture_done
+                0x00000000       0x26 build/k/src/audio.o
+ .text.audio_capture_arm
+                0x00000000       0x1a build/k/src/audio.o
+ .text.audio_queued
+                0x00000000       0x4a build/k/src/audio.o
+ .bss.tap_w     0x00000000        0x4 build/k/src/audio.o
+ .data.cap_ipos
+                0x00000000        0x4 build/k/src/audio.o
+ .data.cap_pos  0x00000000        0x4 build/k/src/audio.o
+ .bss.cap_in3   0x00000000     0x8000 build/k/src/audio.o
+ .bss.cap_in1   0x00000000     0x8000 build/k/src/audio.o
+ .bss.cap_out   0x00000000     0x8000 build/k/src/audio.o
+ .bss.audio_in_peak
+                0x00000000       0x10 build/k/src/audio.o
+ .bss.audio_render_n
+                0x00000000        0x4 build/k/src/audio.o
+ .bss.audio_render_sum_us
+                0x00000000        0x4 build/k/src/audio.o
+ .bss.audio_render_max_us
+                0x00000000        0x4 build/k/src/audio.o
+ .bss.overruns  0x00000000        0x4 build/k/src/audio.o
+ .bss.load_pct  0x00000000        0x4 build/k/src/audio.o
+ .comment       0x00000000       0x20 build/k/src/audio.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/audio.o
+ .text          0x00000000        0x0 build/k/src/dsp.o
+ .data          0x00000000        0x0 build/k/src/dsp.o
+ .bss           0x00000000        0x0 build/k/src/dsp.o
+ .text.dsp_send_raw
+                0x00000000       0x44 build/k/src/dsp.o
+ .rodata.dsp_command.str1.1
+                0x00000000       0x21 build/k/src/dsp.o
+ .text.dsp_command
+                0x00000000       0x9e build/k/src/dsp.o
+ .rodata.dsp_log_rx.str1.1
+                0x00000000       0x16 build/k/src/dsp.o
+ .text.dsp_log_rx
+                0x00000000       0x98 build/k/src/dsp.o
+ .text.dsp_osc  0x00000000       0x3e build/k/src/dsp.o
+ .text.dsp_heartbeats
+                0x00000000       0x22 build/k/src/dsp.o
+ .rodata.dsp_start.str1.1
+                0x00000000       0xd6 build/k/src/dsp.o
+ .text.dsp_start
+                0x00000000      0x33a build/k/src/dsp.o
+ .rodata.byp.0  0x00000000        0x8 build/k/src/dsp.o
+ .rodata.rst.1  0x00000000        0x8 build/k/src/dsp.o
+ .rodata.open_b.2
+                0x00000000        0x2 build/k/src/dsp.o
+ .rodata.open_a.3
+                0x00000000        0x2 build/k/src/dsp.o
+ .rodata.mode7.4
+                0x00000000        0x2 build/k/src/dsp.o
+ .rodata.osc.5  0x00000000        0xd build/k/src/dsp.o
+ .rodata.ping.6
+                0x00000000        0x5 build/k/src/dsp.o
+ .comment       0x00000000       0x20 build/k/src/dsp.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/dsp.o
+ .text          0x00000000        0x0 build/k/src/dspfx.o
+ .data          0x00000000        0x0 build/k/src/dspfx.o
+ .bss           0x00000000        0x0 build/k/src/dspfx.o
+ .text.dspfx_count
+                0x00000000        0x8 build/k/src/dspfx.o
+ .text.dspfx_send_mode
+                0x00000000       0x2c build/k/src/dspfx.o
+ .text.dspfx_param
+                0x00000000       0x1a build/k/src/dspfx.o
+ .text.dspfx_set_bpm
+                0x00000000       0x8c build/k/src/dspfx.o
+ .text.dspfx_presets_reset
+                0x00000000       0x4e build/k/src/dspfx.o
+ .text.dspfx_value_name
+                0x00000000       0xd0 build/k/src/dspfx.o
+ .text.dspfx_stats
+                0x00000000        0xe build/k/src/dspfx.o
+ .comment       0x00000000       0x20 build/k/src/dspfx.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/dspfx.o
+ .text          0x00000000        0x0 build/k/src/uikit.o
+ .data          0x00000000        0x0 build/k/src/uikit.o
+ .bss           0x00000000        0x0 build/k/src/uikit.o
+ .comment       0x00000000       0x20 build/k/src/uikit.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/uikit.o
+ .text          0x00000000        0x0 build/k/src/sys.o
+ .data          0x00000000        0x0 build/k/src/sys.o
+ .bss           0x00000000        0x0 build/k/src/sys.o
+ .comment       0x00000000       0x20 build/k/src/sys.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/sys.o
+ .text          0x00000000        0x0 build/k/src/dsplib_init.o
+ .data          0x00000000        0x0 build/k/src/dsplib_init.o
+ .bss           0x00000000        0x0 build/k/src/dsplib_init.o
+ .text.dsplib_emac_ok
+                0x00000000        0xe build/k/src/dsplib_init.o
+ .comment       0x00000000       0x20 build/k/src/dsplib_init.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/dsplib_init.o
+ .text          0x00000000        0x0 build/k/src/kfile.o
+ .data          0x00000000        0x0 build/k/src/kfile.o
+ .bss           0x00000000        0x0 build/k/src/kfile.o
+ .text.kf_remove
+                0x00000000       0x1e build/k/src/kfile.o
+ .text.kf_list  0x00000000      0x204 build/k/src/kfile.o
+ .comment       0x00000000       0x20 build/k/src/kfile.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/kfile.o
+ .text          0x00000000        0x0 build/k/src/ctl.o
+ .data          0x00000000        0x0 build/k/src/ctl.o
+ .bss           0x00000000        0x0 build/k/src/ctl.o
+ .rodata.ctl_name.str1.1
+                0x00000000       0x1b build/k/src/ctl.o
+ .text.ctl_name
+                0x00000000       0x7a build/k/src/ctl.o
+ .comment       0x00000000       0x20 build/k/src/ctl.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/ctl.o
+ .text          0x00000000        0x0 build/k/src/fxui.o
+ .data          0x00000000        0x0 build/k/src/fxui.o
+ .bss           0x00000000        0x0 build/k/src/fxui.o
+ .text.nrows    0x00000000       0x1e build/k/src/fxui.o
+ .rodata.change.str1.1
+                0x00000000       0x12 build/k/src/fxui.o
+ .text.change   0x00000000      0x19c build/k/src/fxui.o
+ .rodata.fxui_value.str1.1
+                0x00000000       0x3f build/k/src/fxui.o
+ .text.fxui_value
+                0x00000000      0x1f2 build/k/src/fxui.o
+ .rodata.item.str1.1
+                0x00000000       0x36 build/k/src/fxui.o
+ .text.item     0x00000000       0xb6 build/k/src/fxui.o
+ .rodata.fxui_screen.str1.1
+                0x00000000       0x28 build/k/src/fxui.o
+ .text.fxui_screen
+                0x00000000      0x304 build/k/src/fxui.o
+ .rodata.fxui_save.str1.1
+                0x00000000        0x5 build/k/src/fxui.o
+ .text.fxui_save
+                0x00000000       0xf8 build/k/src/fxui.o
+ .text.fxui_load
+                0x00000000      0x220 build/k/src/fxui.o
+ .bss.l.0       0x00000000       0x10 build/k/src/fxui.o
+ .bss.inited.1  0x00000000        0x4 build/k/src/fxui.o
+ .rodata.str1.1
+                0x00000000       0x1a build/k/src/fxui.o
+ .rodata.rate_txt
+                0x00000000       0x14 build/k/src/fxui.o
+ .comment       0x00000000       0x20 build/k/src/fxui.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/src/fxui.o
+ .text          0x00000000        0x0 build/k/port/port.o
+ .data          0x00000000        0x0 build/k/port/port.o
+ .bss           0x00000000        0x0 build/k/port/port.o
+ .text.vPortEndScheduler
+                0x00000000        0x2 build/k/port/port.o
+ .comment       0x00000000       0x20 build/k/port/port.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/port/port.o
+ .text          0x00000000        0x0 build/k/third_party/freertos/tasks.o
+ .data          0x00000000        0x0 build/k/third_party/freertos/tasks.o
+ .bss           0x00000000        0x0 build/k/third_party/freertos/tasks.o
+ .text.prvForEachTaskInList
+                0x00000000       0x4a build/k/third_party/freertos/tasks.o
+ .text.prvCallForEachTask
+                0x00000000       0x8e build/k/third_party/freertos/tasks.o
+ .text.eTaskGetState
+                0x00000000       0x92 build/k/third_party/freertos/tasks.o
+ .text.vTaskResume
+                0x00000000       0xe2 build/k/third_party/freertos/tasks.o
+ .text.vTaskEndScheduler
+                0x00000000       0x18 build/k/third_party/freertos/tasks.o
+ .text.xTaskGetTickCountFromISR
+                0x00000000        0x8 build/k/third_party/freertos/tasks.o
+ .text.uxTaskGetNumberOfTasks
+                0x00000000        0x8 build/k/third_party/freertos/tasks.o
+ .text.xTaskGetStaticBuffers
+                0x00000000       0x94 build/k/third_party/freertos/tasks.o
+ .text.xTaskPeriodicDelay
+                0x00000000       0xa4 build/k/third_party/freertos/tasks.o
+ .text.uxTaskCallForEachTask
+                0x00000000       0x50 build/k/third_party/freertos/tasks.o
+ .text.uxTaskGetSystemState
+                0x00000000       0x5a build/k/third_party/freertos/tasks.o
+ .text.xTaskCatchUpTicks
+                0x00000000       0x4a build/k/third_party/freertos/tasks.o
+ .text.vTaskSuspend
+                0x00000000       0xfe build/k/third_party/freertos/tasks.o
+ .text.vTaskPlaceOnUnorderedEventList
+                0x00000000       0xb6 build/k/third_party/freertos/tasks.o
+ .text.vTaskRemoveFromUnorderedEventList
+                0x00000000       0xfc build/k/third_party/freertos/tasks.o
+ .text.vTaskSetTimeOutState
+                0x00000000       0x3c build/k/third_party/freertos/tasks.o
+ .text.uxTaskGetTaskNumber
+                0x00000000       0x12 build/k/third_party/freertos/tasks.o
+ .text.vTaskSetTaskNumber
+                0x00000000       0x10 build/k/third_party/freertos/tasks.o
+ .text.vTaskGetInfo
+                0x00000000      0x110 build/k/third_party/freertos/tasks.o
+ .text.prvTaskStatusArrayWriter
+                0x00000000       0x32 build/k/third_party/freertos/tasks.o
+ .text.xTaskGetCurrentTaskHandle
+                0x00000000        0xa build/k/third_party/freertos/tasks.o
+ .text.xTaskGetCurrentTaskHandleForCore
+                0x00000000       0x14 build/k/third_party/freertos/tasks.o
+ .text.uxTaskResetEventItemValue
+                0x00000000       0x22 build/k/third_party/freertos/tasks.o
+ .text.ulTaskGenericNotifyTake
+                0x00000000       0xe2 build/k/third_party/freertos/tasks.o
+ .text.xTaskGenericNotifyWait
+                0x00000000      0x134 build/k/third_party/freertos/tasks.o
+ .text.xTaskGenericNotify
+                0x00000000      0x19a build/k/third_party/freertos/tasks.o
+ .text.xTaskGenericNotifyFromISR
+                0x00000000      0x1f8 build/k/third_party/freertos/tasks.o
+ .text.vTaskGenericNotifyGiveFromISR
+                0x00000000      0x16a build/k/third_party/freertos/tasks.o
+ .text.xTaskGenericNotifyStateClear
+                0x00000000       0x84 build/k/third_party/freertos/tasks.o
+ .text.ulTaskGenericNotifyValueClear
+                0x00000000       0x84 build/k/third_party/freertos/tasks.o
+ .text.vTaskResetState
+                0x00000000       0x44 build/k/third_party/freertos/tasks.o
+ .comment       0x00000000       0x20 build/k/third_party/freertos/tasks.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/third_party/freertos/tasks.o
+ .text          0x00000000        0x0 build/k/third_party/freertos/queue.o
+ .data          0x00000000        0x0 build/k/third_party/freertos/queue.o
+ .bss           0x00000000        0x0 build/k/third_party/freertos/queue.o
+ .text.xQueueGenericCreateStatic
+                0x00000000       0xb6 build/k/third_party/freertos/queue.o
+ .text.xQueueGenericGetStaticBuffers
+                0x00000000       0x64 build/k/third_party/freertos/queue.o
+ .text.xQueueCreateMutexStatic
+                0x00000000       0x4a build/k/third_party/freertos/queue.o
+ .text.xQueueGenericSendFromISR
+                0x00000000      0x100 build/k/third_party/freertos/queue.o
+ .text.xQueueGiveFromISR
+                0x00000000       0xdc build/k/third_party/freertos/queue.o
+ .text.xQueuePeek
+                0x00000000      0x17a build/k/third_party/freertos/queue.o
+ .text.xQueueReceiveFromISR
+                0x00000000       0xde build/k/third_party/freertos/queue.o
+ .text.xQueuePeekFromISR
+                0x00000000       0x94 build/k/third_party/freertos/queue.o
+ .text.uxQueueMessagesWaiting
+                0x00000000       0x32 build/k/third_party/freertos/queue.o
+ .text.uxQueueMessagesWaitingFromISR
+                0x00000000       0x24 build/k/third_party/freertos/queue.o
+ .text.uxQueueGetQueueNumber
+                0x00000000        0xa build/k/third_party/freertos/queue.o
+ .text.vQueueSetQueueNumber
+                0x00000000        0xc build/k/third_party/freertos/queue.o
+ .text.ucQueueGetQueueType
+                0x00000000        0xa build/k/third_party/freertos/queue.o
+ .text.uxQueueGetQueueItemSize
+                0x00000000        0xa build/k/third_party/freertos/queue.o
+ .text.uxQueueGetQueueLength
+                0x00000000        0xa build/k/third_party/freertos/queue.o
+ .text.xQueueIsQueueEmptyFromISR
+                0x00000000       0x2c build/k/third_party/freertos/queue.o
+ .text.xQueueIsQueueFullFromISR
+                0x00000000       0x2e build/k/third_party/freertos/queue.o
+ .comment       0x00000000       0x20 build/k/third_party/freertos/queue.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/third_party/freertos/queue.o
+ .text          0x00000000        0x0 build/k/third_party/freertos/list.o
+ .data          0x00000000        0x0 build/k/third_party/freertos/list.o
+ .bss           0x00000000        0x0 build/k/third_party/freertos/list.o
+ .text.vListInsertEnd
+                0x00000000       0x32 build/k/third_party/freertos/list.o
+ .comment       0x00000000       0x20 build/k/third_party/freertos/list.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/third_party/freertos/list.o
+ .text          0x00000000        0x0 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .data          0x00000000        0x0 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .bss           0x00000000        0x0 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .text.xPortGetMinimumEverFreeHeapSize
+                0x00000000        0x8 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .text.xPortResetHeapMinimumEverFreeHeapSize
+                0x00000000        0xe build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .text.vPortInitialiseBlocks
+                0x00000000        0x2 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .text.pvPortCalloc
+                0x00000000       0x80 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .text.vPortGetHeapStats
+                0x00000000       0x94 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .text.vPortHeapResetState
+                0x00000000       0x20 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .comment       0x00000000       0x20 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .text          0x00000000        0x0 build/k/third_party/fatfs/ff.o
+ .data          0x00000000        0x0 build/k/third_party/fatfs/ff.o
+ .bss           0x00000000        0x0 build/k/third_party/fatfs/ff.o
+ .text.f_truncate
+                0x00000000      0x130 build/k/third_party/fatfs/ff.o
+ .text.f_expand
+                0x00000000      0x17e build/k/third_party/fatfs/ff.o
+ .comment       0x00000000       0x20 build/k/third_party/fatfs/ff.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/third_party/fatfs/ff.o
+ .text          0x00000000        0x0 build/k/third_party/fatfs/ffunicode.o
+ .data          0x00000000        0x0 build/k/third_party/fatfs/ffunicode.o
+ .bss           0x00000000        0x0 build/k/third_party/fatfs/ffunicode.o
+ .comment       0x00000000       0x20 build/k/third_party/fatfs/ffunicode.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/third_party/fatfs/ffunicode.o
+ .text          0x00000000        0x0 build/k/dsplib/fltemac.o
+ .data          0x00000000        0x0 build/k/dsplib/fltemac.o
+ .bss           0x00000000        0x0 build/k/dsplib/fltemac.o
+ .comment       0x00000000       0x20 build/k/dsplib/fltemac.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/dsplib/fltemac.o
+ .text          0x00000000        0x0 build/k/dsplib/flttab.o
+ .data          0x00000000        0x0 build/k/dsplib/flttab.o
+ .bss           0x00000000        0x0 build/k/dsplib/flttab.o
+ .rodata.flt_hz
+                0x00000000      0x100 build/k/dsplib/flttab.o
+ .comment       0x00000000       0x20 build/k/dsplib/flttab.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/dsplib/flttab.o
+ .text          0x00000000        0x0 build/k/dsplib/dsptab.o
+ .data          0x00000000        0x0 build/k/dsplib/dsptab.o
+ .bss           0x00000000        0x0 build/k/dsplib/dsptab.o
+ .rodata.dsp_lfo_mhz
+                0x00000000       0xc8 build/k/dsplib/dsptab.o
+ .rodata.dsp_time_ms
+                0x00000000       0xc8 build/k/dsplib/dsptab.o
+ .comment       0x00000000       0x20 build/k/dsplib/dsptab.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/dsplib/dsptab.o
+ .text          0x00000000        0x0 build/k/dsplib/dsputil.o
+ .data          0x00000000        0x0 build/k/dsplib/dsputil.o
+ .bss           0x00000000        0x0 build/k/dsplib/dsputil.o
+ .text.dsp_pitch_init
+                0x00000000       0x2e build/k/dsplib/dsputil.o
+ .text.dsp_rate
+                0x00000000        0x8 build/k/dsplib/dsputil.o
+ .text.dsp_ms_to_frames
+                0x00000000       0x48 build/k/dsplib/dsputil.o
+ .text.dsp_pitch_inc
+                0x00000000       0xdc build/k/dsplib/dsputil.o
+ .text.vaflt_g  0x00000000       0x44 build/k/dsplib/dsputil.o
+ .text.vaflt_set
+                0x00000000      0x13a build/k/dsplib/dsputil.o
+ .text.vaflt_reset
+                0x00000000       0x16 build/k/dsplib/dsputil.o
+ .text.vaflt_run
+                0x00000000       0x6a build/k/dsplib/dsputil.o
+ .data.inc_a4   0x00000000        0x4 build/k/dsplib/dsputil.o
+ .data.rate_hz  0x00000000        0x4 build/k/dsplib/dsputil.o
+ .comment       0x00000000       0x20 build/k/dsplib/dsputil.o
+ .note.GNU-stack
+                0x00000000        0x0 build/k/dsplib/dsputil.o
+ .bss           0x00000000        0x0 build/k/src/start.o
+ .data          0x00000000        0x0 build/k/port/portasm.o
+ .bss           0x00000000        0x0 build/k/port/portasm.o
+ .text          0x00000000        0x0 build/k/src/dsp_blobs.o
+ .data          0x00000000        0x0 build/k/src/dsp_blobs.o
+ .bss           0x00000000        0x0 build/k/src/dsp_blobs.o
+ .rodata.dsp.part0
+                0x00000000     0x20d8 build/k/src/dsp_blobs.o
+ .rodata.dsp.part1
+                0x00000000     0x3870 build/k/src/dsp_blobs.o
+ .rodata.dsp.probe
+                0x00000000      0xc34 build/k/src/dsp_blobs.o
+ .data          0x00000000        0x0 build/k/dsplib/fltemac_cf.o
+ .bss           0x00000000        0x0 build/k/dsplib/fltemac_cf.o
+ .text          0x00000000        0x0 build/core/engine.o
+ .data          0x00000000        0x0 build/core/engine.o
+ .bss           0x00000000        0x0 build/core/engine.o
+ .text.ef_meter_peak_reset
+                0x00000000       0x10 build/core/engine.o
+ .text.ef_source_now
+                0x00000000        0xa build/core/engine.o
+ .text.ef_panic
+                0x00000000       0x5a build/core/engine.o
+ .comment       0x00000000       0x20 build/core/engine.o
+ .note.GNU-stack
+                0x00000000        0x0 build/core/engine.o
+ .text          0x00000000        0x0 build/core/params.o
+ .data          0x00000000        0x0 build/core/params.o
+ .bss           0x00000000        0x0 build/core/params.o
+ .rodata.PUNCH_NAME
+                0x00000000       0x2c build/core/params.o
+ .comment       0x00000000       0x20 build/core/params.o
+ .note.GNU-stack
+                0x00000000        0x0 build/core/params.o
+ .text          0x00000000        0x0 build/core/fxk_check.o
+ .data          0x00000000        0x0 build/core/fxk_check.o
+ .bss           0x00000000        0x0 build/core/fxk_check.o
+ .comment       0x00000000       0x20 build/core/fxk_check.o
+ .note.GNU-stack
+                0x00000000        0x0 build/core/fxk_check.o
+ .text          0x00000000        0x0 build/ui/app.o
+ .data          0x00000000        0x0 build/ui/app.o
+ .bss           0x00000000        0x0 build/ui/app.o
+ .comment       0x00000000       0x20 build/ui/app.o
+ .note.GNU-stack
+                0x00000000        0x0 build/ui/app.o
+ .text          0x00000000        0x0 build/ui/sounds.o
+ .data          0x00000000        0x0 build/ui/sounds.o
+ .bss           0x00000000        0x0 build/ui/sounds.o
+ .comment       0x00000000       0x20 build/ui/sounds.o
+ .note.GNU-stack
+                0x00000000        0x0 build/ui/sounds.o
+ .text          0x00000000        0x0 build/ui/browse.o
+ .data          0x00000000        0x0 build/ui/browse.o
+ .bss           0x00000000        0x0 build/ui/browse.o
+ .comment       0x00000000       0x20 build/ui/browse.o
+ .note.GNU-stack
+                0x00000000        0x0 build/ui/browse.o
+ .text          0x00000000        0x0 build/core/grain_cf.o
+ .data          0x00000000        0x0 build/core/grain_cf.o
+ .bss           0x00000000        0x0 build/core/grain_cf.o
+ .text          0x00000000        0x0 build/core/grain_emac.o
+ .data          0x00000000        0x0 build/core/grain_emac.o
+ .bss           0x00000000        0x0 build/core/grain_emac.o
+ .text          0x00000000        0x0 build/core/fx_cf.o
+ .data          0x00000000        0x0 build/core/fx_cf.o
+ .bss           0x00000000        0x0 build/core/fx_cf.o
+ .text          0x00000000        0x0 build/core/fx_emac.o
+ .data          0x00000000        0x0 build/core/fx_emac.o
+ .bss           0x00000000        0x0 build/core/fx_emac.o
+ .text          0x00000000        0x0 build/ui/blobs.o
+ .data          0x00000000        0x0 build/ui/blobs.o
+ .bss           0x00000000        0x0 build/ui/blobs.o
+ .text          0x00000000        0x0 build/gen/factory_s.o
+ .data          0x00000000        0x0 build/gen/factory_s.o
+ .bss           0x00000000        0x0 build/gen/factory_s.o
+ .text          0x00000000        0x0 build/gen/factory_c.o
+ .data          0x00000000        0x0 build/gen/factory_c.o
+ .bss           0x00000000        0x0 build/gen/factory_c.o
+ .comment       0x00000000       0x20 build/gen/factory_c.o
+ .note.GNU-stack
+                0x00000000        0x0 build/gen/factory_c.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+RAM              0x00600000         0x00200000         xrw
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+
+.vectors        0x00600000      0x400
+ *(.vectors)
+ .vectors       0x00600000      0x400 build/k/src/start.o
+                0x00600000                _vectors
+
+.header         0x00600400       0x10
+ *(.header)
+ .header        0x00600400       0x10 build/k/src/start.o
+                0x00600400                _kernel_header
+
+.text           0x00600410    0x6cbd4
+ *(.text.start)
+ .text.start    0x00600410       0x6e build/k/src/start.o
+                0x00600410                irq_ignore
+                0x00600412                irq_spurious
+                0x0060041a                _start
+ *(.text .text.*)
+ .text.startup.main
+                0x0060047e      0x228 build/k/src/main.o
+                0x0060047e                main
+ .text.irq_disable
+                0x006006a6        0x8 build/k/src/cpu.o
+                0x006006a6                irq_disable
+ .text.gpio_out_modify
+                0x006006ae       0x24 build/k/src/cpu.o
+                0x006006ae                gpio_out_modify
+ .text.gpio1_out_modify
+                0x006006d2       0x24 build/k/src/cpu.o
+                0x006006d2                gpio1_out_modify
+ .text.delay_loops
+                0x006006f6       0x10 build/k/src/cpu.o
+                0x006006f6                delay_loops
+ .text.scheduler_running
+                0x00600706       0x12 build/k/src/cpu.o
+                0x00600706                scheduler_running
+ .text.delay_ms
+                0x00600718       0x3a build/k/src/cpu.o
+                0x00600718                delay_ms
+ .text.uptime_ms
+                0x00600752       0x12 build/k/src/cpu.o
+                0x00600752                uptime_ms
+ .text.hw_early_init
+                0x00600764       0xae build/k/src/cpu.o
+                0x00600764                hw_early_init
+ .text.hw_reboot_stock
+                0x00600812      0x22e build/k/src/cpu.o
+                0x00600812                hw_reboot_stock
+ .text.hw_power_off
+                0x00600a40       0x1e build/k/src/cpu.o
+                0x00600a40                hw_power_off
+ .text.cpu_timer_init
+                0x00600a5e        0x2 build/k/src/cpu.o
+                0x00600a5e                cpu_timer_init
+ .text.cpu_us   0x00600a60       0x6a build/k/src/cpu.o
+                0x00600a60                cpu_us
+ .text.klog     0x00600aca        0x2 build/k/src/log.o
+                0x00600aca                klog
+ .text.klog_count
+                0x00600acc        0x4 build/k/src/log.o
+                0x00600acc                klog_count
+ .text.put      0x00600ad0       0x22 build/k/src/printf.o
+ .text.vsnprintf
+                0x00600af2      0x424 build/k/src/printf.o
+                0x00600af2                vsnprintf
+ .text.snprintf
+                0x00600f16       0x22 build/k/src/printf.o
+                0x00600f16                snprintf
+ .text.memset   0x00600f38       0xa0 build/k/src/libc.o
+                0x00600f38                memset
+ .text.memcpy   0x00600fd8       0xa0 build/k/src/libc.o
+                0x00600fd8                memcpy
+ .text.memcmp   0x00601078       0x32 build/k/src/libc.o
+                0x00601078                memcmp
+ .text.strlen   0x006010aa       0x14 build/k/src/libc.o
+                0x006010aa                strlen
+ .text.strcpy   0x006010be       0x1c build/k/src/libc.o
+                0x006010be                strcpy
+ .text.strncpy  0x006010da       0x3a build/k/src/libc.o
+                0x006010da                strncpy
+ .text.strcmp   0x00601114       0x3c build/k/src/libc.o
+                0x00601114                strcmp
+ .text.strchr   0x00601150       0x2a build/k/src/libc.o
+                0x00601150                strchr
+ .text.strrchr  0x0060117a       0x2a build/k/src/libc.o
+                0x0060117a                strrchr
+ .text.screen   0x006011a4       0x74 build/k/src/panic.o
+ .text.wait_power_off
+                0x00601218       0x3e build/k/src/panic.o
+ .text.panic    0x00601256       0xbc build/k/src/panic.o
+                0x00601256                panic
+ .text.panic_exception
+                0x00601312      0x222 build/k/src/panic.o
+                0x00601312                panic_exception
+ .text.vAssertCalled
+                0x00601534       0x2a build/k/src/panic.o
+                0x00601534                vAssertCalled
+ .text.vApplicationStackOverflowHook
+                0x0060155e       0x10 build/k/src/panic.o
+                0x0060155e                vApplicationStackOverflowHook
+ .text.vApplicationMallocFailedHook
+                0x0060156e        0xc build/k/src/panic.o
+                0x0060156e                vApplicationMallocFailedHook
+ .text.qspi_init
+                0x0060157a       0x2c build/k/src/qspi.o
+                0x0060157a                qspi_init
+ .text.qspi_lock
+                0x006015a6       0x32 build/k/src/qspi.o
+                0x006015a6                qspi_lock
+ .text.qspi_unlock
+                0x006015d8       0x28 build/k/src/qspi.o
+                0x006015d8                qspi_unlock
+ .text.qspi_xfer
+                0x00601600       0xea build/k/src/qspi.o
+                0x00601600                qspi_xfer
+ .text.cmd      0x006016ea       0x50 build/k/src/lcd.o
+ .text.page_out
+                0x0060173a       0xa0 build/k/src/lcd.o
+ .text.lcd_raw_init
+                0x006017da       0x5e build/k/src/lcd.o
+                0x006017da                lcd_raw_init
+ .text.lcd_raw_flush
+                0x00601838       0x26 build/k/src/lcd.o
+                0x00601838                lcd_raw_flush
+ .text.lcd_flush
+                0x0060185e       0xba build/k/src/lcd.o
+                0x0060185e                lcd_flush
+ .text.lcd_init
+                0x00601918       0x2a build/k/src/lcd.o
+                0x00601918                lcd_init
+ .text.lcd_off  0x00601942       0x20 build/k/src/lcd.o
+                0x00601942                lcd_off
+ .text.gfx_clear
+                0x00601962       0x18 build/k/src/gfx.o
+                0x00601962                gfx_clear
+ .text.gfx_pixel
+                0x0060197a       0x48 build/k/src/gfx.o
+                0x0060197a                gfx_pixel
+ .text.gfx_fill
+                0x006019c2       0xba build/k/src/gfx.o
+                0x006019c2                gfx_fill
+ .text.gfx_invert
+                0x00601a7c       0xc6 build/k/src/gfx.o
+                0x00601a7c                gfx_invert
+ .text.gfx_rect
+                0x00601b42       0x72 build/k/src/gfx.o
+                0x00601b42                gfx_rect
+ .text.gfx_text
+                0x00601bb4      0x138 build/k/src/gfx.o
+                0x00601bb4                gfx_text
+ .text.gfx_printf
+                0x00601cec       0x4a build/k/src/gfx.o
+                0x00601cec                gfx_printf
+ .text.gfx_line_inv
+                0x00601d36       0x1e build/k/src/gfx.o
+                0x00601d36                gfx_line_inv
+ .text.gfx_softkeys
+                0x00601d54       0xaa build/k/src/gfx.o
+                0x00601d54                gfx_softkeys
+ .text.post     0x00601dfe       0x32 build/k/src/panel.o
+ .text.panel_task
+                0x00601e30      0x634 build/k/src/panel.o
+ .text.panel_get
+                0x00602464       0x24 build/k/src/panel.o
+                0x00602464                panel_get
+ .text.panel_scans
+                0x00602488        0x8 build/k/src/panel.o
+                0x00602488                panel_scans
+ .text.led_set  0x00602490       0x22 build/k/src/panel.o
+                0x00602490                led_set
+ .text.vApplicationTickHook
+                0x006024b2       0xaa build/k/src/panel.o
+                0x006024b2                vApplicationTickHook
+ .text.panel_pot
+                0x0060255c       0x3a build/k/src/panel.o
+                0x0060255c                panel_pot
+ .text.panel_master
+                0x00602596        0x8 build/k/src/panel.o
+                0x00602596                panel_master
+ .text.panel_init
+                0x0060259e      0x104 build/k/src/panel.o
+                0x0060259e                panel_init
+ .text.panel_start
+                0x006026a2       0x28 build/k/src/panel.o
+                0x006026a2                panel_start
+ .text.lock     0x006026ca       0x1a build/k/src/sd.o
+ .text.unlock   0x006026e4       0x1e build/k/src/sd.o
+ .text.sd_write_window
+                0x00602702       0x2a build/k/src/sd.o
+                0x00602702                sd_write_window
+ .text.sd_init  0x0060272c       0xd4 build/k/src/sd.o
+                0x0060272c                sd_init
+ .text.sd_release
+                0x00602800       0x18 build/k/src/sd.o
+                0x00602800                sd_release
+ .text.sd_leave
+                0x00602818       0x44 build/k/src/sd.o
+                0x00602818                sd_leave
+ .text.sd_read  0x0060285c       0x5e build/k/src/sd.o
+                0x0060285c                sd_read
+ .text.sd_write
+                0x006028ba       0x7e build/k/src/sd.o
+                0x006028ba                sd_write
+ .text.pull_sdram
+                0x00602938       0xac build/k/src/sdhost.o
+ .text.push_sdram
+                0x006029e4       0xac build/k/src/sdhost.o
+ .text.write_packet
+                0x00602a90      0x1e2 build/k/src/sdhost.o
+ .text.send_cmd
+                0x00602c72      0x1d0 build/k/src/sdhost.o
+ .text.read_data
+                0x00602e42      0x33e build/k/src/sdhost.o
+ .text.write_cmd
+                0x00603180      0x156 build/k/src/sdhost.o
+ .text.cmd_r    0x006032d6      0x23e build/k/src/sdhost.o
+ .text.wait_tran
+                0x00603514       0x70 build/k/src/sdhost.o
+ .text.write_multi
+                0x00603584      0x304 build/k/src/sdhost.o
+ .text.sdh_release
+                0x00603888       0x30 build/k/src/sdhost.o
+                0x00603888                sdh_release
+ .text.sdh_to_idle
+                0x006038b8       0xec build/k/src/sdhost.o
+                0x006038b8                sdh_to_idle
+ .text.sdh_init
+                0x006039a4      0x70a build/k/src/sdhost.o
+                0x006039a4                sdh_init
+ .text.sdh_high_speed
+                0x006040ae      0x1f4 build/k/src/sdhost.o
+                0x006040ae                sdh_high_speed
+ .text.sdh_enable_hs
+                0x006042a2       0x50 build/k/src/sdhost.o
+                0x006042a2                sdh_enable_hs
+ .text.sdh_recover
+                0x006042f2       0xd2 build/k/src/sdhost.o
+                0x006042f2                sdh_recover
+ .text.sdh_write
+                0x006043c4      0x2de build/k/src/sdhost.o
+                0x006043c4                sdh_write
+ .text.sdh_read
+                0x006046a2      0x2aa build/k/src/sdhost.o
+                0x006046a2                sdh_read
+ .text.usb_cable
+                0x0060494c       0x10 build/k/src/usb.o
+                0x0060494c                usb_cable
+ .text.usb_active
+                0x0060495c        0x8 build/k/src/usb.o
+                0x0060495c                usb_active
+ .text.usb_on   0x00604964       0x4a build/k/src/usb.o
+                0x00604964                usb_on
+ .text.usb_off  0x006049ae       0x5c build/k/src/usb.o
+                0x006049ae                usb_off
+ .text.disk_initialize
+                0x00604a0a       0x38 build/k/src/fs.o
+                0x00604a0a                disk_initialize
+ .text.disk_status
+                0x00604a42       0x12 build/k/src/fs.o
+                0x00604a42                disk_status
+ .text.disk_read
+                0x00604a54       0x36 build/k/src/fs.o
+                0x00604a54                disk_read
+ .text.disk_write
+                0x00604a8a       0x36 build/k/src/fs.o
+                0x00604a8a                disk_write
+ .text.disk_ioctl
+                0x00604ac0       0x5c build/k/src/fs.o
+                0x00604ac0                disk_ioctl
+ .text.ff_memalloc
+                0x00604b1c        0x6 build/k/src/fs.o
+                0x00604b1c                ff_memalloc
+ .text.ff_memfree
+                0x00604b22        0x6 build/k/src/fs.o
+                0x00604b22                ff_memfree
+ .text.ff_mutex_create
+                0x00604b28       0x24 build/k/src/fs.o
+                0x00604b28                ff_mutex_create
+ .text.ff_mutex_delete
+                0x00604b4c       0x24 build/k/src/fs.o
+                0x00604b4c                ff_mutex_delete
+ .text.ff_mutex_take
+                0x00604b70       0x26 build/k/src/fs.o
+                0x00604b70                ff_mutex_take
+ .text.ff_mutex_give
+                0x00604b96       0x20 build/k/src/fs.o
+                0x00604b96                ff_mutex_give
+ .text.fs_strerror
+                0x00604bb6       0x1e build/k/src/fs.o
+                0x00604bb6                fs_strerror
+ .text.fs_mounted
+                0x00604bd4        0x8 build/k/src/fs.o
+                0x00604bd4                fs_mounted
+ .text.fs_mount
+                0x00604bdc      0x200 build/k/src/fs.o
+                0x00604bdc                fs_mount
+ .text.fs_volbase
+                0x00604ddc       0x14 build/k/src/fs.o
+                0x00604ddc                fs_volbase
+ .text.fs_unmount
+                0x00604df0       0x3c build/k/src/fs.o
+                0x00604df0                fs_unmount
+ .text.fs_log_append
+                0x00604e2c        0xa build/k/src/fs.o
+                0x00604e2c                fs_log_append
+ .text.lock     0x00604e36       0x1a build/k/src/mempool.o
+ .text.unlock   0x00604e50       0x1e build/k/src/mempool.o
+ .text.walk     0x00604e6e       0x4e build/k/src/mempool.o
+ .text.pool_init
+                0x00604ebc       0x58 build/k/src/mempool.o
+                0x00604ebc                pool_init
+ .text.pool_alloc
+                0x00604f14       0xb0 build/k/src/mempool.o
+                0x00604f14                pool_alloc
+ .text.pool_free
+                0x00604fc4       0xac build/k/src/mempool.o
+                0x00604fc4                pool_free
+ .text.pool_free_bytes
+                0x00605070        0xc build/k/src/mempool.o
+                0x00605070                pool_free_bytes
+ .text.pool_size
+                0x0060507c        0x6 build/k/src/mempool.o
+                0x0060507c                pool_size
+ .text.stream_get_stats
+                0x00605082       0x1a build/k/src/stream.o
+                0x00605082                stream_get_stats
+ .text.hb_up_c  0x0060509c      0x2b6 build/k/src/audio.o
+ .text.dma_out_kick
+                0x00605352       0x48 build/k/src/audio.o
+ .text.dma_start
+                0x0060539a      0x1ea build/k/src/audio.o
+ .text.hb_up_cold.constprop.0
+                0x00605584       0x1a build/k/src/audio.o
+ .text.audio_task
+                0x0060559e      0x266 build/k/src/audio.o
+ .text.audio_log_regs
+                0x00605804      0x18a build/k/src/audio.o
+                0x00605804                audio_log_regs
+ .text.audio_init
+                0x0060598e      0x450 build/k/src/audio.o
+                0x0060598e                audio_init
+ .text.audio_fx_return
+                0x00605dde        0xc build/k/src/audio.o
+                0x00605dde                audio_fx_return
+ .text.audio_post
+                0x00605dea       0x1c build/k/src/audio.o
+                0x00605dea                audio_post
+ .text.audio_fx_calibrate
+                0x00605e06       0x76 build/k/src/audio.o
+                0x00605e06                audio_fx_calibrate
+ .text.audio_start
+                0x00605e7c       0x2a build/k/src/audio.o
+                0x00605e7c                audio_start
+ .text.audio_stop
+                0x00605ea6        0x8 build/k/src/audio.o
+                0x00605ea6                audio_stop
+ .text.audio_rate
+                0x00605eae        0x8 build/k/src/audio.o
+                0x00605eae                audio_rate
+ .text.audio_backend
+                0x00605eb6       0x18 build/k/src/audio.o
+                0x00605eb6                audio_backend
+ .text.vApplicationGetIdleTaskMemory
+                0x00605ece       0x20 build/k/src/audio.o
+                0x00605ece                vApplicationGetIdleTaskMemory
+ .text.uart1_init
+                0x00605eee       0x46 build/k/src/dsp.o
+ .text.dsp_poll_rx
+                0x00605f34       0x38 build/k/src/dsp.o
+                0x00605f34                dsp_poll_rx
+ .text.put      0x00605f6c       0x32 build/k/src/dsp.o
+ .text.packet   0x00605f9e       0xf2 build/k/src/dsp.o
+ .text.wait_edge
+                0x00606090       0x4a build/k/src/dsp.o
+ .text.dsp_start_own
+                0x006060da      0x11e build/k/src/dsp.o
+                0x006060da                dsp_start_own
+ .text.tx       0x006061f8       0x3c build/k/src/dspfx.o
+ .text.cmd      0x00606234       0xae build/k/src/dspfx.o
+ .text.dspfx_add
+                0x006062e2       0x40 build/k/src/dspfx.o
+                0x006062e2                dspfx_add
+ .text.dspfx_poll
+                0x00606322        0x2 build/k/src/dspfx.o
+                0x00606322                dspfx_poll
+ .text.dspfx_info
+                0x00606324       0x24 build/k/src/dspfx.o
+                0x00606324                dspfx_info
+ .text.defaults
+                0x00606348       0x6a build/k/src/dspfx.o
+ .text.dspfx_get
+                0x006063b2       0x4c build/k/src/dspfx.o
+                0x006063b2                dspfx_get
+ .text.dspfx_synced
+                0x006063fe       0xbe build/k/src/dspfx.o
+                0x006063fe                dspfx_synced
+ .text.send_param
+                0x006064bc       0xc4 build/k/src/dspfx.o
+ .text.dspfx_preset
+                0x00606580       0xc6 build/k/src/dspfx.o
+                0x00606580                dspfx_preset
+ .text.dspfx_resend
+                0x00606646       0x46 build/k/src/dspfx.o
+                0x00606646                dspfx_resend
+ .text.dspfx_mode
+                0x0060668c       0x2c build/k/src/dspfx.o
+                0x0060668c                dspfx_mode
+ .text.dspfx_return
+                0x006066b8       0x42 build/k/src/dspfx.o
+                0x006066b8                dspfx_return
+ .text.dspfx_load
+                0x006066fa      0x150 build/k/src/dspfx.o
+                0x006066fa                dspfx_load
+ .text.dspfx_rate
+                0x0060684a       0x86 build/k/src/dspfx.o
+                0x0060684a                dspfx_rate
+ .text.dspfx_boot
+                0x006068d0      0x200 build/k/src/dspfx.o
+                0x006068d0                dspfx_boot
+ .text.menu_item
+                0x00606ad0       0x28 build/k/src/uikit.o
+ .text.wrap2    0x00606af8       0x46 build/k/src/uikit.o
+ .text.ui_title
+                0x00606b3e       0x3c build/k/src/uikit.o
+                0x00606b3e                ui_title
+ .text.ui_list_init
+                0x00606b7a       0x18 build/k/src/uikit.o
+                0x00606b7a                ui_list_init
+ .text.ui_list_move
+                0x00606b92       0x56 build/k/src/uikit.o
+                0x00606b92                ui_list_move
+ .text.ui_list_set
+                0x00606be8       0x14 build/k/src/uikit.o
+                0x00606be8                ui_list_set
+ .text.ui_list_draw
+                0x00606bfc       0x84 build/k/src/uikit.o
+                0x00606bfc                ui_list_draw
+ .text.ui_nav_delta
+                0x00606c80       0x4c build/k/src/uikit.o
+                0x00606c80                ui_nav_delta
+ .text.ui_pressed
+                0x00606ccc       0x2a build/k/src/uikit.o
+                0x00606ccc                ui_pressed
+ .text.ui_pressed_rep
+                0x00606cf6       0x2e build/k/src/uikit.o
+                0x00606cf6                ui_pressed_rep
+ .text.ui_message
+                0x00606d24       0x84 build/k/src/uikit.o
+                0x00606d24                ui_message
+ .text.ui_confirm
+                0x00606da8       0xa8 build/k/src/uikit.o
+                0x00606da8                ui_confirm
+ .text.ui_menu_k
+                0x00606e50      0x15e build/k/src/uikit.o
+                0x00606e50                ui_menu_k
+ .text.ui_menu  0x00606fae       0x1e build/k/src/uikit.o
+                0x00606fae                ui_menu
+ .text.ui_text_input
+                0x00606fcc      0x26e build/k/src/uikit.o
+                0x00606fcc                ui_text_input
+ .text.ui_bar   0x0060723a       0x98 build/k/src/uikit.o
+                0x0060723a                ui_bar
+ .text.ui_progress
+                0x006072d2       0x68 build/k/src/uikit.o
+                0x006072d2                ui_progress
+ .text.boot_line
+                0x0060733a       0x52 build/k/src/sys.o
+ .text.sys_task
+                0x0060738c      0x28c build/k/src/sys.o
+ .text.leave_step.isra.0
+                0x00607618       0x24 build/k/src/sys.o
+ .text.leave_kernel
+                0x0060763c       0xba build/k/src/sys.o
+ .text.sys_storage_ok
+                0x006076f6       0x10 build/k/src/sys.o
+                0x006076f6                sys_storage_ok
+ .text.sys_storage_gen
+                0x00607706        0x8 build/k/src/sys.o
+                0x00607706                sys_storage_gen
+ .text.sys_set_shutdown_hook
+                0x0060770e        0xc build/k/src/sys.o
+                0x0060770e                sys_set_shutdown_hook
+ .text.sys_shutdown
+                0x0060771a       0xb8 build/k/src/sys.o
+                0x0060771a                sys_shutdown
+ .text.sys_get_event
+                0x006077d2      0x118 build/k/src/sys.o
+                0x006077d2                sys_get_event
+ .text.sys_set_pad_handler
+                0x006078ea        0x2 build/k/src/sys.o
+                0x006078ea                sys_set_pad_handler
+ .text.reboot_mark
+                0x006078ec       0x24 build/k/src/sys.o
+                0x006078ec                reboot_mark
+ .text.sys_add_app_item
+                0x00607910       0x34 build/k/src/sys.o
+                0x00607910                sys_add_app_item
+ .text.sys_menu
+                0x00607944      0x566 build/k/src/sys.o
+                0x00607944                sys_menu
+ .text.sys_start
+                0x00607eaa       0x3e build/k/src/sys.o
+                0x00607eaa                sys_start
+ .text.dsplib_init
+                0x00607ee8       0xc6 build/k/src/dsplib_init.o
+                0x00607ee8                dsplib_init
+ .text.kf_exists
+                0x00607fae       0x3a build/k/src/kfile.o
+                0x00607fae                kf_exists
+ .text.kf_mkdirs
+                0x00607fe8       0x9a build/k/src/kfile.o
+                0x00607fe8                kf_mkdirs
+ .text.kf_read  0x00608082       0x78 build/k/src/kfile.o
+                0x00608082                kf_read
+ .text.kf_write
+                0x006080fa       0xca build/k/src/kfile.o
+                0x006080fa                kf_write
+ .text.ctl_value
+                0x006081c4       0x3e build/k/src/ctl.o
+                0x006081c4                ctl_value
+ .text.ctl_sync
+                0x00608202       0x28 build/k/src/ctl.o
+                0x00608202                ctl_sync
+ .text.ctl_poll
+                0x0060822a       0x4a build/k/src/ctl.o
+                0x0060822a                ctl_poll
+ .text.pxPortInitialiseStack
+                0x00608274       0x42 build/k/port/port.o
+                0x00608274                pxPortInitialiseStack
+ .text.vPortTickHandler
+                0x006082b6       0x3a build/k/port/port.o
+                0x006082b6                vPortTickHandler
+ .text.xPortStartScheduler
+                0x006082f0       0x4c build/k/port/port.o
+                0x006082f0                xPortStartScheduler
+ .text.vPortEnterCritical
+                0x0060833c       0x1c build/k/port/port.o
+                0x0060833c                vPortEnterCritical
+ .text.vPortExitCritical
+                0x00608358       0x24 build/k/port/port.o
+                0x00608358                vPortExitCritical
+ .text.prvIdleTask
+                0x0060837c       0x10 build/k/third_party/freertos/tasks.o
+ .text.prvAddNewTaskToReadyList
+                0x0060838c      0x148 build/k/third_party/freertos/tasks.o
+ .text.prvAddCurrentTaskToDelayedList
+                0x006084d4       0xe6 build/k/third_party/freertos/tasks.o
+ .text.prvResetNextTaskUnblockTime
+                0x006085ba       0x22 build/k/third_party/freertos/tasks.o
+ .text.prvInitialiseNewTask.constprop.0
+                0x006085dc       0xe0 build/k/third_party/freertos/tasks.o
+ .text.xTaskCreateStatic
+                0x006086bc       0xc6 build/k/third_party/freertos/tasks.o
+                0x006086bc                xTaskCreateStatic
+ .text.xTaskCreate
+                0x00608782       0x8e build/k/third_party/freertos/tasks.o
+                0x00608782                xTaskCreate
+ .text.vTaskStartScheduler
+                0x00608810       0xa4 build/k/third_party/freertos/tasks.o
+                0x00608810                vTaskStartScheduler
+ .text.vTaskSuspendAll
+                0x006088b4       0x10 build/k/third_party/freertos/tasks.o
+                0x006088b4                vTaskSuspendAll
+ .text.xTaskGetTickCount
+                0x006088c4        0x8 build/k/third_party/freertos/tasks.o
+                0x006088c4                xTaskGetTickCount
+ .text.pcTaskGetName
+                0x006088cc       0x32 build/k/third_party/freertos/tasks.o
+                0x006088cc                pcTaskGetName
+ .text.xTaskIncrementTick
+                0x006088fe      0x1be build/k/third_party/freertos/tasks.o
+                0x006088fe                xTaskIncrementTick
+ .text.xTaskResumeAll
+                0x00608abc      0x176 build/k/third_party/freertos/tasks.o
+                0x00608abc                xTaskResumeAll
+ .text.xTaskDelayUntil
+                0x00608c32       0xac build/k/third_party/freertos/tasks.o
+                0x00608c32                xTaskDelayUntil
+ .text.vTaskDelay
+                0x00608cde       0x4c build/k/third_party/freertos/tasks.o
+                0x00608cde                vTaskDelay
+ .text.vTaskSwitchContext
+                0x00608d2a       0xc6 build/k/third_party/freertos/tasks.o
+                0x00608d2a                vTaskSwitchContext
+ .text.vTaskPlaceOnEventList
+                0x00608df0       0x4a build/k/third_party/freertos/tasks.o
+                0x00608df0                vTaskPlaceOnEventList
+ .text.xTaskRemoveFromEventList
+                0x00608e3a      0x120 build/k/third_party/freertos/tasks.o
+                0x00608e3a                xTaskRemoveFromEventList
+ .text.vTaskInternalSetTimeOutState
+                0x00608f5a       0x18 build/k/third_party/freertos/tasks.o
+                0x00608f5a                vTaskInternalSetTimeOutState
+ .text.xTaskCheckForTimeOut
+                0x00608f72       0x8e build/k/third_party/freertos/tasks.o
+                0x00608f72                xTaskCheckForTimeOut
+ .text.vTaskMissedYield
+                0x00609000        0xa build/k/third_party/freertos/tasks.o
+                0x00609000                vTaskMissedYield
+ .text.xTaskGetSchedulerState
+                0x0060900a       0x20 build/k/third_party/freertos/tasks.o
+                0x0060900a                xTaskGetSchedulerState
+ .text.xTaskPriorityInherit
+                0x0060902a       0xde build/k/third_party/freertos/tasks.o
+                0x0060902a                xTaskPriorityInherit
+ .text.xTaskPriorityDisinherit
+                0x00609108       0xce build/k/third_party/freertos/tasks.o
+                0x00609108                xTaskPriorityDisinherit
+ .text.vTaskPriorityDisinheritAfterTimeout
+                0x006091d6       0xec build/k/third_party/freertos/tasks.o
+                0x006091d6                vTaskPriorityDisinheritAfterTimeout
+ .text.pvTaskIncrementMutexHeldCount
+                0x006092c2       0x12 build/k/third_party/freertos/tasks.o
+                0x006092c2                pvTaskIncrementMutexHeldCount
+ .text.prvIsQueueEmpty
+                0x006092d4       0x22 build/k/third_party/freertos/queue.o
+ .text.prvCopyDataToQueue
+                0x006092f6       0xb0 build/k/third_party/freertos/queue.o
+ .text.prvCopyDataFromQueue
+                0x006093a6       0x36 build/k/third_party/freertos/queue.o
+ .text.prvUnlockQueue
+                0x006093dc       0x92 build/k/third_party/freertos/queue.o
+ .text.xQueueGenericReset
+                0x0060946e       0xfc build/k/third_party/freertos/queue.o
+                0x0060946e                xQueueGenericReset
+ .text.xQueueGenericCreate
+                0x0060956a       0xc0 build/k/third_party/freertos/queue.o
+                0x0060956a                xQueueGenericCreate
+ .text.xQueueGenericSend
+                0x0060962a      0x1ac build/k/third_party/freertos/queue.o
+                0x0060962a                xQueueGenericSend
+ .text.xQueueCreateMutex
+                0x006097d6       0x44 build/k/third_party/freertos/queue.o
+                0x006097d6                xQueueCreateMutex
+ .text.xQueueReceive
+                0x0060981a      0x18c build/k/third_party/freertos/queue.o
+                0x0060981a                xQueueReceive
+ .text.xQueueSemaphoreTake
+                0x006099a6      0x1c4 build/k/third_party/freertos/queue.o
+                0x006099a6                xQueueSemaphoreTake
+ .text.uxQueueSpacesAvailable
+                0x00609b6a       0x38 build/k/third_party/freertos/queue.o
+                0x00609b6a                uxQueueSpacesAvailable
+ .text.vQueueDelete
+                0x00609ba2       0x62 build/k/third_party/freertos/queue.o
+                0x00609ba2                vQueueDelete
+ .text.vListInitialise
+                0x00609c04       0x1e build/k/third_party/freertos/list.o
+                0x00609c04                vListInitialise
+ .text.vListInitialiseItem
+                0x00609c22        0xa build/k/third_party/freertos/list.o
+                0x00609c22                vListInitialiseItem
+ .text.vListInsert
+                0x00609c2c       0x48 build/k/third_party/freertos/list.o
+                0x00609c2c                vListInsert
+ .text.uxListRemove
+                0x00609c74       0x38 build/k/third_party/freertos/list.o
+                0x00609c74                uxListRemove
+ .text.pvPortMalloc
+                0x00609cac      0x214 build/k/third_party/freertos/portable/MemMang/heap_4.o
+                0x00609cac                pvPortMalloc
+ .text.vPortFree
+                0x00609ec0      0x12c build/k/third_party/freertos/portable/MemMang/heap_4.o
+                0x00609ec0                vPortFree
+ .text.xPortGetFreeHeapSize
+                0x00609fec        0x8 build/k/third_party/freertos/portable/MemMang/heap_4.o
+                0x00609fec                xPortGetFreeHeapSize
+ .text.ld_32    0x00609ff4       0x2c build/k/third_party/fatfs/ff.o
+ .text.clst2sect
+                0x0060a020       0x28 build/k/third_party/fatfs/ff.o
+ .text.clmt_clust
+                0x0060a048       0x3a build/k/third_party/fatfs/ff.o
+ .text.sum_sfn  0x0060a082       0x28 build/k/third_party/fatfs/ff.o
+ .text.get_ldnumber
+                0x0060a0aa       0x40 build/k/third_party/fatfs/ff.o
+ .text.sync_window
+                0x0060a0ea       0x86 build/k/third_party/fatfs/ff.o
+ .text.get_fileinfo
+                0x0060a170      0x1ce build/k/third_party/fatfs/ff.o
+ .text.st_clust
+                0x0060a33e       0x3a build/k/third_party/fatfs/ff.o
+ .text.move_window
+                0x0060a378       0x52 build/k/third_party/fatfs/ff.o
+ .text.check_fs
+                0x0060a3ca      0x118 build/k/third_party/fatfs/ff.o
+ .text.put_fat  0x0060a4e2      0x186 build/k/third_party/fatfs/ff.o
+ .text.dir_clear
+                0x0060a668      0x118 build/k/third_party/fatfs/ff.o
+ .text.unlock_volume
+                0x0060a780       0x30 build/k/third_party/fatfs/ff.o
+ .text.validate
+                0x0060a7b0       0x7a build/k/third_party/fatfs/ff.o
+ .text.mount_volume
+                0x0060a82a      0x37c build/k/third_party/fatfs/ff.o
+ .text.ld_clust.isra.0
+                0x0060aba6       0x3e build/k/third_party/fatfs/ff.o
+ .text.get_fat.isra.0
+                0x0060abe4      0x12c build/k/third_party/fatfs/ff.o
+ .text.remove_chain
+                0x0060ad10       0xb6 build/k/third_party/fatfs/ff.o
+ .text.create_chain
+                0x0060adc6      0x150 build/k/third_party/fatfs/ff.o
+ .text.dir_next
+                0x0060af16      0x106 build/k/third_party/fatfs/ff.o
+ .text.dir_read.constprop.0
+                0x0060b01c      0x180 build/k/third_party/fatfs/ff.o
+ .text.dir_sdi  0x0060b19c       0xd8 build/k/third_party/fatfs/ff.o
+ .text.dir_remove
+                0x0060b274       0x7a build/k/third_party/fatfs/ff.o
+ .text.dir_find
+                0x0060b2ee      0x1ca build/k/third_party/fatfs/ff.o
+ .text.follow_path
+                0x0060b4b8      0x384 build/k/third_party/fatfs/ff.o
+ .text.dir_register
+                0x0060b83c      0x378 build/k/third_party/fatfs/ff.o
+ .text.sync_fs  0x0060bbb4       0xf4 build/k/third_party/fatfs/ff.o
+ .text.f_mount  0x0060bca8       0xa4 build/k/third_party/fatfs/ff.o
+                0x0060bca8                f_mount
+ .text.f_open   0x0060bd4c      0x2d4 build/k/third_party/fatfs/ff.o
+                0x0060bd4c                f_open
+ .text.f_read   0x0060c020      0x25a build/k/third_party/fatfs/ff.o
+                0x0060c020                f_read
+ .text.f_write  0x0060c27a      0x2b0 build/k/third_party/fatfs/ff.o
+                0x0060c27a                f_write
+ .text.f_sync   0x0060c52a      0x110 build/k/third_party/fatfs/ff.o
+                0x0060c52a                f_sync
+ .text.f_close  0x0060c63a       0x4e build/k/third_party/fatfs/ff.o
+                0x0060c63a                f_close
+ .text.f_lseek  0x0060c688      0x34c build/k/third_party/fatfs/ff.o
+                0x0060c688                f_lseek
+ .text.f_opendir
+                0x0060c9d4       0xe2 build/k/third_party/fatfs/ff.o
+                0x0060c9d4                f_opendir
+ .text.f_closedir
+                0x0060cab6       0x3e build/k/third_party/fatfs/ff.o
+                0x0060cab6                f_closedir
+ .text.f_readdir
+                0x0060caf4       0xd8 build/k/third_party/fatfs/ff.o
+                0x0060caf4                f_readdir
+ .text.f_stat   0x0060cbcc       0xbe build/k/third_party/fatfs/ff.o
+                0x0060cbcc                f_stat
+ .text.f_getfree
+                0x0060cc8a      0x11a build/k/third_party/fatfs/ff.o
+                0x0060cc8a                f_getfree
+ .text.f_unlink
+                0x0060cda4      0x142 build/k/third_party/fatfs/ff.o
+                0x0060cda4                f_unlink
+ .text.f_mkdir  0x0060cee6      0x1ca build/k/third_party/fatfs/ff.o
+                0x0060cee6                f_mkdir
+ .text.f_rename
+                0x0060d0b0      0x1d6 build/k/third_party/fatfs/ff.o
+                0x0060d0b0                f_rename
+ .text.ff_uni2oem
+                0x0060d286       0x62 build/k/third_party/fatfs/ffunicode.o
+                0x0060d286                ff_uni2oem
+ .text.ff_oem2uni
+                0x0060d2e8       0x42 build/k/third_party/fatfs/ffunicode.o
+                0x0060d2e8                ff_oem2uni
+ .text.ff_wtoupper
+                0x0060d32a       0xe0 build/k/third_party/fatfs/ffunicode.o
+                0x0060d32a                ff_wtoupper
+ .text.acc_mac  0x0060d40a       0xbe build/k/dsplib/fltemac.o
+ .text.ck_rand  0x0060d4c8       0x1e build/k/dsplib/fltemac.o
+ .text.ck_range
+                0x0060d4e6       0x22 build/k/dsplib/fltemac.o
+ .text.clip_m   0x0060d508       0xce build/k/dsplib/fltemac.o
+ .text.flt_svf_c
+                0x0060d5d6      0x17c build/k/dsplib/fltemac.o
+                0x0060d5d6                flt_svf_c
+ .text.flt_ladder_c
+                0x0060d752      0x1e8 build/k/dsplib/fltemac.o
+                0x0060d752                flt_ladder_c
+ .text.flt_mix_c
+                0x0060d93a       0xa4 build/k/dsplib/fltemac.o
+                0x0060d93a                flt_mix_c
+ .text.flt_ladder_check
+                0x0060d9de      0x1ca build/k/dsplib/fltemac.o
+                0x0060d9de                flt_ladder_check
+ .text.flt_mix_check
+                0x0060dba8      0x166 build/k/dsplib/fltemac.o
+                0x0060dba8                flt_mix_check
+ .text.flt_svf_check
+                0x0060dd0e      0x174 build/k/dsplib/fltemac.o
+                0x0060dd0e                flt_svf_check
+ .text.dsp_udiv64
+                0x0060de82       0x52 build/k/dsplib/dsputil.o
+                0x0060de82                dsp_udiv64
+ .text          0x0060ded4       0x16 build/k/src/start.o
+                0x0060ded4                exc_default
+ *fill*         0x0060deea        0x2 
+ .text          0x0060deec      0x1fc build/k/port/portasm.o
+                0x0060deec                ulPortSetIPL
+                0x0060df14                vPortYieldTrap
+                0x0060dfc0                vPortTickISR
+                0x0060e092                vPortStartFirstTask
+ .text          0x0060e0e8      0x50e build/k/dsplib/fltemac_cf.o
+                0x0060e0e8                flt_ladder_emac
+                0x0060e2fc                flt_mix_emac
+                0x0060e396                flt_svf_emac
+                0x0060e5d8                flt_emac_probe
+ .text.scale_semi
+                0x0060e5f6       0x24 build/core/engine.o
+ .text.frozen   0x0060e61a       0x18 build/core/engine.o
+ .text.fx_reset
+                0x0060e632       0x7e build/core/engine.o
+ .text.udivs.part.0
+                0x0060e6b0       0xba build/core/engine.o
+ .text.divq     0x0060e76a       0x46 build/core/engine.o
+ .text.win_perc
+                0x0060e7b0      0x1a4 build/core/engine.o
+ .text.xs.constprop.0
+                0x0060e954       0x28 build/core/engine.o
+ .text.rndb     0x0060e97c       0x12 build/core/engine.o
+ .text.rnd16    0x0060e98e        0xc build/core/engine.o
+ .text.oracle_update
+                0x0060e99a      0xb2e build/core/engine.o
+ .text.spawn    0x0060f4c8     0x196a build/core/engine.o
+ .text.fxk_out_c.constprop.0
+                0x00610e32      0x222 build/core/engine.o
+ .text.schedule
+                0x00611054      0x95c build/core/engine.o
+ .text.compute_ctl
+                0x006119b0     0x2ae4 build/core/engine.o
+ .text.ef_window
+                0x00614494      0x2d2 build/core/engine.o
+                0x00614494                ef_window
+ .text.ef_reset_time
+                0x00614766       0x86 build/core/engine.o
+                0x00614766                ef_reset_time
+ .text.ef_init  0x006147ec      0x12e build/core/engine.o
+                0x006147ec                ef_init
+ .text.ef_ctl   0x0061491a        0xa build/core/engine.o
+                0x0061491a                ef_ctl
+ .text.ef_meter
+                0x00614924        0xa build/core/engine.o
+                0x00614924                ef_meter
+ .text.ef_set_source
+                0x0061492e       0x14 build/core/engine.o
+                0x0061492e                ef_set_source
+ .text.ef_source_idle
+                0x00614942        0xe build/core/engine.o
+                0x00614942                ef_source_idle
+ .text.ef_emac_select
+                0x00614950       0xb2 build/core/engine.o
+                0x00614950                ef_emac_select
+ .text.ef_rec_start
+                0x00614a02       0x3e build/core/engine.o
+                0x00614a02                ef_rec_start
+ .text.ef_rec_stop
+                0x00614a40       0x10 build/core/engine.o
+                0x00614a40                ef_rec_stop
+ .text.ef_rec_frames
+                0x00614a50        0x8 build/core/engine.o
+                0x00614a50                ef_rec_frames
+ .text.ef_rec_on
+                0x00614a58        0xe build/core/engine.o
+                0x00614a58                ef_rec_on
+ .text.ef_listen
+                0x00614a66       0x22 build/core/engine.o
+                0x00614a66                ef_listen
+ .text.ef_listening
+                0x00614a88       0x20 build/core/engine.o
+                0x00614a88                ef_listening
+ .text.ef_render
+                0x00614aa8     0x23f6 build/core/engine.o
+                0x00614aa8                ef_render
+ .text.rnd01    0x00616e9e       0x2a build/core/params.o
+ .text.rr       0x00616ec8       0x68 build/core/params.o
+ .text.skew_low
+                0x00616f30       0x64 build/core/params.o
+ .text.tri      0x00616f94       0x70 build/core/params.o
+ .text.dec1.constprop.0
+                0x00617004       0x90 build/core/params.o
+ .text.pclamp   0x00617094       0x42 build/core/params.o
+                0x00617094                pclamp
+ .text.pstep    0x006170d6       0x28 build/core/params.o
+                0x006170d6                pstep
+ .text.pfrom127
+                0x006170fe       0xf2 build/core/params.o
+                0x006170fe                pfrom127
+ .text.pformat  0x006171f0      0x5ee build/core/params.o
+                0x006171f0                pformat
+ .text.pdefaults
+                0x006177de       0x1e build/core/params.o
+                0x006177de                pdefaults
+ .text.factory_values
+                0x006177fc       0x7e build/core/params.o
+                0x006177fc                factory_values
+ .text.randomize
+                0x0061787a      0x416 build/core/params.o
+                0x0061787a                randomize
+ .text.random_name
+                0x00617c90       0x7e build/core/params.o
+                0x00617c90                random_name
+ .text.rnd      0x00617d0e       0x28 build/core/fxk_check.o
+ .text.same     0x00617d36       0x2e build/core/fxk_check.o
+ .text.same_state
+                0x00617d64       0x80 build/core/fxk_check.o
+ .text.rr       0x00617de4       0x42 build/core/fxk_check.o
+ .text.bus      0x00617e26       0x64 build/core/fxk_check.o
+ .text.fxk_check
+                0x00617e8a     0x1204 build/core/fxk_check.o
+                0x00617e8a                fxk_check
+ .text.locked   0x0061908e       0x30 build/ui/app.o
+ .text.push_all
+                0x006190be       0x1e build/ui/app.o
+ .text.undo_mark
+                0x006190dc       0x24 build/ui/app.o
+ .text.notes_push
+                0x00619100       0x7a build/ui/app.o
+ .text.notes_off
+                0x0061917a       0x14 build/ui/app.o
+ .text.pad_event
+                0x0061918e      0x1b4 build/ui/app.o
+ .text.changed  0x00619342       0x26 build/ui/app.o
+ .text.grains_label
+                0x00619368       0x2c build/ui/app.o
+ .text.grains_pick
+                0x00619394       0x5c build/ui/app.o
+ .text.save_presets
+                0x006193f0       0x36 build/ui/app.o
+ .text.render_cb
+                0x00619426       0x6c build/ui/app.o
+ .text.post_cb  0x00619492       0xd6 build/ui/app.o
+ .text.set_p    0x00619568       0x42 build/ui/app.o
+ .text.load_progress
+                0x006195aa       0x20 build/ui/app.o
+ .text.copy_progress
+                0x006195ca       0x20 build/ui/app.o
+ .text.notice   0x006195ea       0x38 build/ui/app.o
+ .text.show_p   0x00619622       0x76 build/ui/app.o
+ .text.title    0x00619698       0x5c build/ui/app.o
+ .text.do_random
+                0x006196f4      0x124 build/ui/app.o
+ .text.preset_valid.part.0
+                0x00619818       0x32 build/ui/app.o
+ .text.save_session
+                0x0061984a       0x48 build/ui/app.o
+ .text.power_off
+                0x00619892       0x16 build/ui/app.o
+ .text.source_gc
+                0x006198a8       0x28 build/ui/app.o
+ .text.source_wait
+                0x006198d0       0x50 build/ui/app.o
+ .text.source_set
+                0x00619920       0xe8 build/ui/app.o
+ .text.source_load
+                0x00619a08       0xbc build/ui/app.o
+ .text.rec_stop
+                0x00619ac4      0x16e build/ui/app.o
+ .text.source_short
+                0x00619c32       0x32 build/ui/app.o
+ .text.page_item
+                0x00619c64      0x140 build/ui/app.o
+ .text.big_text.constprop.0
+                0x00619da4       0xc0 build/ui/app.o
+ .text.preset_load
+                0x00619e64      0x10e build/ui/app.o
+ .text.app_main
+                0x00619f72     0x1940 build/ui/app.o
+                0x00619f72                app_main
+ .text.le32     0x0061b8b2       0x2e build/ui/sounds.o
+ .text.wav_head
+                0x0061b8e0      0x28c build/ui/sounds.o
+ .text.snd_factory
+                0x0061bb6c      0x258 build/ui/sounds.o
+                0x0061bb6c                snd_factory
+ .text.snd_factory_find
+                0x0061bdc4       0x44 build/ui/sounds.o
+                0x0061bdc4                snd_factory_find
+ .text.snd_wav_info
+                0x0061be08       0x8c build/ui/sounds.o
+                0x0061be08                snd_wav_info
+ .text.snd_wav_load
+                0x0061be94      0x39e build/ui/sounds.o
+                0x0061be94                snd_wav_load
+ .text.snd_wav_save
+                0x0061c232      0x204 build/ui/sounds.o
+                0x0061c232                snd_wav_save
+ .text.snd_stat
+                0x0061c436       0x88 build/ui/sounds.o
+                0x0061c436                snd_stat
+ .text.snd_copy
+                0x0061c4be      0x116 build/ui/sounds.o
+                0x0061c4be                snd_copy
+ .text.ci_eq    0x0061c5d4       0x38 build/ui/browse.o
+ .text.br_item  0x0061c60c       0xc4 build/ui/browse.o
+ .text.br_path  0x0061c6d0       0x58 build/ui/browse.o
+ .text.br_select
+                0x0061c728       0x5e build/ui/browse.o
+ .text.br_load  0x0061c786      0x326 build/ui/browse.o
+ .text.secs.constprop.0
+                0x0061caac       0x58 build/ui/browse.o
+ .text.browse_pick
+                0x0061cb04      0x622 build/ui/browse.o
+                0x0061cb04                browse_pick
+ *(.rodata .rodata.*)
+ .rodata.main.str1.1
+                0x0061d126     0x1810 build/k/src/main.o
+                                0x149 (size before relaxing)
+ .rodata.vsnprintf.str1.1
+                0x0061e936       0x29 build/k/src/printf.o
+ .rodata.screen.str1.1
+                0x0061e936        0xb build/k/src/panic.o
+ .rodata.panic.str1.1
+                0x0061e936        0xe build/k/src/panic.o
+ .rodata        0x0061e936       0x42 build/k/src/panic.o
+ .rodata.panic_exception.str1.1
+                0x0061e978       0xe6 build/k/src/panic.o
+ .rodata.vAssertCalled.str1.1
+                0x0061e978        0xd build/k/src/panic.o
+ .rodata.vApplicationStackOverflowHook.str1.1
+                0x0061e978       0x13 build/k/src/panic.o
+ .rodata.vApplicationMallocFailedHook.str1.1
+                0x0061e978       0x15 build/k/src/panic.o
+ .rodata.setup  0x0061e978       0x12 build/k/src/qspi.o
+ .rodata.off.0  0x0061e98a        0x3 build/k/src/lcd.o
+ .rodata.init_seq
+                0x0061e98d        0xb build/k/src/lcd.o
+ .rodata.extra5x7
+                0x0061e998        0xa build/k/src/gfx.o
+ .rodata.font5x7
+                0x0061e9a2      0x1db build/k/src/gfx.o
+ .rodata.panel_task.str1.1
+                0x0061eb7d       0x13 build/k/src/panel.o
+ .rodata.panel_init.str1.1
+                0x0061eb7d       0x1b build/k/src/panel.o
+ .rodata.panel_start.str1.1
+                0x0061eb7d        0x6 build/k/src/panel.o
+ .rodata.base.2
+                0x0061eb7d        0x3 build/k/src/panel.o
+ .rodata.led_bits
+                0x0061eb80       0x1c build/k/src/panel.o
+ .rodata.adcmap
+                0x0061eb9c       0x28 build/k/src/panel.o
+ .rodata.colmask
+                0x0061ebc4       0x10 build/k/src/panel.o
+ .rodata.keymap
+                0x0061ebd4       0x20 build/k/src/panel.o
+ .rodata.sd_write_window.str1.1
+                0x0061ebf4       0x1d build/k/src/sd.o
+ .rodata.sd_init.str1.1
+                0x0061ebf4       0x27 build/k/src/sd.o
+ .rodata.sd_write.str1.1
+                0x0061ebf4       0x25 build/k/src/sd.o
+ .rodata.write_packet.str1.1
+                0x0061ebf4       0x13 build/k/src/sdhost.o
+ .rodata.write_multi.str1.1
+                0x0061ebf4       0x3b build/k/src/sdhost.o
+ .rodata.sdh_init.str1.1
+                0x0061ebf4       0x88 build/k/src/sdhost.o
+ .rodata.sdh_high_speed.str1.1
+                0x0061ebf4       0x3a build/k/src/sdhost.o
+ .rodata.sdh_enable_hs.str1.1
+                0x0061ebf4       0x3b build/k/src/sdhost.o
+ .rodata.sdh_recover.str1.1
+                0x0061ebf4       0x2b build/k/src/sdhost.o
+ .rodata.sdh_write.str1.1
+                0x0061ebf4       0x67 build/k/src/sdhost.o
+ .rodata.sdh_read.str1.1
+                0x0061ebf4       0x19 build/k/src/sdhost.o
+ .rodata.usb_on.str1.1
+                0x0061ebf4       0x13 build/k/src/usb.o
+ .rodata.usb_off.str1.1
+                0x0061ebf4       0x17 build/k/src/usb.o
+ .rodata.fs_strerror.str1.1
+                0x0061ebf4        0x2 build/k/src/fs.o
+ .rodata.fs_mount.str1.1
+                0x0061ebf4       0x86 build/k/src/fs.o
+ .rodata.fs_unmount.str1.1
+                0x0061ebf4        0xf build/k/src/fs.o
+ .rodata.str1.1
+                0x0061ebf4       0xef build/k/src/fs.o
+ .rodata.t.1    0x0061ebf4       0x14 build/k/src/fs.o
+ .rodata.fr_names
+                0x0061ec08       0x50 build/k/src/fs.o
+ .rodata.pool_init.str1.1
+                0x0061ec58        0xf build/k/src/mempool.o
+ .rodata.pool_alloc.str1.1
+                0x0061ec58       0x13 build/k/src/mempool.o
+ .rodata.pool_free.str1.1
+                0x0061ec58       0x13 build/k/src/mempool.o
+ .rodata.audio_task.str1.1
+                0x0061ec58       0x19 build/k/src/audio.o
+ .rodata.audio_hb_mode.str1.1
+                0x0061ec58        0x7 build/k/src/audio.o
+ .rodata.audio_log_regs.str1.1
+                0x0061ec58       0xb5 build/k/src/audio.o
+ .rodata.audio_init.str1.1
+                0x0061ec58       0x60 build/k/src/audio.o
+ .rodata.packet.str1.1
+                0x0061ec58       0x17 build/k/src/dsp.o
+ .rodata.dsp_start_own.str1.1
+                0x0061ec58       0x35 build/k/src/dsp.o
+ .rodata.dspfx_load.str1.1
+                0x0061ec58       0x1d build/k/src/dspfx.o
+ .rodata.dspfx_boot.str1.1
+                0x0061ec58       0x6c build/k/src/dspfx.o
+ .rodata.sync_q24
+                0x0061ec58        0xd build/k/src/dspfx.o
+ .rodata.menu_item.str1.1
+                0x0061ec65        0x4 build/k/src/uikit.o
+ .rodata.wrap2.str1.1
+                0x0061ec65        0x6 build/k/src/uikit.o
+ .rodata.ui_list_draw.str1.1
+                0x0061ec65        0x3 build/k/src/uikit.o
+ .rodata.ui_message.str1.1
+                0x0061ec65        0x4 build/k/src/uikit.o
+ .rodata.ui_confirm.str1.1
+                0x0061ec65        0x7 build/k/src/uikit.o
+ .rodata.ui_menu_k.str1.1
+                0x0061ec65        0xe build/k/src/uikit.o
+ .rodata.ui_text_input.str1.1
+                0x0061ec65       0x2c build/k/src/uikit.o
+ .rodata.charset
+                0x0061ec65       0x49 build/k/src/uikit.o
+ .rodata.boot_line.str1.1
+                0x0061ecae        0xb build/k/src/sys.o
+ .rodata.sys_task.str1.1
+                0x0061ecae       0x9c build/k/src/sys.o
+ .rodata.leave_step.isra.0.str1.1
+                0x0061ecae        0xe build/k/src/sys.o
+ .rodata.leave_kernel.str1.1
+                0x0061ecae       0x1c build/k/src/sys.o
+ .rodata.sys_shutdown.str1.1
+                0x0061ecae       0x1a build/k/src/sys.o
+ .rodata.sys_get_event.str1.1
+                0x0061ecae       0x1d build/k/src/sys.o
+ .rodata.sys_menu.str1.1
+                0x0061ecae      0x1aa build/k/src/sys.o
+ .rodata.sys_start.str1.1
+                0x0061ecae        0x4 build/k/src/sys.o
+ .rodata.str1.1
+                0x0061ecae       0x26 build/k/src/sys.o
+ .rodata.menu_items
+                0x0061ecae       0x1e build/k/src/sys.o
+ .rodata.dsplib_init.str1.1
+                0x0061eccc       0x32 build/k/src/dsplib_init.o
+ .rodata.kf_write.str1.1
+                0x0061eccc        0x7 build/k/src/kfile.o
+ .rodata.prvInitialiseNewTask.constprop.0.str1.1
+                0x0061eccc       0x34 build/k/third_party/freertos/tasks.o
+ .rodata.vTaskStartScheduler.str1.1
+                0x0061eccc        0x5 build/k/third_party/freertos/tasks.o
+ .rodata.uxTopUsedPriority
+                0x0061eccc        0x4 build/k/third_party/freertos/tasks.o
+ .rodata.xQueueGenericReset.str1.1
+                0x0061ecd0       0x34 build/k/third_party/freertos/queue.o
+ .rodata.pvPortMalloc.str1.1
+                0x0061ecd0       0x46 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .rodata.check_fs.str1.1
+                0x0061ecd0        0x9 build/k/third_party/fatfs/ff.o
+ .rodata.follow_path.str1.1
+                0x0061ecd0       0x10 build/k/third_party/fatfs/ff.o
+ .rodata.ExCvt  0x0061ecd0       0x80 build/k/third_party/fatfs/ff.o
+ .rodata.LfnOfs
+                0x0061ed50        0xd build/k/third_party/fatfs/ff.o
+ *fill*         0x0061ed5d        0x1 
+ .rodata.cvt2.0
+                0x0061ed5e       0xbc build/k/third_party/fatfs/ffunicode.o
+ .rodata.cvt1.1
+                0x0061ee1a      0x1f2 build/k/third_party/fatfs/ffunicode.o
+ .rodata.uc850  0x0061f00c      0x100 build/k/third_party/fatfs/ffunicode.o
+ .rodata.flt_g  0x0061f10c      0x204 build/k/dsplib/flttab.o
+                0x0061f10c                flt_g
+ .rodata.dsp_exp2_tab
+                0x0061f310      0x404 build/k/dsplib/dsptab.o
+                0x0061f310                dsp_exp2_tab
+ .rodata.dsp_sin_tab
+                0x0061f714      0x802 build/k/dsplib/dsptab.o
+                0x0061f714                dsp_sin_tab
+ *fill*         0x0061ff16        0x2 
+ .rodata.dsp.own
+                0x0061ff18     0x20d8 build/k/src/dsp_blobs.o
+                0x0061ff18                dsp_own
+                0x00621ff0                dsp_own_end
+ .rodata.dsp.fx
+                0x00621ff0     0x9798 build/k/src/dsp_blobs.o
+                0x00621ff0                dsp_fxrt
+                0x00622b74                fx_reverb
+                0x00622b74                dsp_fxrt_end
+                0x00624710                fx_reverb_end
+                0x00624710                fx_delay
+                0x006261f8                fx_delay_end
+                0x006261f8                fx_revdly
+                0x0062944c                fx_granular
+                0x0062944c                fx_revdly_end
+                0x0062a20c                fx_resonator
+                0x0062a20c                fx_granular_end
+                0x0062abf4                fx_tapestop
+                0x0062abf4                fx_resonator_end
+                0x0062b788                fx_tapestop_end
+ .rodata.CSWTCH.383
+                0x0062b788       0x14 build/core/engine.o
+ .rodata.HA.0   0x0062b79c        0xc build/core/engine.o
+ .rodata.HR.1   0x0062b7a8        0xc build/core/engine.o
+ .rodata.IV.2   0x0062b7b4        0x8 build/core/engine.o
+ .rodata.PART.3
+                0x0062b7bc        0x4 build/core/engine.o
+ .rodata.J.4    0x0062b7c0        0x5 build/core/engine.o
+ *fill*         0x0062b7c5        0x1 
+ .rodata.e.5    0x0062b7c6       0x20 build/core/engine.o
+ .rodata.ef_lg2_tab
+                0x0062b7e6       0x82 build/core/engine.o
+                0x0062b7e6                ef_lg2_tab
+ .rodata.SCALES
+                0x0062b868       0x90 build/core/engine.o
+ .rodata.str1.1
+                0x0062b8f8       0x35 build/core/engine.o
+ .rodata.EVENT_NAME
+                0x0062b8f8       0x18 build/core/engine.o
+ .rodata.dec1.constprop.0.str1.1
+                0x0062b910        0xb build/core/params.o
+ .rodata.pformat.str1.1
+                0x0062b910       0x5c build/core/params.o
+ .rodata.random_name.str1.1
+                0x0062b910        0x6 build/core/params.o
+ .rodata.str1.1
+                0x0062b910      0x600 build/core/params.o
+ .rodata.A.0    0x0062b910       0x30 build/core/params.o
+ .rodata.N.1    0x0062b940       0x30 build/core/params.o
+ .rodata.PITCHES.2
+                0x0062b970        0xf build/core/params.o
+ *fill*         0x0062b97f        0x1 
+ .rodata.NFACTORY
+                0x0062b980        0x4 build/core/params.o
+                0x0062b980                NFACTORY
+ .rodata.FACTORY
+                0x0062b984      0x618 build/core/params.o
+                0x0062b984                FACTORY
+ .rodata.PI     0x0062bf9c      0x5dc build/core/params.o
+                0x0062bf9c                PI
+ .rodata.KEYMODE_NAME
+                0x0062c578        0x8 build/core/params.o
+ .rodata.ONOFF  0x0062c580        0x8 build/core/params.o
+ .rodata.FILTER_NAME
+                0x0062c588        0xc build/core/params.o
+ .rodata.WIN_NAME
+                0x0062c594       0x18 build/core/params.o
+ .rodata.SCALE_DEG
+                0x0062c5ac       0x60 build/core/params.o
+                0x0062c5ac                SCALE_DEG
+ .rodata.SCALE_NAME
+                0x0062c60c       0x30 build/core/params.o
+                0x0062c60c                SCALE_NAME
+ .rodata.NOTE_NAME
+                0x0062c63c       0x30 build/core/params.o
+                0x0062c63c                NOTE_NAME
+ .rodata.MODE_BLURB
+                0x0062c66c       0x18 build/core/params.o
+                0x0062c66c                MODE_BLURB
+ .rodata.MODE_NAME
+                0x0062c684       0x18 build/core/params.o
+                0x0062c684                MODE_NAME
+ .rodata.grains_label.str1.1
+                0x0062c69c        0xf build/ui/app.o
+ .rodata.grains_pick.str1.1
+                0x0062c69c       0x11 build/ui/app.o
+ .rodata.save_presets.str1.1
+                0x0062c69c       0x1e build/ui/app.o
+ .rodata.load_progress.str1.1
+                0x0062c69c       0x12 build/ui/app.o
+ .rodata.copy_progress.str1.1
+                0x0062c69c        0xb build/ui/app.o
+ .rodata.show_p.str1.1
+                0x0062c69c        0xf build/ui/app.o
+ .rodata.title.str1.1
+                0x0062c69c       0x19 build/ui/app.o
+ .rodata.do_random.str1.1
+                0x0062c69c        0xe build/ui/app.o
+ .rodata.save_session.str1.1
+                0x0062c69c       0x15 build/ui/app.o
+ .rodata.source_set.str1.1
+                0x0062c69c       0x13 build/ui/app.o
+ .rodata.source_load.str1.1
+                0x0062c69c       0x10 build/ui/app.o
+ .rodata.rec_stop.str1.1
+                0x0062c69c       0x66 build/ui/app.o
+ .rodata.source_short.str1.1
+                0x0062c69c        0x7 build/ui/app.o
+ .rodata.page_item.str1.1
+                0x0062c69c       0x58 build/ui/app.o
+ .rodata.app_main.str1.1
+                0x0062c69c      0x2a6 build/ui/app.o
+ .rodata.str1.1
+                0x0062c69c       0x47 build/ui/app.o
+ .rodata.items.4
+                0x0062c69c       0x1c build/ui/app.o
+ .rodata.opt.8  0x0062c6b8       0x14 build/ui/app.o
+ .rodata.PUNCH_PAD
+                0x0062c6cc        0x8 build/ui/app.o
+ .rodata.REV_P  0x0062c6d4        0x8 build/ui/app.o
+ .rodata.FADER_P
+                0x0062c6dc        0x8 build/ui/app.o
+ .rodata.PG_ROWS
+                0x0062c6e4       0xa8 build/ui/app.o
+ .rodata.PG_NAME
+                0x0062c78c       0x1c build/ui/app.o
+ .rodata.app_name
+                0x0062c7a8        0xe build/ui/app.o
+                0x0062c7a8                app_name
+ .rodata.wav_head.str1.1
+                0x0062c7b6       0x52 build/ui/sounds.o
+ .rodata.snd_wav_info.str1.1
+                0x0062c7b6        0xb build/ui/sounds.o
+ .rodata.snd_wav_load.str1.1
+                0x0062c7b6       0x1f build/ui/sounds.o
+ .rodata.snd_wav_save.str1.1
+                0x0062c7b6        0x9 build/ui/sounds.o
+ .rodata.EF_IMA_INDEX
+                0x0062c7b6       0x10 build/ui/sounds.o
+ .rodata.EF_IMA_STEP
+                0x0062c7c6       0xb2 build/ui/sounds.o
+ .rodata.br_item.str1.1
+                0x0062c878       0x33 build/ui/browse.o
+ .rodata.br_path.str1.1
+                0x0062c878        0xa build/ui/browse.o
+ .rodata.br_load.str1.1
+                0x0062c878       0x2a build/ui/browse.o
+ .rodata.secs.constprop.0.str1.1
+                0x0062c878        0x9 build/ui/browse.o
+ .rodata.browse_pick.str1.1
+                0x0062c878       0x6f build/ui/browse.o
+ .rodata.efx    0x0062c878     0x1c74 build/ui/blobs.o
+                0x0062c878                efx_echofx
+                0x0062e4ec                efx_echofx_end
+ .rodata.efs    0x0062e4ec    0x3e9dc build/gen/factory_s.o
+                0x0062e4ec                efs_0
+                0x00632fb0                efs_1
+                0x00632fb0                efs_0_end
+                0x00638968                efs_1_end
+                0x00638968                efs_2
+                0x0063e320                efs_2_end
+                0x0063e320                efs_3
+                0x00642de4                efs_3_end
+                0x00642de4                efs_4
+                0x006478a8                efs_5
+                0x006478a8                efs_4_end
+                0x0064c36c                efs_6
+                0x0064c36c                efs_5_end
+                0x00650e30                efs_7
+                0x00650e30                efs_6_end
+                0x00653b0c                efs_8
+                0x00653b0c                efs_7_end
+                0x006567e8                efs_9
+                0x006567e8                efs_8_end
+                0x0065b2ac                efs_9_end
+                0x0065b2ac                efs_10
+                0x0065ee7c                efs_11
+                0x0065ee7c                efs_10_end
+                0x00663940                efs_12
+                0x00663940                efs_11_end
+                0x00668404                efs_12_end
+                0x00668404                efs_13
+                0x0066cec8                efs_13_end
+ .rodata.NFSOUND
+                0x0066cec8        0x4 build/gen/factory_c.o
+                0x0066cec8                NFSOUND
+ .rodata.str1.1
+                0x0066cecc       0x8e build/gen/factory_c.o
+ .rodata.FSOUND
+                0x0066cecc      0x118 build/gen/factory_c.o
+                0x0066cecc                FSOUND
+                0x0066cfe4                        . = ALIGN (0x4)
+
+.data           0x0066cfe4      0x48c
+ *(.data .data.*)
+ .data.cur      0x0066cfe4        0x4 build/k/src/qspi.o
+ .data.sent.1   0x0066cfe8        0x2 build/k/src/panel.o
+ *fill*         0x0066cfea        0x2 
+ .data.rep_code
+                0x0066cfec        0x1 build/k/src/panel.o
+ *fill*         0x0066cfed        0x3 
+ .data.led_named
+                0x0066cff0        0x4 build/k/src/panel.o
+ .data.fader_last
+                0x0066cff4        0x4 build/k/src/panel.o
+ .data.wr_multi
+                0x0066cff8        0x4 build/k/src/sdhost.o
+ .data.wr_pre   0x0066cffc        0x4 build/k/src/sdhost.o
+ .data.tx_loop  0x0066d000        0x4 build/k/src/sdhost.o
+ .data.rx_loop  0x0066d004        0x4 build/k/src/sdhost.o
+ .data.wrm_div  0x0066d008        0x1 build/k/src/sdhost.o
+ *fill*         0x0066d009        0x3 
+ .data.rx_fall  0x0066d00c        0x4 build/k/src/sdhost.o
+ .data.clk_div  0x0066d010        0x1 build/k/src/sdhost.o
+ *fill*         0x0066d011        0x3 
+ .data.rd_multi
+                0x0066d014        0x4 build/k/src/sdhost.o
+ .data.dstat    0x0066d018        0x1 build/k/src/fs.o
+ *fill*         0x0066d019        0x3 
+ .data.rate     0x0066d01c        0x4 build/k/src/audio.o
+ .data.dspfx    0x0066d020      0x3b4 build/k/src/dspfx.o
+                0x0066d020                dspfx
+ .data.NMODS    0x0066d3d4        0x4 build/k/src/dspfx.o
+ .data.bpm      0x0066d3d8        0x4 build/k/src/dspfx.o
+ .data.mods     0x0066d3dc       0x60 build/k/src/dspfx.o
+ .data.appname  0x0066d43c        0x4 build/k/src/sys.o
+ .data.fail_s   0x0066d440        0x4 build/k/src/dsplib_init.o
+ .data.fail_m   0x0066d444        0x4 build/k/src/dsplib_init.o
+ .data.fail_l   0x0066d448        0x4 build/k/src/dsplib_init.o
+ .data.ulCriticalNesting
+                0x0066d44c        0x4 build/k/port/port.o
+                0x0066d44c                ulCriticalNesting
+ .data.ck_rng   0x0066d450        0x4 build/k/dsplib/fltemac.o
+ .data          0x0066d454        0x4 build/k/src/start.o
+                0x0066d454                spurious_count
+ .data.tape_speed
+                0x0066d458        0x4 build/core/engine.o
+ .data.ck_s     0x0066d45c        0x4 build/core/fxk_check.o
+ .data.out_gain
+                0x0066d460        0x4 build/ui/app.o
+ .data.fx_mod   0x0066d464        0x4 build/ui/app.o
+ .data.src_cur  0x0066d468        0x4 build/ui/app.o
+ .data.br_info_for
+                0x0066d46c        0x4 build/ui/browse.o
+                0x0066d470                        . = ALIGN (0x4)
+
+.sram           0xa0000000     0x4f10 load address 0x0066d470
+                0xa0000000                        _sram_start = .
+ *(.sram.text .sram.text.*)
+ .sram.text     0xa0000000      0x218 build/k/src/sdhost.o
+ .sram.text     0xa0000218      0x988 build/k/src/audio.o
+                0xa0000218                audio_dma_out_isr
+                0xa000034a                audio_dma_in_isr
+                0xa00003e2                audio_send_isr
+ .sram.text     0xa0000ba0     0x17c4 build/core/engine.o
+                0xa00015f8                ef_post
+ .sram.text     0xa0002364      0x1bc build/core/grain_cf.o
+                0xa0002364                ef_grain_none
+                0xa00023ec                ef_grain_lp
+                0xa0002484                ef_grain_hp
+ .sram.text     0xa0002520      0x29e build/core/grain_emac.o
+                0xa0002520                ef_grain_none_e
+                0xa00025f2                ef_grain_lp_e
+                0xa00026d8                ef_grain_hp_e
+ *fill*         0xa00027be        0x2 
+ .sram.text     0xa00027c0      0xa2c build/core/fx_cf.o
+                0xa00027c0                ef_fxk_in
+                0xa00028f2                ef_fxk_tape
+                0xa0002b36                ef_fxk_hiss
+                0xa0002bd8                ef_fxk_t
+                0xa0002c3c                ef_fxk_out
+                0xa0002e50                ef_fxk_post
+ .sram.text     0xa00031ec      0xad2 build/core/fx_emac.o
+                0xa00031ec                ef_fxk_in_e
+                0xa0003328                ef_fxk_tape_e
+                0xa000358c                ef_fxk_hiss_e
+                0xa000366e                ef_fxk_out_e
+                0xa00038d2                ef_fxk_post_e
+ *(.sram.data .sram.data.*)
+ *fill*         0xa0003cbe        0x2 
+ .sram.data     0xa0003cc0      0xef8 build/k/src/audio.o
+                0xa0003f7c                audio_in_irqs
+                0xa0003f80                audio_dmaerr
+                0xa0003f84                audio_underruns
+                0xa0003f88                audio_irqs
+                0xa0004b98                audio_send_under
+                0xa0004b9c                audio_send_irqs
+                0xa0004ba0                audio_send_storm
+                0xa0004ba8                audio_send_resync
+ .sram.data     0xa0004bb8      0x358 build/core/engine.o
+                0xa0004f10                        . = ALIGN (0x4)
+                0xa0004f10                        _sram_end = .
+                0x0066d470                        _sram_load = LOADADDR (.sram)
+                0x00000001                        ASSERT ((_sram_end <= 0xa0008000), SRAM0 (32 KB) overflow)
+                0x00672380                        _sram_lma_end = (_sram_load + SIZEOF (.sram))
+                0x00672380                        _image_end = (_sram_lma_end + SIZEOF (.sram1x))
+                0x00072380                        _image_size = (_image_end - ADDR (.vectors))
+
+.bss            0x00672380   0x10e1dc
+                0x00672380                        _bss_start = .
+ *(.bss .bss.*)
+ .bss.stock     0x00672380       0x34 build/k/src/main.o
+                0x00672380                stock
+ .bss.last.0    0x006723b4        0x4 build/k/src/cpu.o
+ .bss.klog_uart_off
+                0x006723b8        0x4 build/k/src/log.o
+                0x006723b8                klog_uart_off
+ .bss.mtx       0x006723bc        0x4 build/k/src/qspi.o
+ .bss.overlay   0x006723c0        0x4 build/k/src/lcd.o
+ .bss.st_flushes
+                0x006723c4        0x4 build/k/src/lcd.o
+ .bss.st_pages  0x006723c8        0x4 build/k/src/lcd.o
+ .bss.sent_ok   0x006723cc        0x4 build/k/src/lcd.o
+ .bss.sent      0x006723d0      0x400 build/k/src/lcd.o
+ .bss.lcd_fb    0x006727d0      0x400 build/k/src/lcd.o
+                0x006727d0                lcd_fb
+ .bss.n.0       0x00672bd0        0x4 build/k/src/panel.o
+ .bss.panel_th  0x00672bd4        0x4 build/k/src/panel.o
+ .bss.foot      0x00672bd8        0xc build/k/src/panel.o
+ .bss.pwr       0x00672be4        0xc build/k/src/panel.o
+ .bss.rep_t     0x00672bf0        0x4 build/k/src/panel.o
+ .bss.jog_half  0x00672bf4        0x4 build/k/src/panel.o
+ .bss.jog_posted
+                0x00672bf8        0x4 build/k/src/panel.o
+ .bss.jog_cnt   0x00672bfc        0x4 build/k/src/panel.o
+ .bss.jog_cand  0x00672c00        0x4 build/k/src/panel.o
+ .bss.jog_a     0x00672c04        0x4 build/k/src/panel.o
+ .bss.led_mode  0x00672c08        0xe build/k/src/panel.o
+ *fill*         0x00672c16        0x2 
+ .bss.adc_late  0x00672c18        0x4 build/k/src/panel.o
+ .bss.row_t     0x00672c1c        0x4 build/k/src/panel.o
+ .bss.adc_state
+                0x00672c20        0x4 build/k/src/panel.o
+ .bss.row       0x00672c24        0x4 build/k/src/panel.o
+ .bss.scans     0x00672c28        0x4 build/k/src/panel.o
+ .bss.led_mask  0x00672c2c        0x2 build/k/src/panel.o
+ *fill*         0x00672c2e        0x2 
+ .bss.adc_rounds
+                0x00672c30        0x4 build/k/src/panel.o
+ .bss.fader_last_t
+                0x00672c34        0x4 build/k/src/panel.o
+ .bss.fader_log_on
+                0x00672c38        0x4 build/k/src/panel.o
+ .bss.fader_log_t
+                0x00672c3c       0x74 build/k/src/panel.o
+ .bss.fader_logged
+                0x00672cb0       0x1d build/k/src/panel.o
+ *fill*         0x00672ccd        0x3 
+ .bss.fader_f   0x00672cd0       0x3a build/k/src/panel.o
+ *fill*         0x00672d0a        0x2 
+ .bss.fader7    0x00672d0c       0x1d build/k/src/panel.o
+ *fill*         0x00672d29        0x3 
+ .bss.fader_raw
+                0x00672d2c       0x3a build/k/src/panel.o
+ *fill*         0x00672d66        0x2 
+ .bss.keys_prev
+                0x00672d68        0x4 build/k/src/panel.o
+ .bss.keys_stable
+                0x00672d6c        0x4 build/k/src/panel.o
+ .bss.jog_total
+                0x00672d70        0x4 build/k/src/panel.o
+ .bss.evq       0x00672d74        0x4 build/k/src/panel.o
+ .bss.wr_hi     0x00672d78        0x4 build/k/src/sd.o
+ .bss.wr_lo     0x00672d7c        0x4 build/k/src/sd.o
+ .bss.n_writes  0x00672d80        0x4 build/k/src/sd.o
+ .bss.n_reads   0x00672d84        0x4 build/k/src/sd.o
+ .bss.mtx       0x00672d88        0x4 build/k/src/sd.o
+ .bss.sd        0x00672d8c       0x1c build/k/src/sd.o
+                0x00672d8c                sd
+ .bss.wr_pre_logged
+                0x00672da8        0x4 build/k/src/sdhost.o
+ .bss.sdh_ws    0x00672dac       0x28 build/k/src/sdhost.o
+                0x00672dac                sdh_ws
+ .bss.rx_swap   0x00672dd4        0x4 build/k/src/sdhost.o
+ .bss.sdh_rs    0x00672dd8        0x8 build/k/src/sdhost.o
+                0x00672dd8                sdh_rs
+ .bss.hs_on     0x00672de0        0x4 build/k/src/sdhost.o
+ .bss.sdh       0x00672de4       0x3c build/k/src/sdhost.o
+                0x00672de4                sdh
+ .bss.on        0x00672e20        0x4 build/k/src/usb.o
+ .bss.s0.0      0x00672e24      0x200 build/k/src/fs.o
+ .bss.ffmtx     0x00673024        0x8 build/k/src/fs.o
+ .bss.mounted   0x0067302c        0x4 build/k/src/fs.o
+ .bss.fatfs     0x00673030      0x234 build/k/src/fs.o
+ .bss.mtx       0x00673264        0x4 build/k/src/mempool.o
+ .bss.stats     0x00673268       0x14 build/k/src/stream.o
+ .bss.idle_stack.0
+                0x0067327c      0x400 build/k/src/audio.o
+ .bss.idle_tcb.1
+                0x0067367c       0x56 build/k/src/audio.o
+ *fill*         0x006736d2        0x2 
+ .bss.b.2       0x006736d4      0x100 build/k/src/audio.o
+ .bss.a.3       0x006737d4      0x100 build/k/src/audio.o
+ .bss.h.4       0x006738d4       0xbc build/k/src/audio.o
+ .bss.trash.5   0x00673990      0x100 build/k/src/audio.o
+ .bss.wd_t0     0x00673a90        0x4 build/k/src/audio.o
+ .bss.wd_irqs   0x00673a94        0x4 build/k/src/audio.o
+ .bss.hb_emac   0x00673a98        0x1 build/k/src/audio.o
+ *fill*         0x00673a99        0x3 
+ .bss.hb_on     0x00673a9c        0x4 build/k/src/audio.o
+ .bss.audio_overloads
+                0x00673aa0        0x4 build/k/src/audio.o
+                0x00673aa0                audio_overloads
+ .bss.audio_kicks
+                0x00673aa4        0x4 build/k/src/audio.o
+                0x00673aa4                audio_kicks
+ .bss.audio_txerr
+                0x00673aa8        0x4 build/k/src/audio.o
+                0x00673aa8                audio_txerr
+ .bss.audio_step
+                0x00673aac        0x4 build/k/src/audio.o
+                0x00673aac                audio_step
+ .bss.b24       0x00673ab0        0x4 build/k/src/audio.o
+ .bss.hw        0x00673ab4        0x4 build/k/src/audio.o
+ .bss.audio_tcb
+                0x00673ab8       0x56 build/k/src/audio.o
+ *fill*         0x00673b0e        0x2 
+ .bss.task      0x00673b10        0x4 build/k/src/audio.o
+ .bss.running   0x00673b14        0x4 build/k/src/audio.o
+ .bss.frames_total
+                0x00673b18        0x4 build/k/src/audio.o
+ .bss.post_ctx  0x00673b1c        0x4 build/k/src/audio.o
+ .bss.post      0x00673b20        0x4 build/k/src/audio.o
+ .bss.render_ctx
+                0x00673b24        0x4 build/k/src/audio.o
+ .bss.render    0x00673b28        0x4 build/k/src/audio.o
+ .bss.r_on      0x00673b2c        0x4 build/k/src/audio.o
+ .bss.r_idx     0x00673b30        0x4 build/k/src/audio.o
+ .bss.calib_g   0x00673b34        0x4 build/k/src/audio.o
+ .bss.calib_f0  0x00673b38        0x4 build/k/src/audio.o
+ .bss.calib     0x00673b3c        0x4 build/k/src/audio.o
+ .bss.ret_gain  0x00673b40        0x4 build/k/src/audio.o
+ .bss.audio_ret_resync
+                0x00673b44        0x4 build/k/src/audio.o
+                0x00673b44                audio_ret_resync
+ .bss.audio_send_unov
+                0x00673b48        0x4 build/k/src/audio.o
+                0x00673b48                audio_send_unov
+ .bss.audio_send_drop
+                0x00673b4c        0x4 build/k/src/audio.o
+                0x00673b4c                audio_send_drop
+ .bss.dsp       0x00673b50       0x8c build/k/src/dsp.o
+                0x00673b50                dsp
+ .bss.app_of.0  0x00673bdc        0x9 build/k/src/sys.o
+ *fill*         0x00673be5        0x3 
+ .bss.app_lab.1
+                0x00673be8       0x58 build/k/src/sys.o
+ .bss.ids.2     0x00673c40        0x9 build/k/src/sys.o
+ *fill*         0x00673c49        0x3 
+ .bss.items.3   0x00673c4c       0x24 build/k/src/sys.o
+ .bss.app_items
+                0x00673c70        0x4 build/k/src/sys.o
+ .bss.app_item_fn
+                0x00673c74       0x10 build/k/src/sys.o
+ .bss.app_item_label
+                0x00673c84       0x10 build/k/src/sys.o
+ .bss.shutdown_hook
+                0x00673c94        0x4 build/k/src/sys.o
+ .bss.power_asking
+                0x00673c98        0x4 build/k/src/sys.o
+ .bss.power_seen_up
+                0x00673c9c        0x4 build/k/src/sys.o
+ .bss.power_down_at
+                0x00673ca0        0x4 build/k/src/sys.o
+ .bss.storage_gen
+                0x00673ca4        0x4 build/k/src/sys.o
+ .bss.storage_state
+                0x00673ca8        0x4 build/k/src/sys.o
+ .bss.app_entry
+                0x00673cac        0x4 build/k/src/sys.o
+ .bss.probe     0x00673cb0        0x4 build/k/src/dsplib_init.o
+ .bss.ulPortInterruptNesting
+                0x00673cb4        0x4 build/k/port/port.o
+                0x00673cb4                ulPortInterruptNesting
+ .bss.ulPortYieldPending
+                0x00673cb8        0x4 build/k/port/port.o
+                0x00673cb8                ulPortYieldPending
+ .bss.uxSchedulerSuspended
+                0x00673cbc        0x4 build/k/third_party/freertos/tasks.o
+ .bss.xNextTaskUnblockTime
+                0x00673cc0        0x4 build/k/third_party/freertos/tasks.o
+ .bss.uxTaskNumber
+                0x00673cc4        0x4 build/k/third_party/freertos/tasks.o
+ .bss.xNumOfOverflows
+                0x00673cc8        0x4 build/k/third_party/freertos/tasks.o
+ .bss.xYieldPendings
+                0x00673ccc        0x4 build/k/third_party/freertos/tasks.o
+ .bss.xPendedTicks
+                0x00673cd0        0x4 build/k/third_party/freertos/tasks.o
+ .bss.xSchedulerRunning
+                0x00673cd4        0x4 build/k/third_party/freertos/tasks.o
+ .bss.uxTopReadyPriority
+                0x00673cd8        0x4 build/k/third_party/freertos/tasks.o
+ .bss.xTickCount
+                0x00673cdc        0x4 build/k/third_party/freertos/tasks.o
+ .bss.uxCurrentNumberOfTasks
+                0x00673ce0        0x4 build/k/third_party/freertos/tasks.o
+ .bss.xSuspendedTaskList
+                0x00673ce4       0x14 build/k/third_party/freertos/tasks.o
+ .bss.xPendingReadyList
+                0x00673cf8       0x14 build/k/third_party/freertos/tasks.o
+ .bss.pxOverflowDelayedTaskList
+                0x00673d0c        0x4 build/k/third_party/freertos/tasks.o
+ .bss.pxDelayedTaskList
+                0x00673d10        0x4 build/k/third_party/freertos/tasks.o
+ .bss.xDelayedTaskList2
+                0x00673d14       0x14 build/k/third_party/freertos/tasks.o
+ .bss.xDelayedTaskList1
+                0x00673d28       0x14 build/k/third_party/freertos/tasks.o
+ .bss.pxReadyTasksLists
+                0x00673d3c       0xa0 build/k/third_party/freertos/tasks.o
+ .bss.pxCurrentTCB
+                0x00673ddc        0x4 build/k/third_party/freertos/tasks.o
+                0x00673ddc                pxCurrentTCB
+ .bss.xNumberOfSuccessfulFrees
+                0x00673de0        0x4 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.xNumberOfSuccessfulAllocations
+                0x00673de4        0x4 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.xMinimumEverFreeBytesRemaining
+                0x00673de8        0x4 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.xFreeBytesRemaining
+                0x00673dec        0x4 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.pxEnd     0x00673df0        0x4 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.xStart    0x00673df4        0x8 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.ucHeap    0x00673dfc   0x100000 build/k/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.Fsid      0x00773dfc        0x2 build/k/third_party/fatfs/ff.o
+ *fill*         0x00773dfe        0x2 
+ .bss.FatFs     0x00773e00        0x4 build/k/third_party/fatfs/ff.o
+ .bss.ck_mb     0x00773e04      0x100 build/k/dsplib/fltemac.o
+ .bss.ck_ma     0x00773f04      0x100 build/k/dsplib/fltemac.o
+ .bss.ck_b      0x00774004      0x100 build/k/dsplib/fltemac.o
+ .bss.ck_a      0x00774104      0x100 build/k/dsplib/fltemac.o
+ .bss.flt_svf   0x00774204        0x4 build/k/dsplib/fltemac.o
+                0x00774204                flt_svf
+ .bss.flt_mix   0x00774208        0x4 build/k/dsplib/fltemac.o
+                0x00774208                flt_mix
+ .bss.flt_ladder
+                0x0077420c        0x4 build/k/dsplib/fltemac.o
+                0x0077420c                flt_ladder
+ .bss.held_n    0x00774210        0x4 build/core/engine.o
+ .bss.held_vel  0x00774214        0x8 build/core/engine.o
+ .bss.held_note
+                0x0077421c        0x8 build/core/engine.o
+ .bss.post_n    0x00774224        0x4 build/core/engine.o
+ .bss.post_sumsq
+                0x00774228        0x4 build/core/engine.o
+ .bss.rec_on    0x0077422c        0x1 build/core/engine.o
+ *fill*         0x0077422d        0x3 
+ .bss.rec_n     0x00774230        0x4 build/core/engine.o
+ .bss.rec_cap   0x00774234        0x4 build/core/engine.o
+ .bss.rec_buf   0x00774238        0x4 build/core/engine.o
+ .bss.punch_stut_on
+                0x0077423c        0x4 build/core/engine.o
+ .bss.punch_stut_pos
+                0x00774240        0x4 build/core/engine.o
+ .bss.sweep_ph  0x00774244        0x4 build/core/engine.o
+ .bss.note_rr   0x00774248        0x4 build/core/engine.o
+ .bss.note_seq_seen
+                0x0077424c        0x4 build/core/engine.o
+ .bss.env       0x00774250        0x4 build/core/engine.o
+ .bss.orc       0x00774254       0x44 build/core/engine.o
+ .bss.step_oct  0x00774298       0x40 build/core/engine.o
+ .bss.step_pos  0x007742d8       0x40 build/core/engine.o
+ .bss.pulse_acc
+                0x00774318        0x4 build/core/engine.o
+ .bss.stutter_pos
+                0x0077431c        0x4 build/core/engine.o
+ .bss.pulse_rot
+                0x00774320        0x4 build/core/engine.o
+ .bss.pulse_step
+                0x00774324        0x4 build/core/engine.o
+ .bss.stutter_left
+                0x00774328        0x4 build/core/engine.o
+ .bss.tape_k    0x0077432c        0x4 build/core/engine.o
+ .bss.tape_stop
+                0x00774330        0x4 build/core/engine.o
+ .bss.tape_head
+                0x00774334        0x4 build/core/engine.o
+ .bss.lfo2_t    0x00774338        0x4 build/core/engine.o
+ .bss.lfo2_tgt  0x0077433c        0x4 build/core/engine.o
+ .bss.lfo2_cur  0x00774340        0x4 build/core/engine.o
+ .bss.lfo1      0x00774344        0x4 build/core/engine.o
+ .bss.walk_size
+                0x00774348        0x4 build/core/engine.o
+ .bss.walk_v2   0x0077434c        0x4 build/core/engine.o
+ .bss.walk_v1   0x00774350        0x4 build/core/engine.o
+ .bss.walk_pitch
+                0x00774354        0x4 build/core/engine.o
+ .bss.walk_pos  0x00774358        0x4 build/core/engine.o
+ .bss.scan      0x0077435c        0x4 build/core/engine.o
+ .bss.spawn_wait
+                0x00774360        0x4 build/core/engine.o
+ .bss.src_ratio
+                0x00774364        0x4 build/core/engine.o
+ .bss.src_pending
+                0x00774368        0x1 build/core/engine.o
+ *fill*         0x00774369        0x3 
+ .bss.src_next  0x0077436c        0x4 build/core/engine.o
+ .bss.aud_loop  0x00774370        0x1 build/core/engine.o
+ *fill*         0x00774371        0x3 
+ .bss.aud_req   0x00774374        0x1 build/core/engine.o
+ *fill*         0x00774375        0x3 
+ .bss.meter     0x00774378       0x42 build/core/engine.o
+ *fill*         0x007743ba        0x2 
+ .bss.rs        0x007743bc        0x4 build/core/params.o
+ .bss.gc        0x007743c0      0x204 build/core/fxk_check.o
+ .bss.sd2       0x007745c4      0x200 build/core/fxk_check.o
+ .bss.sd1       0x007747c4      0x200 build/core/fxk_check.o
+ .bss.lr2       0x007749c4      0x200 build/core/fxk_check.o
+ .bss.lr1       0x00774bc4      0x200 build/core/fxk_check.o
+ .bss.t1        0x00774dc4      0x200 build/core/fxk_check.o
+ .bss.agv       0x00774fc4      0x100 build/core/fxk_check.o
+ .bss.rp        0x007750c4      0x100 build/core/fxk_check.o
+ .bss.tb2       0x007751c4     0x2000 build/core/fxk_check.o
+ .bss.tb1       0x007771c4     0x2000 build/core/fxk_check.o
+ .bss.R2        0x007791c4      0x100 build/core/fxk_check.o
+ .bss.L2        0x007792c4      0x100 build/core/fxk_check.o
+ .bss.R1        0x007793c4      0x100 build/core/fxk_check.o
+ .bss.L1        0x007794c4      0x100 build/core/fxk_check.o
+ .bss.path.0    0x007795c4      0x100 build/ui/app.o
+ .bss.items.1   0x007796c4      0x100 build/ui/app.o
+ .bss.slots.2   0x007797c4       0x40 build/ui/app.o
+ .bss.names.3   0x00779804      0x180 build/ui/app.o
+ .bss.seen.5    0x00779984        0x4 build/ui/app.o
+ .bss.last.6    0x00779988        0x4 build/ui/app.o
+ .bss.b.7       0x0077998c      0x110 build/ui/app.o
+ .bss.rec_cap   0x00779a9c        0x4 build/ui/app.o
+ .bss.rec_buf   0x00779aa0        0x4 build/ui/app.o
+ .bss.ld_windows
+                0x00779aa4        0x4 build/ui/app.o
+ .bss.ld_max    0x00779aa8        0x4 build/ui/app.o
+ .bss.ld_pct    0x00779aac        0x4 build/ui/app.o
+ .bss.ld_maxw   0x00779ab0        0x4 build/ui/app.o
+ .bss.ld_blk_us
+                0x00779ab4        0x4 build/ui/app.o
+ .bss.ld_frames
+                0x00779ab8        0x4 build/ui/app.o
+ .bss.ld_us     0x00779abc        0x4 build/ui/app.o
+ .bss.fx_sent   0x00779ac0       0x14 build/ui/app.o
+ .bss.fx_on     0x00779ad4        0x4 build/ui/app.o
+ .bss.xr_count  0x00779ad8        0x4 build/ui/app.o
+ .bss.xr_seen   0x00779adc        0x4 build/ui/app.o
+ .bss.src_name  0x00779ae0       0x28 build/ui/app.o
+ .bss.src_free  0x00779b08        0x4 build/ui/app.o
+ .bss.src_slot  0x00779b0c       0x18 build/ui/app.o
+ .bss.E         0x00779b24        0x4 build/ui/app.o
+ .bss.ctl       0x00779b28       0x19 build/ui/app.o
+ *fill*         0x00779b41        0x3 
+ .bss.U         0x00779b44       0xc6 build/ui/app.o
+ *fill*         0x00779c0a        0x2 
+ .bss.pg_n      0x00779c0c       0x1c build/ui/app.o
+ .bss.undo_ok   0x00779c28        0x4 build/ui/app.o
+ .bss.undo_p    0x00779c2c      0x100 build/ui/app.o
+ .bss.user      0x00779d2c     0x1000 build/ui/app.o
+ .bss.S         0x0077ad2c      0x110 build/ui/app.o
+ .bss.buf       0x0077ae3c     0x1000 build/ui/sounds.o
+ .bss.br_info   0x0077be3c       0x16 build/ui/browse.o
+ *fill*         0x0077be52        0x2 
+ .bss.br_fac    0x0077be54        0x4 build/ui/browse.o
+ .bss.br_cwd    0x0077be58      0x100 build/ui/browse.o
+ .bss.br_n      0x0077bf58        0x4 build/ui/browse.o
+ .bss.br        0x0077bf5c     0x4600 build/ui/browse.o
+ *(COMMON)
+                0x0078055c                        . = ALIGN (0x4)
+                0x0078055c                        _bss_end = .
+
+.stack          0x0078055c     0x2004
+                0x00780560                        . = ALIGN (0x10)
+ *fill*         0x0078055c        0x4 
+                0x00780560                        _stack_bottom = .
+                0x00782560                        . = (. + 0x2000)
+ *fill*         0x00780560     0x2000 
+                0x00782560                        _stack_top = .
+                0x00782560                        _end = .
+
+.sram1          0xa0010000     0x6450 load address 0x0067d470
+                0xa0010000                        _sram1_start = .
+ *(.sram1.bss .sram1.bss.*)
+ .sram1.bss     0xa0010000     0x2200 build/k/src/audio.o
+ .sram1.bss     0xa0012200     0x4250 build/core/engine.o
+                0xa0016450                        . = ALIGN (0x10)
+                0xa0016450                        _sram1_end = .
+                0x00000001                        ASSERT ((_sram1_end <= 0xa0017000), SRAM1 DMA area overflow)
+
+.sram1m         0xa0017000        0x0
+ *(.sram1m.bss .sram1m.bss.*)
+                0xa0017000                        . = ALIGN (0x4)
+                0xa0017000                        _sram1m_end = .
+                0x00000001                        ASSERT ((_sram1m_end <= 0xa0017ff0), SRAM1 middle area (4 KB) overflow)
+
+.sram1hi        0xa0018000     0x4d20 load address 0x00685470
+ *(.sram1hi.bss .sram1hi.bss.*)
+ .sram1hi.bss   0xa0018000     0x2200 build/k/src/audio.o
+ .sram1hi.bss   0xa001a200     0x2b14 build/core/engine.o
+                0xa001cd20                        . = ALIGN (0x10)
+ *fill*         0xa001cd14        0xc 
+                0xa001cd20                        _sram1hi_end = .
+                0x00000001                        ASSERT ((_sram1hi_end <= 0xa001d000), SRAM1 high area overflow)
+
+.sram1x         0xa001d000        0x0 load address 0x00672380
+                0xa001d000                        _sram1x_start = .
+ *(.sram1.text .sram1.text.*)
+ *(.sram1.data .sram1.data.*)
+                0xa001d000                        . = ALIGN (0x4)
+                0xa001d000                        _sram1x_end = .
+                0x00672380                        _sram1x_load = LOADADDR (.sram1x)
+                0x00000001                        ASSERT ((_sram1x_end <= 0xa0020000), SRAM1 top (12 KB) overflow)
+
+/DISCARD/
+ *(.comment)
+ *(.note*)
+ *(.eh_frame*)
+ *(.debug*)
+LOAD build/k/src/main.o
+LOAD build/k/src/cpu.o
+LOAD build/k/src/log.o
+LOAD build/k/src/printf.o
+LOAD build/k/src/libc.o
+LOAD build/k/src/panic.o
+LOAD build/k/src/qspi.o
+LOAD build/k/src/lcd.o
+LOAD build/k/src/gfx.o
+LOAD build/k/src/panel.o
+LOAD build/k/src/sd.o
+LOAD build/k/src/sdhost.o
+LOAD build/k/src/usb.o
+LOAD build/k/src/fs.o
+LOAD build/k/src/mempool.o
+LOAD build/k/src/stream.o
+LOAD build/k/src/audio.o
+LOAD build/k/src/dsp.o
+LOAD build/k/src/dspfx.o
+LOAD build/k/src/uikit.o
+LOAD build/k/src/sys.o
+LOAD build/k/src/dsplib_init.o
+LOAD build/k/src/kfile.o
+LOAD build/k/src/ctl.o
+LOAD build/k/src/fxui.o
+LOAD build/k/port/port.o
+LOAD build/k/third_party/freertos/tasks.o
+LOAD build/k/third_party/freertos/queue.o
+LOAD build/k/third_party/freertos/list.o
+LOAD build/k/third_party/freertos/portable/MemMang/heap_4.o
+LOAD build/k/third_party/fatfs/ff.o
+LOAD build/k/third_party/fatfs/ffunicode.o
+LOAD build/k/dsplib/fltemac.o
+LOAD build/k/dsplib/flttab.o
+LOAD build/k/dsplib/dsptab.o
+LOAD build/k/dsplib/dsputil.o
+LOAD build/k/src/start.o
+LOAD build/k/port/portasm.o
+LOAD build/k/src/dsp_blobs.o
+LOAD build/k/dsplib/fltemac_cf.o
+LOAD build/core/engine.o
+LOAD build/core/params.o
+LOAD build/core/fxk_check.o
+LOAD build/ui/app.o
+LOAD build/ui/sounds.o
+LOAD build/ui/browse.o
+LOAD build/core/grain_cf.o
+LOAD build/core/grain_emac.o
+LOAD build/core/fx_cf.o
+LOAD build/core/fx_emac.o
+LOAD build/ui/blobs.o
+LOAD build/gen/factory_s.o
+LOAD build/gen/factory_c.o
+OUTPUT(build/ef.elf elf32-m68k)

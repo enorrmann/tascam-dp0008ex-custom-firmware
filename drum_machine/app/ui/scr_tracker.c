@@ -4,9 +4,17 @@
  * One sequence holds every event; each event belongs to a tracker track
  * (not shown) and the header filter shows ALL events or one track's
  * (T1..T8).  Tracks are mono: one event per track on a step, and a new
- * note cuts the track's previous one.  Event columns: NOTE (C-4 = the
- * sample's own pitch), INST, VEL, GATE in ticks (6 per step); the note
- * always ends after its gate.
+ * note cuts the track's previous one (a chord's notes sound together).
+ * Event columns: NOTE (C-4 = the sample's own pitch), INST, VEL, GATE in
+ * ticks (6 per step; 00 "==" = held until the track's next event), CHD
+ * chord set (.. = the note alone; 01..64 hex = sets 1..100: the note's key
+ * plays a voiced chord, its octave moves it), PHR phrase (.. = none; style
+ * 1..9 / variation 1..C: arpeggio, beat, rhythm, comping or strumming of
+ * the note / chord over its GATE, on the beat grid).  With the cursor on
+ * CHD / PHR the top line says what the value is (set name and notes,
+ * phrase and its pattern).  Header: ALL|Tn, L length, T tempo, S swing
+ * (50 straight .. 66 triplet .. 75), B bank.  A new event on a track takes
+ * CHD / PHR from the track's previous event.
  *
  * INST = the sample's position in the kit (one flat list, 01..size, hex
  * on screen); any track can play any of them, with that sample's sound
@@ -26,10 +34,14 @@
  *                  jog = change the value (semitone / 1),
  *                  <<| |>> = change by octave / 0x10 / one step (6 ticks)
  *   F1 INS         empty line: insert the last event; else delete the event
+ *   F2 TOOL        insert / delete step, copy / paste step, double the
+ *                  length, clear: on every track in ALL (insert / delete
+ *                  change the length), on the shown track in Tn
  *   F3 TRK         filter: ALL -> T1 -> ... -> T8 -> ALL
  *   F4 BNK         bank the pads insert: B1 -> B2 -> ... -> last -> B1
  *   TRACK EDIT     toggles between this list and the pattern menu (open,
- *                  new, duplicate, rename, delete; saved by themselves)
+ *                  new, duplicate, rename, delete; saved by themselves;
+ *                  save to / load from /PATTERNS, shared with the JT-4000)
  *   HOME           back to home
  *   PLAY / STOP    start / stop (STOP also works from any other screen)
  */
@@ -66,6 +78,7 @@ static void trk_emit(void *c, uint32_t off, const struct trk_event *ev)
         return;
     d.inst = (uint8_t)(ev->inst - 1);
     d.chan = (uint8_t)(ev->track + 1);          /* mono per tracker track */
+    d.nocut = ev->poly;                         /* a chord's other notes */
     d.vel = ev->vel ? ev->vel : 1;
     d.pitch = (int8_t)clamp_pitch(ev->note);
     d.gate = ev->gate;
@@ -128,7 +141,7 @@ void tracker_draw(void)
     rec_flush();
     struct trk_display d = { TEXT_COLS, TEXT_ROWS - 1, lcd_text, 0 };
     trk_view_draw(&ed, &d);
-    gfx_softkeys("INS", "", "TRK", "BNK");
+    gfx_softkeys("INS", "TOOL", "TRK", "BNK");
 }
 
 /* the edited step sounds while the sequencer is stopped, as the player
@@ -141,9 +154,12 @@ static void result(int r)
         uint32_t bpm = ed.song->bpm < 20 ? 20 : ed.song->bpm > 300 ? 300 : ed.song->bpm;
         uint32_t spb = ed.song->spb ? ed.song->spb : 1;
         uint32_t step = 44100u * 60u / bpm / spb;                 /* frames per step */
-        uint32_t gate = step * (ed.pv.gate ? ed.pv.gate : 1) / TRK_TPS;
-        engine_trigger_gate(ed.pv.inst - 1, ed.pv.vel, clamp_pitch(ed.pv.note), gate ? gate : 1,
-                            ed.pv_track + 1);
+        uint32_t gate = step * (ed.pv.gate ? ed.pv.gate : TRK_TPS) / TRK_TPS;   /* tie: a step */
+        uint8_t nt[4];
+        int k, n = trk_chord_notes(&ed.pv, nt);                   /* the whole chord */
+        for (k = 0; k < n; k++)
+            engine_trigger_gate(ed.pv.inst - 1, ed.pv.vel, clamp_pitch(nt[k]), gate ? gate : 1,
+                                (ed.pv_track + 1) | (k ? ENG_NOCUT : 0));
     }
 }
 
@@ -232,7 +248,9 @@ void tracker_pad(const struct panel_event *e)
 }
 
 /* ---------------------------------------------------------------- */
-/* patterns of the project: PATTERNS/<name>.pat */
+/* patterns of the project: PATTERNS/<name>.pat; SHARED_PDIR on the card's
+ * root is common to every app (the JT-4000 keeps its patterns there) */
+#define SHARED_PDIR "/PATTERNS"
 static int pat_exists(const char *name)
 {
     char p[DM_PATH_MAX];
@@ -256,7 +274,8 @@ static void free_pat_name(char *buf)
 
 void tracker_pattern_menu(void)
 {
-    static const char *const items[] = { "Open pattern", "New pattern", "Duplicate", "Rename", "Delete" };
+    static const char *const items[] = { "Open pattern", "New pattern", "Duplicate", "Rename", "Delete",
+                                         "Save to /PATTERNS", "Load /PATTERNS" };
     char t[24], name[DM_NAME_MAX], dir[DM_PATH_MAX], a[DM_PATH_MAX], b[DM_PATH_MAX];
     int sel;
     snprintf(t, sizeof t, "Pattern: %s", A.proj.pattern);
@@ -314,7 +333,75 @@ void tracker_pattern_menu(void)
         app_open_pattern(name);
         break;
     }
+    case 5:                                   /* the shared folder (the JT-4000's too, no project) */
+        app_save_now();
+        dm_mkdir(SHARED_PDIR);
+        snprintf(a, sizeof a, "%s/%s%s", SHARED_PDIR, A.proj.pattern, PAT_EXT);
+        if (dm_exists(a) && !ui_confirm("Overwrite", A.proj.pattern, "in " SHARED_PDIR)) break;
+        if (trkpat_save(a, &song)) { ui_message("Error", "could not save", A.proj.pattern); break; }
+        ui_message("Saved", A.proj.pattern, "in " SHARED_PDIR);
+        break;
+    case 6: {                                 /* a copy into the project's PATTERNS, then opened */
+        static struct trk_song tmp;
+        dm_mkdir(SHARED_PDIR);
+        if (app_pick("Load /PATTERNS", SHARED_PDIR, PAT_EXT, A.proj.pattern, name) < 0) break;
+        snprintf(a, sizeof a, "%s/%s%s", SHARED_PDIR, name, PAT_EXT);
+        if (trkpat_load(a, &tmp)) { ui_message("Error", "could not read", name); break; }
+        if (pat_exists(name) && !ui_confirm("Overwrite", name, "in the project")) break;
+        app_save_now();
+        app_pattern_path(b, sizeof b, name);
+        if (trkpat_save(b, &tmp)) { ui_message("Error", "could not save", name); break; }
+        app_pattern_discard();                /* (if it is the open one: not written back) */
+        app_open_pattern(name);
+        break;
     }
+    }
+}
+
+/* F2 TOOL: step tools on every track (ALL) or the shown one (Tn) */
+static void tools(void)
+{
+    static struct trk_ev clip[TRK_TRACKS];
+    static uint16_t clip_mask;                   /* tracks copied */
+    static const char *const items[] = { "Insert step", "Delete step", "Copy step", "Paste step",
+                                         "Double length", "Clear" };
+    int trk = ed.filter, t, sel;
+    char title[24];
+    if (trk == TRK_ALL) snprintf(title, sizeof title, "Step %02d, all tracks", ed.step);
+    else snprintf(title, sizeof title, "Step %02d, track %d", ed.step, trk + 1);
+    sel = ui_menu_k(title, items, sizeof items / sizeof items[0], 0, K_F2);
+    switch (sel) {
+    case 0: trk_song_insert_step(&song, ed.step, trk); break;
+    case 1: trk_song_delete_step(&song, ed.step, trk); break;
+    case 2:
+        clip_mask = 0;
+        for (t = 0; t < TRK_TRACKS; t++)
+            if (trk == TRK_ALL || t == trk) { clip[t] = song.ev[ed.step][t]; clip_mask |= (uint16_t)(1u << t); }
+        return;
+    case 3:
+        if (!clip_mask) { ui_message("Paste", "nothing copied", 0); return; }
+        if (trk == TRK_ALL) {                    /* each copied track into the same track */
+            for (t = 0; t < TRK_TRACKS; t++)
+                if (clip_mask & (1u << t)) song.ev[ed.step][t] = clip[t];
+        } else {                                 /* this track's copy, or the one track copied */
+            for (t = 0; t < TRK_TRACKS; t++)
+                if (clip_mask == (1u << t)) break;
+            if (clip_mask & (1u << trk)) t = trk;
+            if (t == TRK_TRACKS) { ui_message("Paste", "copy a single track", "or this one"); return; }
+            song.ev[ed.step][trk] = clip[t];
+        }
+        break;
+    case 4:
+        if (!trk_song_double(&song)) { ui_message("Double length", "no room:", "64 steps at most"); return; }
+        break;
+    case 5:
+        if (!ui_confirm("Clear", trk == TRK_ALL ? "every track" : "this track", "of the pattern?")) return;
+        trk_song_clear(&song, trk);
+        break;
+    default:
+        return;
+    }
+    app_mark_pattern();
 }
 
 void tracker_event(const struct panel_event *e)
@@ -333,6 +420,7 @@ void tracker_event(const struct panel_event *e)
     if (ui_pressed_rep(e, K_REW)) { input(edit_on ? TRK_IN_DEC_BIG : TRK_IN_LEFT); return; }
     if (ui_pressed_rep(e, K_FFWD)) { input(edit_on ? TRK_IN_INC_BIG : TRK_IN_RIGHT); return; }
     if (ui_pressed(e, K_F1)) input(TRK_IN_TOGGLE);
+    if (ui_pressed(e, K_F2)) tools();
     if (ui_pressed(e, K_F4)) {               /* BNK: next bank, after the last back to 1 */
         sync_kit();
         A.bank = (A.bank + 1) % ed.banks;

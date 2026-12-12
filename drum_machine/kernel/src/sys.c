@@ -6,6 +6,7 @@
 #include <string.h>
 #include "kernel.h"
 #include "sys.h"
+#include "dsplib.h"
 #include "uikit.h"
 #include "mempool.h"
 #include "stream.h"
@@ -14,6 +15,15 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "ff.h"
+
+/* Test and diagnostic screens (audio test + capture, SD speed / write
+ * tests, pots, panel keys, SD DMA probe, DSP probe) and the measurements
+ * on the Status screen: only in a test build (make TEST=1 -> DM_TEST). */
+#ifdef DM_TEST
+#define SYS_TEST_MENU 1
+#else
+#define SYS_TEST_MENU 0
+#endif
 
 static const char *appname = "app";
 static app_main_fn app_entry;
@@ -53,6 +63,7 @@ void sys_shutdown(void)
     hw_power_off();
 }
 
+#if SYS_TEST_MENU
 static int cap_pending;
 
 static void capture_save(void)
@@ -69,14 +80,17 @@ static void capture_save(void)
         klog("CAPTURE.BIN error");
     }
 }
+#endif
 
 int sys_get_event(struct panel_event *e, uint32_t timeout_ms)
 {
+#if SYS_TEST_MENU
     if (cap_pending && audio_capture_done() && storage_state == 2) {
         cap_pending = 0;
         capture_save();
         led_set(LED_RECKEY, LED_OFF);
     }
+#endif
     uint32_t t0 = uptime_ms();
     for (;;) {
         uint32_t left, el = uptime_ms() - t0;
@@ -165,10 +179,15 @@ static void scr_status(void)
                        (unsigned)free_mb);
         else
             gfx_printf(0, 4, "FAT: not mounted");
+#if SYS_TEST_MENU                         /* measurements: test build only */
         gfx_printf(0, 5, "Audio %s %uHz %u%%", audio_backend(), (unsigned)audio_rate(),
                    (unsigned)audio_load_pct());
         gfx_printf(0, 6, "Strm r%u u%u %ums", (unsigned)ss.reads, (unsigned)ss.underruns,
                    (unsigned)(ss.max_read_us / 1000));
+#else
+        (void)ss;
+        gfx_printf(0, 5, "Audio %s %uHz", audio_backend(), (unsigned)audio_rate());
+#endif
         gfx_softkeys("BACK", "", "FREE", "");
         lcd_flush();
         if (!sys_get_event(&e, 300))
@@ -188,6 +207,7 @@ static void scr_status(void)
 
 /* Read speed of the card through FatFs: biggest file found in the root of
  * the given folder list, up to 4 MB, in 8 KB reads (the stream chunk). */
+#if SYS_TEST_MENU
 /*
  * "Prueba velocidad SD": raw reads of the same 2 MB of the FAT volume in
  * several read set-ups, each compared (checksum) with set-up A:
@@ -801,6 +821,8 @@ out:
     }
 }
 
+#endif /* SYS_TEST_MENU */
+
 /* Modo USB: the card goes to the PC on entry and comes back on exit
  * (F1 / F4 / HOME / MENU), with no confirmation steps. */
 static void scr_usb(void)
@@ -836,6 +858,7 @@ static void scr_usb(void)
     klog("USB: vuelta %d", result);
 }
 
+#ifndef DM_NOLOG
 static void scr_log(void)
 {
     struct panel_event e;
@@ -872,7 +895,9 @@ static void scr_log(void)
         }
     }
 }
+#endif
 
+#if SYS_TEST_MENU
 static void scr_pots(void)
 {
     struct panel_event e;
@@ -936,9 +961,12 @@ static void scr_keys(void)
     }
 }
 
+#endif
+
 static void (*pad_handler)(const struct panel_event *e);
 void sys_set_pad_handler(void (*fn)(const struct panel_event *e)) { pad_handler = fn; }
 
+#if SYS_TEST_MENU
 static void scr_audio(void)
 {
     struct panel_event e;
@@ -972,8 +1000,8 @@ static void scr_audio(void)
                 }
                 klog("dsp lat %u fifo %u und %u", (unsigned)dsp_heartbeats(),
                      (unsigned)audio_txerr, (unsigned)audio_underruns);
-                klog("dma %u/%u e%u k%u", (unsigned)audio_irqs, (unsigned)audio_in_irqs,
-                     (unsigned)audio_dmaerr, (unsigned)audio_kicks);
+                klog("dma %u/%u e%u k%u ovl%u", (unsigned)audio_irqs, (unsigned)audio_in_irqs,
+                     (unsigned)audio_dmaerr, (unsigned)audio_kicks, (unsigned)audio_overloads);
                 klog("r64 max %u avg %u n%u ld%u%%",
                      (unsigned)audio_render_max_us,
                      (unsigned)(audio_render_n ? audio_render_sum_us / audio_render_n : 0),
@@ -1037,6 +1065,8 @@ static void scr_audio(void)
     }
 }
 
+#endif /* SYS_TEST_MENU */
+
 /* Called by hw_reboot_stock at each step of the jump: redraws the
  * "Restarting..." screen without locks.  1.0.8 drew a step digit here and
  * was the first build without logs that restarted; 1.0.0-1.0.7 hung after
@@ -1089,12 +1119,6 @@ static void leave_kernel(void)
     qspi_lock(pdMS_TO_TICKS(500));       /* no LED/LCD transfer in flight at the jump */
 }
 
-/* Test and diagnostic screens (audio test, SD speed / write tests, pots,
- * panel keys, SD DMA probe, DSP probe) are kept in the code but left out of
- * the menu: build with -DSYS_TEST_MENU=1 to list them again. */
-#ifndef SYS_TEST_MENU
-#define SYS_TEST_MENU 0
-#endif
 
 #define APP_ITEMS 4
 static void (*app_item_label[APP_ITEMS])(char *, int);
@@ -1162,15 +1186,19 @@ void sys_menu(void)
         switch (ids[sel]) {
         case M_APP: app_item_fn[app_of[sel]](); break;
         case M_STATUS: scr_status(); break;
-        case M_AUDIO: audio_in_meter = 1; scr_audio(); audio_in_meter = 0; break;
         case M_USB: scr_usb(); break;
+#if SYS_TEST_MENU                         /* test build only (make TEST=1) */
+        case M_AUDIO: audio_in_meter = 1; scr_audio(); audio_in_meter = 0; break;
         case M_SDTEST: scr_sdtest(); break;
         case M_WRTEST: scr_wrtest(); break;
         case M_POTS: scr_pots(); break;
         case M_KEYS: scr_keys(); break;
-        case M_LOG: scr_log(); break;
         case M_DMAPROBE: scr_dmaprobe(); break;
         case M_DSPPROBE: scr_dspprobe(); break;
+#endif
+#ifndef DM_NOLOG
+        case M_LOG: scr_log(); break;
+#endif
         case M_UPDATE:
             if (ui_confirm("Update mode", "Restarts in UPDATE", "MODE (.101 in UTILITY)")) {
                 leave_kernel();
@@ -1212,8 +1240,8 @@ static void sys_task(void *arg)
         klog("AUDIO.LOG: %s", fs_strerror(fr));
     }
     power_seen_up = (GPIO1_READ & POWER_KEY_BIT) == 0;
-    delay_ms(600);
-    klog("app start");
+    dsplib_init();                        /* kernel DSP library: EMAC filter loops checked */
+    klog("app start");                    /* (was after a 600 ms pause of no known use, 1.5) */
     app_entry();
     panic("app returned");
 }

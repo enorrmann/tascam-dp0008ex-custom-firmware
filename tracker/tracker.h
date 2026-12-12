@@ -15,8 +15,20 @@
  *             VEL   01..7F (hex)
  *             GATE  01..FF ticks (TRK_TPS ticks per step): how long the
  *                   note sounds.  There is no note-off: it always comes
- *                   from the gate.
- *           Song settings: tempo (BPM) and steps per beat.
+ *                   from the gate.  00 (shown "==") = held until the
+ *                   track's next event (a tie; the whole loop if none).
+ *                   With a phrase: how long each of its hits sounds (at
+ *                   most up to the next hit); 00 = up to the next hit.
+ *             CHD   chord set 01..trk_nchords (hex), 00 = the note alone:
+ *                   the note's key (C..B) picks a voiced chord of the set
+ *                   (2..4 notes), its octave moves it (C-4 = as listed).
+ *             PHR   phrase, 00 = none (the note / chord sounds for GATE):
+ *                   high digit style 1..9, low digit variation 1..C.
+ *                   Up to the track's next event (the whole loop if
+ *                   none) the notes are played as an arpeggio, beat,
+ *                   rhythm, comping or strumming pattern locked to the
+ *                   beat grid (trk_phrase.c), each hit GATE long.
+ *           Song settings: tempo (BPM), steps per beat, swing.
  *   player  sample-accurate: trk_play_process() is called from the audio
  *           render with the block size and emits the events with a frame
  *           offset inside that block; each one carries its length in frames.
@@ -54,8 +66,12 @@
 #define TRK_NOTE_BASE  48          /* C-4: the instrument's own pitch */
 
 struct trk_ev {
-    uint8_t note, inst, vel, gate; /* note TRK_NOTE_EMPTY = no event */
+    uint8_t note, inst, vel, gate; /* note TRK_NOTE_EMPTY = no event; gate 0 = tie */
+    uint8_t chord, phr;            /* chord set (0 = none), phrase (0 = none) */
 };
+
+#define TRK_SWING_MIN  50          /* straight */
+#define TRK_SWING_MAX  75
 
 struct trk_song {
     struct trk_ev ev[TRK_MAX_STEPS][TRK_TRACKS];   /* [step][track] */
@@ -63,16 +79,64 @@ struct trk_song {
     uint16_t bpm;                  /* 20..300 */
     uint8_t  spb;                  /* steps per beat 1..8 (4 = 16ths) */
     uint16_t mute;                 /* bit t = track t muted */
+    uint8_t  swing;                /* 50..75: odd steps (and phrase 16ths) late,
+                                    * as % of a pair (50 straight, 66 triplet) */
 };
 
 void trk_song_init(struct trk_song *s);          /* empty, 16 steps, 120 BPM */
 void trk_note_name(uint8_t note, char out[4]);   /* "C#4", "---" */
+
+/* song operations (the editor's tools).  track = TRK_ALL: every track,
+ * insert / delete also change the length; a track: only it moves (inside
+ * the length; what falls off the end is lost) */
+void trk_song_insert_step(struct trk_song *s, int step, int track);
+void trk_song_delete_step(struct trk_song *s, int step, int track);
+int  trk_song_double(struct trk_song *s);       /* steps copied after the end; 0 = no room */
+void trk_song_clear(struct trk_song *s, int track);
+
+/* ---------------------------------------------------------------- */
+/* chords and phrases (trk_phrase.c, trk_chords.c) */
+extern const uint8_t trk_nchords;
+extern const char *const trk_chord_names[];      /* genre of set k-1 */
+extern const int8_t trk_chord_tab[][12][4];
+#define TRK_PHR_STYLES 9
+#define TRK_PHR_VARS   12
+/* the notes an event plays at once: its note, or the chord of its set,
+ * ascending; returns how many (1..4) */
+int  trk_chord_notes(const struct trk_ev *e, uint8_t out[4]);
+int  trk_phr_valid(uint8_t phr);                 /* 0 or style 1..9 / variation 1..12 */
+uint8_t trk_phr_step(uint8_t phr, int d, int big);   /* next / previous valid value */
+/* one-line description for the editor (<= 21 chars) */
+void trk_phr_text(uint8_t phr, char *out, int max);
+void trk_chord_text(const struct trk_ev *e, char *out, int max);
 
 /* ---------------------------------------------------------------- */
 /* player */
 struct trk_event {
     uint8_t  track, inst, note, vel;
     uint32_t gate;                 /* frames until the note ends (>= 1) */
+    uint8_t  poly;                 /* 1 = joins the track's notes (chord / strum),
+                                    * 0 = a new note: the track's others end */
+    uint8_t  chord;                /* 1 = starts together with the track's note
+                                    * before (the same instant: a chord's other
+                                    * notes), 0 = on its own (a strum's later
+                                    * notes, comping over a held bass) */
+};
+
+/* a phrase or chord running on a track (trk_play.c) */
+struct trk_phr_run {
+    uint8_t  on, n, inst, vel, track;
+    uint8_t  note[4];              /* the chord, ascending */
+    uint8_t  style, var;
+    uint16_t idx;                  /* arpeggio: notes played */
+    uint32_t pt;                   /* next hit: beat grid position (1/48 beat) */
+    int32_t  tb;                   /* time of pt without swing, Q8 frames from the block start */
+    int32_t  t_end;                /* the phrase ends: the track's next event (Q8, same base) */
+    uint32_t hit;                  /* frames each hit lasts (GATE), 0 = up to the next hit */
+    /* strum: notes still to come */
+    uint8_t  sn, sk, sdir, svel;
+    int32_t  st;                   /* next strum note (Q8) */
+    uint32_t slen;                 /* frames each strum note lasts */
 };
 
 typedef void (*trk_emit_fn)(void *ctx, uint32_t offset, const struct trk_event *ev);
@@ -86,10 +150,12 @@ struct trk_player {
     volatile uint32_t gen;         /* odd while trk_play_process() updates (seqlock) */
     /* runtime */
     uint32_t next;                 /* step counter of the next step to play */
-    uint32_t t_next;               /* Q8 frames from the block start */
+    int32_t  t_next;               /* Q8 frames from the block start (without swing) */
     uint32_t step_len;             /* Q8 frames per step */
+    uint32_t unit;                 /* Q8 frames per 1/48 beat (phrases) */
     uint16_t last_bpm;
     uint8_t  last_spb;
+    struct trk_phr_run run[TRK_TRACKS];
 };
 
 void trk_play_init(struct trk_player *p, const struct trk_song *s, uint32_t rate);
@@ -120,8 +186,9 @@ enum {
 #define TRK_R_REDRAW   1
 #define TRK_R_PREVIEW  2           /* host: play ed->pv (track ed->pv_track) */
 
-enum { TRK_COL_NOTE, TRK_COL_INST, TRK_COL_VEL, TRK_COL_GATE, TRK_NCOLS };
-enum { TRK_HDR_VIEW, TRK_HDR_LEN, TRK_HDR_BPM, TRK_HDR_BANK, TRK_NHDR };
+enum { TRK_COL_NOTE, TRK_COL_INST, TRK_COL_VEL, TRK_COL_GATE, TRK_COL_CHORD, TRK_COL_PHR, TRK_NCOLS };
+/* header fields; BANK only when the host sets banks */
+enum { TRK_HDR_VIEW, TRK_HDR_LEN, TRK_HDR_BPM, TRK_HDR_SWING, TRK_HDR_BANK, TRK_NHDR };
 
 #define TRK_ALL (-1)               /* filter: every track */
 
@@ -160,6 +227,9 @@ struct trk_display {
     void *ctx;
 };
 
+/* while the cursor is on a CHD / PHR cell the header line describes it
+ * (chord set and its notes, phrase style and pattern), on GATE of an
+ * event with a phrase: the hit length */
 void trk_view_draw(struct trk_editor *ed, const struct trk_display *d);
 
 #endif

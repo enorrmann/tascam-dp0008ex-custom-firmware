@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-038 New Age-Cinematic",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [64,60,55,48] },
+{ "name": "C#", "role": "Normal", "notes": [67,62,60,55] },
+{ "name": "D", "role": "Normal", "notes": [65,62,60,55] },
+{ "name": "D#", "role": "Normal", "notes": [65,62,58,51] },
+{ "name": "E", "role": "Normal", "notes": [64,60,55,52] },
+{ "name": "F", "role": "Normal", "notes": [62,60,55,53] },
+{ "name": "F#", "role": "Normal", "notes": [66,62,57,54] },
+{ "name": "G", "role": "Normal", "notes": [64,60,55,43] },
+{ "name": "G#", "role": "Normal", "notes": [64,59,56,44] },
+{ "name": "A", "role": "Normal", "notes": [64,60,57,45] },
+{ "name": "A#", "role": "Normal", "notes": [65,60,58,53] },
+{ "name": "B", "role": "Normal", "notes": [67,62,59,47] }
+]
+}
+}

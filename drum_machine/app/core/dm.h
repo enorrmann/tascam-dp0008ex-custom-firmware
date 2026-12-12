@@ -14,12 +14,14 @@
 /* hot render path: on-chip SRAM on the device (kernel.ld .sram), nothing on the PC */
 #if defined(__mcoldfire__)
 #define DM_FAST_CODE __attribute__((section(".sram.text")))
+#define DM_FAST1_CODE __attribute__((section(".sram1.text")))   /* SRAM1's top 12 KB, copied at boot (kernel.ld .sram1x) */
 #define DM_FAST_DATA __attribute__((section(".sram.data"), aligned(4)))
 #define DM_SRAM1_BSS __attribute__((section(".sram1.bss"), aligned(4)))   /* on-chip, not cleared */
 #define DM_SRAM1HI_BSS __attribute__((section(".sram1hi.bss"), aligned(4)))   /* on-chip, not cleared, no DMA */
 #define DM_INLINE    static inline __attribute__((always_inline))
 #else
 #define DM_FAST_CODE
+#define DM_FAST1_CODE
 #define DM_FAST_DATA
 #define DM_SRAM1_BSS
 #define DM_SRAM1HI_BSS
@@ -34,6 +36,7 @@
 #define DM_NAME_MAX     24
 #define DM_MAX_VOICES   24          /* voice pool (polyphony + fading voices) */
 #define DM_DEF_POLY     16          /* default polyphony limit */
+#define DM_MAX_POLY     (DM_MAX_VOICES - 4)   /* the rest fade out stolen voices */
 
 /* ---------------------------------------------------------------- */
 /* sample in memory (int16, mono or interleaved stereo, native rate) */
@@ -78,7 +81,11 @@ enum { PM_ONESHOT, PM_GATE, PM_LOOP, PM_WAVE, PM_GRAIN, PM_COUNT };
  * the decay reaches the sustain level, held or not; cyclic = A D A D ...
  * while held (the decay turns back to the attack at the sustain level) */
 enum { EM_ADSR, EM_ADR, EM_CYCLIC, EM_COUNT };
-enum { FT_OFF, FT_LPF, FT_BPF, FT_HPF, FT_PEAK, FT_COUNT };
+/* filters: clean SVF (lpf bpf hpf peak) and analog-style ones, saturating:
+ * ladder (24 dB, bass drops with reso), acid (18 dB, driven, squelchy),
+ * warm (24 dB, bass kept), scream (12 dB SVF, saturated resonance) */
+enum { FT_OFF, FT_LPF, FT_BPF, FT_HPF, FT_PEAK, FT_LADDER, FT_ACID, FT_WARM, FT_SCREAM, FT_COUNT };
+#define FT_IS_LADDER(t) ((t) >= FT_LADDER && (t) <= FT_WARM)
 enum { AP_OFF, AP_ALT, AP_SWING, AP_RND, AP_COUNT };   /* auto pan per note (per grain) */
 #define CHOP_MAX 64
 #define WT_SIZES 7                  /* wt_size: 0 = file (clm chunk, else 2048), k = 128 << (k - 1) */
@@ -144,7 +151,20 @@ struct sound_params {
      * voice); off = the sample and settings as always (nothing is lost) */
     uint8_t freeze;                 /* 0 / 1 */
     uint8_t fz_len;                 /* held modes: seconds rendered x0.5 (1..FZ_LEN_MAX) */
+    uint8_t send;                   /* 0..127: reverb send ("Rev send", REVERB knob), post vol / pan */
+    uint8_t send2;                  /* 0..127: delay send ("Dly send"), post vol / pan */
+    /* keep last: fz_key hashes the fields before it */
+    uint8_t rev_knob;               /* RK_*: what the REVERB knob moves (ASSIGN key) */
+    /* unison: each note plays `unison` voices spread over +-uni_detune
+     * cents and across the stereo field (supersaw): oscillators summed
+     * inside one voice before its filter / envelopes (grain mode: voices,
+     * counted in the polyphony).  Baked into the freeze / resample copy (one voice then);
+     * after rev_knob so that fz_key adds them only when on (old keys hold) */
+    uint8_t unison;                 /* 0 = off (one voice), 2..UNI_MAX voices */
+    uint8_t uni_detune;             /* 0..100: cents of the outer voices, +- */
 };
+#define UNI_MAX 10
+enum { RK_REV, RK_DLY, RK_BOTH, RK_CUT, RK_COUNT };   /* send, send2, both sends, filter cutoff */
 #define FZ_LEN_MAX 32               /* 16 s */
 #define FZ_LEN_DEF 4                /* 2 s */
 struct wtable;                      /* wavetable.h */
@@ -179,6 +199,7 @@ struct dm_event {
     uint32_t gate;                  /* frames until note-off, 0 = none */
     uint8_t  chan;                  /* mono channel 1..: a new note cuts the
                                      * previous one of the same channel; 0 = none */
+    uint8_t  nocut;                 /* 1 = joins the channel's notes (chord, strum) */
 };
 typedef void (*dm_emit_fn)(void *ctx, uint32_t offset, const struct dm_event *ev);
 

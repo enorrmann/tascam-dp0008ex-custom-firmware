@@ -1,0 +1,176 @@
+# JT-4000 synth for the DP-008EX: the drum machine's kernel (../drum_machine/kernel,
+# with its services: dsplib, kfile, ctl, fxui, dspfx...) + this application.
+#
+#   make            build/jt.bin (+ .elf, .map, size report)
+#   make image      out/jt4000.101 = stock firmware + kboot + JT-4000
+#   make host       PC build of the core + tests (host/), WAV renders in host/out
+#   make clean
+#   LOG=1           kernel log (/KERNEL.LOG, /AUDIO.LOG, Log in the system menu)
+#   TEST=1          kernel test screens and measurements
+#
+# Needs: binutils-m68k-linux-gnu gcc-m68k-linux-gnu python3 (fwkit).
+
+CROSS   ?= m68k-linux-gnu-
+CC      := $(CROSS)gcc
+LD      := $(CROSS)ld
+OBJCOPY := $(CROSS)objcopy
+SIZE    := $(CROSS)size
+GCCINC  := $(shell $(CC) -print-file-name=include)
+
+TOP     := ..
+DM      := $(TOP)/drum_machine
+FW      := python3 $(TOP)/fwkit/fw.py
+B       := build
+K       := $(DM)/kernel
+
+INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/port \
+       -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs -I$(K)/dsplib \
+       -I$(DM)/dsp/fx -Icore -Iui -Ieng -I$(TOP)/tracker
+
+CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
+          -isystem $(GCCINC) $(INC) \
+          -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
+          -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \
+          -fomit-frame-pointer -Wall -Wextra -Wno-unused-parameter -MMD -MP
+ASFLAGS := -mcpu=5249 $(INC) -MMD -MP
+
+ifneq ($(LOG),1)
+CFLAGS += -DDM_NOLOG
+endif
+ifeq ($(TEST),1)
+CFLAGS += -DDM_TEST
+DSPFX_DEF := -DFX_STATS
+endif
+
+# ---- kernel (shared with the drum machine) ----
+KERNEL_C := main.c cpu.c log.c printf.c libc.c panic.c qspi.c lcd.c gfx.c panel.c \
+            sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspfx.c uikit.c sys.c \
+            dsplib_init.c kfile.c ctl.c fxui.c
+ifeq ($(TEST),1)
+KERNEL_C += dspprobe.c
+endif
+DSPLIB_C := fltemac.c flttab.c dsptab.c dsputil.c
+KSRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) $(K)/port/port.c \
+          $(K)/third_party/freertos/tasks.c $(K)/third_party/freertos/queue.c \
+          $(K)/third_party/freertos/list.c $(K)/third_party/freertos/portable/MemMang/heap_4.c \
+          $(K)/third_party/fatfs/ff.c $(K)/third_party/fatfs/ffunicode.c \
+          $(addprefix $(K)/dsplib/,$(DSPLIB_C))
+KSRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S $(K)/dsplib/fltemac_cf.S
+
+# ---- application ----
+# the ported engines in the build (the JT-4000 engine always is); the rest
+# stay in eng/, out of the image.  All of them:
+#   trance acid wavetable drone soundbox gatehouse choir speak groove strum
+#   rungler spore zapbox bioswarm override
+ENGINES ?= trance acid wavetable soundbox
+ENG_UP  := $(shell echo $(ENGINES) | tr a-z A-Z)
+CFLAGS  += $(addprefix -DENG_,$(ENG_UP))
+ENG_STAMP := $(B)/engines.txt                # rebuilt when the list changes
+$(shell mkdir -p $(B); echo '$(ENGINES)' | cmp -s - $(ENG_STAMP) || echo '$(ENGINES)' > $(ENG_STAMP))
+APP_C := core/patch.c core/factory.c core/synth.c core/player.c ui/app.c ui/xeng_ui.c ui/jtrk.c \
+         eng/xdsp.c eng/xhost.c eng/xport.c $(addprefix eng/,$(addsuffix .c,$(ENGINES))) \
+         $(if $(filter choir speak groove,$(ENGINES)),eng/xlpc.c)
+APP_S := ui/jfx_blobs.S $(if $(filter trance,$(ENGINES)),eng/trance_cf.S)
+
+# tracker library (shared with the drum machine, ../tracker)
+TRK   := $(TOP)/tracker
+TRK_C := tracker.c trk_play.c trk_phrase.c trk_chords.c
+
+# kernel objects under build/k/, the app's under build/
+KOBJ := $(patsubst $(K)/%.c,$(B)/k/%.o,$(KSRC_C)) $(patsubst $(K)/%.S,$(B)/k/%.o,$(KSRC_S))
+AOBJ := $(patsubst %.c,$(B)/%.o,$(APP_C)) $(patsubst %.S,$(B)/%.o,$(APP_S))
+OBJ  := $(KOBJ) $(AOBJ) $(addprefix $(B)/tracker/,$(TRK_C:.c=.o))
+
+all: $(B)/jt.bin
+
+$(B)/k/third_party/%.o: CFLAGS += -w
+$(B)/k/src/sdhost.o: CFLAGS += -O2
+$(B)/core/synth.o: CFLAGS += -O2
+$(B)/eng/trance.o $(patsubst %.c,$(B)/%.o,$(filter eng/%,$(APP_C))): CFLAGS += -O2
+
+$(B)/k/%.o: $(K)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(B)/k/%.o: $(K)/%.S
+	@mkdir -p $(dir $@)
+	$(CC) $(ASFLAGS) -c $< -o $@
+
+$(B)/tracker/%.o: $(TRK)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(B)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(B)/eng/%.o: eng/%.S
+	@mkdir -p $(dir $@)
+	$(CC) $(ASFLAGS) -c $< -o $@
+
+# DSP blobs: the prebuilt ones of the kernel (kernel/blobs, paths relative
+# to the drum machine folder) + the effects runtime, built here
+DSPP_CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdlib -fno-pic \
+               -fomit-frame-pointer -fno-asynchronous-unwind-tables -Wall -Wextra
+DSPFX_CFLAGS := $(DSPP_CFLAGS) -O2 -I$(DM)/dsp/fx -fno-tree-loop-distribute-patterns -fno-common
+FXD := $(DM)/dsp/fx
+$(B)/dsp/dsp_fxrt.bin: $(FXD)/rt_start.S $(FXD)/rt.c $(FXD)/rt.ld $(FXD)/fxapi.h
+	@mkdir -p $(B)/dsp
+	$(CC) $(DSPFX_CFLAGS) -c $(FXD)/rt_start.S -o $(B)/dsp/fxrt_start.o
+	$(CC) $(DSPFX_CFLAGS) $(DSPFX_DEF) -c $(FXD)/rt.c -o $(B)/dsp/fxrt.o
+	$(LD) -T $(FXD)/rt.ld -o $(B)/dsp/fxrt.elf $(B)/dsp/fxrt_start.o $(B)/dsp/fxrt.o
+	$(OBJCOPY) -O binary $(B)/dsp/fxrt.elf $@
+
+$(B)/k/src/dsp_blobs.o: $(K)/src/dsp_blobs.S $(B)/dsp/dsp_fxrt.bin $(wildcard $(K)/blobs/*.bin)
+	@mkdir -p $(dir $@)
+	$(CC) $(ASFLAGS) -Wa,-I$(DM) -c $< -o $@
+
+# the engines' own DSP effect modules (dspfx/, built as the kernel's dsp/fx ones)
+JFX := gatevrb spiral
+$(B)/dsp/jfx_%.bin: dspfx/%.c dspfx/jtfx.h $(FXD)/mod.ld $(FXD)/fxapi.h $(FXD)/fxlib.h
+	@mkdir -p $(B)/dsp
+	$(CC) $(DSPFX_CFLAGS) -c $< -o $(B)/dsp/jfx_$*.o
+	$(LD) -T $(FXD)/mod.ld -o $(B)/dsp/jfx_$*.elf $(B)/dsp/jfx_$*.o
+	$(OBJCOPY) -O binary -j .text $(B)/dsp/jfx_$*.elf $@
+	@! $(CROSS)objdump -d $(B)/dsp/jfx_$*.elf | grep -E '\s(div|rem)[su]' || (echo "divide in DSP module"; false)
+
+$(B)/ui/jfx_blobs.o: ui/jfx_blobs.S $(patsubst %,$(B)/dsp/jfx_%.bin,$(JFX))
+	@mkdir -p $(dir $@)
+	$(CC) $(ASFLAGS) -Wa,-I$(B)/dsp -c $< -o $@
+
+$(B)/ui/xeng_ui.o: $(ENG_STAMP)
+$(B)/jt.ld: $(K)/kernel.ld tools/mkld.py $(ENG_STAMP)
+	@mkdir -p $(dir $@)
+	python3 tools/mkld.py $< $@ jt $(ENGINES)
+
+$(B)/jt.elf: $(OBJ) $(B)/jt.ld
+	$(LD) -T $(B)/jt.ld --gc-sections -nostdlib -Map $(B)/jt.map -o $@ $(OBJ)
+	$(SIZE) $@
+
+$(B)/jt.bin: $(B)/jt.elf
+	$(OBJCOPY) -O binary $< $@
+	@python3 $(K)/tools/kcheck.py $< $@
+
+IMAGE := out/jt4000.101
+
+# kboot (dual boot loader) built from a copy, so the drum machine's
+# kernel/kboot/payload.inc is left alone.  The JT-4000's kboot (kboot/:
+# kboot.S, patch.toml, unlz.c; keyscan.c is the kernel's) inflates an LZ4
+# payload: the kernel as it is no longer fits the stock loader's RAM window
+image: $(B)/jt.bin
+	@mkdir -p out $(B)/kboot
+	cp kboot/kboot.S kboot/patch.toml kboot/unlz.c $(K)/kboot/keyscan.c $(B)/kboot/
+	python3 tools/mkpayload_lz.py $(B)/jt.bin $(B)/kboot/payload.inc
+	$(FW) build $(B)/kboot -o $(IMAGE)
+	$(FW) verify $(IMAGE)
+
+host:
+	$(MAKE) -C host run
+
+clean:
+	rm -rf $(B)
+	$(MAKE) -C host clean
+
+.PHONY: all image host clean
+
+-include $(OBJ:.o=.d)

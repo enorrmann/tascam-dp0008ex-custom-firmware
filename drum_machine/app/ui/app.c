@@ -12,6 +12,7 @@
 #include "bgcopy.h"
 #include "wavetable.h"
 #include "freeze.h"
+#include "dspfx.h"
 
 const char app_name[] = "DrumMachine " APP_VERSION;
 struct app A;
@@ -19,13 +20,58 @@ volatile uint32_t app_events, app_draws;   /* counters for the CPU log */
 volatile uint32_t app_draw_us, app_ctl_us, app_save_us;   /* time: redraws (incl. LCD), controls, autosave */
 volatile uint8_t app_where;                /* 0 home, 1 tracker, 2 sample settings */
 
-static uint8_t pot_last[DM_TRACKS][2], master_last;
+static uint8_t pot_last[DM_TRACKS][3], master_last;   /* VOL, PAN, REVERB (= FX send) */
+static int rev_last = -1;                  /* kit sample of the last REVERB knob moved (ASSIGN) */
+
+/* brief notice over any screen (drawn by lcd_flush through the overlay hook) */
+#define NOTICE_MS 1200
+static char notice_txt[TEXT_COLS + 1];
+static uint32_t notice_until;
+
+static void notice_draw(void)
+{
+    int w;
+    if (!notice_until) return;
+    if ((int32_t)(uptime_ms() - notice_until) >= 0) { notice_until = 0; return; }
+    w = (int)strlen(notice_txt) * FONT_W;
+    gfx_fill(0, 20, LCD_W, 20, 0);
+    gfx_rect(0, 20, LCD_W, 20);
+    gfx_text((LCD_W - w) / 2, 26, notice_txt);
+}
+
+void app_notice(const char *s)
+{
+    dm_strlcpy(notice_txt, s, sizeof notice_txt);
+    notice_until = uptime_ms() + NOTICE_MS;
+    if (!notice_until) notice_until = 1;
+    A.dirty = 1;
+}
+
+/* ASSIGN: the last REVERB knob moved now drives the next target of its
+ * sample: Rev send -> Dly send -> both -> filter cutoff -> Rev send */
+static void rev_knob_assign(void)
+{
+    char t[TEXT_COLS + 1];
+    struct sound_params *p;
+    if (rev_last < 0 || rev_last >= A.kit.size) {
+        app_notice("Move a REVERB knob");
+        return;
+    }
+    p = &A.kit.s[rev_last].p;
+    static const char *const nm[RK_COUNT] = { "Rev send", "Dly send", "Rev+Dly", "Cutoff" };
+    p->rev_knob = (uint8_t)((p->rev_knob + 1) % RK_COUNT);
+    app_mark_kit();
+    snprintf(t, sizeof t, "REV %d -> %s%s", rev_last % DM_PADS + 1, nm[p->rev_knob],
+             p->rev_knob != RK_CUT ? "" : p->freeze ? " (frz)" : p->filter == FT_OFF ? " (off)" : "");
+    app_notice(t);
+    klog("sample %02d: REVERB knob -> %s", rev_last + 1, nm[p->rev_knob]);
+}
 static uint32_t led_until[DM_TRACKS];
 
-static void render_cb(int32_t *lr, uint32_t frames, void *ctx)
+static void render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
 {
     (void)ctx;
-    engine_render(lr, frames);
+    engine_render_send(lr, send, frames);
 }
 
 void fmt_secs(char *b, size_t n, uint32_t frames, uint32_t rate)
@@ -308,6 +354,22 @@ void app_sys_menu(void)
     sstream_hold(0);
 }
 
+/* MENU key: Project / System.  BACK (or MENU again) closes it; without the
+ * card only the system menu makes sense. */
+void app_main_menu(void)
+{
+    static const char *const items[] = { "Project", "System" };
+    int sel = 0;
+    if (!sys_storage_ok()) { app_sys_menu(); return; }
+    for (;;) {
+        sel = ui_menu_k("Menu", items, 2, sel, K_MENU);
+        if (sel < 0) return;
+        if (sel == 0) project_menu();
+        else app_sys_menu();
+        if (!sys_storage_ok()) return;   /* the card went to the PC */
+    }
+}
+
 void app_log_streams(void)
 {
     klog("strm n%d pk%u r%u %uK", smp_streamed(), ss_stats.peak, (unsigned)ss_stats.reads,
@@ -354,6 +416,7 @@ void app_open_project(const char *name)
     klog("project %s", name);
     engine_set_master(A.proj.master);
     engine_set_env(A.proj.env);
+    app_fx_apply();
     app_kit_path(path, sizeof path, A.proj.kit);
     if (kit_load(path, &A.kit) == 0) {
         r = kit_resolve(&A.kit, pdir, miss, sizeof miss);
@@ -455,6 +518,7 @@ static void open_project(void)
     if (!sys_storage_ok())
         return;
     if (last_project(name, sizeof name)) strcpy(name, "DEFAULT");
+    engine_set_poly(dm_poly);                  /* drums.ini, read by last_project */
     project_dir(path, sizeof path, name, 0);
     if (dm_exists(path) != 2) strcpy(name, "DEFAULT");
     app_open_project(name);
@@ -470,8 +534,8 @@ static void controls_poll(void)
         master_last = m;
         engine_set_master(m);
     }
-    for (t = 0; t < DM_PADS; t++) {             /* fader / PAN n = sample of pad n in the bank */
-        uint8_t v = panel_pot(t, POT_VOL), p = panel_pot(t, POT_PAN);
+    for (t = 0; t < DM_PADS; t++) {             /* fader / PAN / REVERB n = sample of pad n in the bank */
+        uint8_t v = panel_pot(t, POT_VOL), p = panel_pot(t, POT_PAN), r = panel_pot(t, POT_REV);
         int i = A.bank * DM_PADS + t;
         struct sound_params *tp = &A.kit.s[i < DM_KIT_CAP ? i : 0].p;
         if (v != pot_last[t][0]) {               /* the kernel already filters noise */
@@ -486,10 +550,26 @@ static void controls_poll(void)
             A.dirty = 1;
             app_mark_kit();
         }
+        if (r != pot_last[t][2]) {               /* REVERB knob: the sample's reverb or delay send (ASSIGN) */
+            pot_last[t][2] = r;
+            switch (tp->rev_knob) {
+            case RK_DLY:  tp->send2 = r; break;
+            case RK_BOTH: tp->send = tp->send2 = r; break;
+            case RK_CUT:  if (!tp->freeze) tp->cutoff = r; break;   /* frozen: the knob does nothing */
+            default:      tp->send = r; break;
+            }
+            rev_last = i < DM_KIT_CAP ? i : 0;
+            A.dirty = 1;
+            app_mark_kit();
+        }
     }
     /* LEDs: the selected sample's pad on (if it is in the bank), a trigger
      * flashes its pad position off briefly */
     engine_meters(&me);
+    if (me.shed) {
+        app_notice("CPU full: voice cut");
+        klog("cpu guard: %u voice(s) cut", (unsigned)me.shed);
+    }
     for (t = 0; t < DM_PADS; t++) {
         int on = A.sel == A.bank * DM_PADS + t;
         if (me.trig & (1 << t))
@@ -521,6 +601,26 @@ static void import16_toggle(void)
     if (i < 0) return;
     set_import_16(i);
     klog("import 16-bit %s", imp_name[i]);
+}
+
+/* system menu: "Polyphony: N" (drums.ini polyphony) */
+static void poly_label(char *b, int n)
+{
+    snprintf(b, (size_t)n, "Polyphony: %d", dm_poly);
+}
+
+static void poly_pick(void)
+{
+    static const char *const opt[] = { "1", "2", "4", "6", "8", "10", "12", "14", "16", "18", "20" };
+    static const uint8_t val[] = { 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 };
+    int i, sel = 0, n = (int)(sizeof val / sizeof val[0]);
+    for (i = 0; i < n; i++)
+        if (val[i] <= dm_poly) sel = i;
+    i = ui_menu("Polyphony (voices)", opt, n, sel);
+    if (i < 0) return;
+    set_poly(val[i]);
+    engine_set_poly(dm_poly);
+    klog("polyphony %d", dm_poly);
 }
 
 /* system menu: "Env: ON/OFF" (test: the cost of the envelopes) */
@@ -711,8 +811,10 @@ static void wt_poll(void)
 /* ---------------------------------------------------------------- */
 /* Freeze (freeze.h): a slot with freeze on gets its rendered copy here,
  * in the UI task.  Turning it on renders at once; a baked setting changed
- * while on renders again 400 ms after the last change (the old copy plays
- * until then); off drops the copy at once. */
+ * while on renders again FZ_WAIT_MS after the last change (the old copy
+ * plays until then; the render blocks the screen, so the wait leaves time
+ * for several changes in a row); off drops the copy at once. */
+#define FZ_WAIT_MS 1500
 static struct { uint32_t key, since, failed, built; uint8_t file; } fzp[DM_KIT_CAP];
 
 static void fz_path(char *dst, size_t n, int i)    /* the copy on the card */
@@ -759,11 +861,11 @@ static struct sample *fz_make(int i, const char *title, const char **err)
         if (!whole) return 0;
         tmp.smp = whole;
     }
-    t0 = cpu_us();
+    t0 = TEST_US();
     z = fz_build(&tmp, AUDIO_RATE, err);
     if (whole) smp_put(whole, 0);         /* back to head + stream */
     if (z) klog("freeze %02d %s: %uK %ums", i + 1, ks->smp->name, (unsigned)(fz_bytes(z) / 1024),
-                (unsigned)((cpu_us() - t0) / 1000));
+                (unsigned)((TEST_US() - t0) / 1000));
     return z;
 }
 
@@ -904,7 +1006,7 @@ static void fz_poll(void)
             fzp[i].key = key;
             fzp[i].since = now;
             if (ks->fz) continue;         /* edits while frozen: wait for the last one */
-        } else if (ks->fz && now - fzp[i].since < 400) continue;
+        } else if (ks->fz && now - fzp[i].since < FZ_WAIT_MS) continue;
         fz_render(i, key);
         return;                           /* one per call */
     }
@@ -912,15 +1014,16 @@ static void fz_poll(void)
 
 void app_idle(void)
 {
-    uint32_t t0 = cpu_us(), t1;
+    uint32_t t0 = TEST_US(), t1;
     controls_poll();
-    t1 = cpu_us();
+    t1 = TEST_US();
     app_ctl_us += t1 - t0;
     autosave_poll();
-    app_save_us += cpu_us() - t1;
+    app_save_us += TEST_US() - t1;
     bg_poll();
     wt_poll();
     fz_poll();
+    dspfx_set_bpm(tracker_song()->bpm);   /* synced delay times follow the tempo */
 }
 
 /* REC1-8: play sample bank*8+n and select it; also called from the
@@ -950,7 +1053,7 @@ int app_common_event(const struct panel_event *e)
     if (e->type != EV_PRESS)
         return 0;
     if (e->code == K_MENU) {
-        app_sys_menu();
+        app_main_menu();
         A.dirty = 1;
         return 1;
     }
@@ -964,6 +1067,15 @@ int app_common_event(const struct panel_event *e)
         engine_fade_all();                       /* silence what still sounds.  Not consumed */
     if (e->code == K_HOME) {
         A.screen = SCR_HOME;
+        A.dirty = 1;
+        return 1;
+    }
+    if (e->code == K_ASSIGN) {               /* ASSIGN: REVERB knob -> reverb / delay send */
+        rev_knob_assign();
+        return 1;
+    }
+    if (e->code == K_REVERB) {               /* REVERB: the DSP effect screen */
+        fx_screen();
         A.dirty = 1;
         return 1;
     }
@@ -995,6 +1107,7 @@ void app_main(void)
     mixspan_select();
     smp_init();
     engine_init(AUDIO_RATE);
+    engine_set_clock(cpu_us);                  /* CPU guard: never more than real time */
     engine_set_kit(&A.kit);
     tracker_init();
     bg_init();
@@ -1004,13 +1117,16 @@ void app_main(void)
     engine_set_running(1);
     audio_start(AUDIO_RATE, render_cb, 0);
     sys_set_pad_handler(pad_play);
+    sys_add_app_item(poly_label, poly_pick);
     sys_add_app_item(import16_label, import16_toggle);
     sys_add_app_item(resample_label, app_resample_imported);
     sys_add_app_item(env_label, env_toggle);
     sys_set_shutdown_hook(app_power_off);      /* POWER / Apagar: save the project first */
+    lcd_set_overlay(notice_draw);              /* app_notice over any screen */
     for (t = 0; t < DM_TRACKS; t++) {
         pot_last[t][0] = panel_pot(t, POT_VOL);
         pot_last[t][1] = panel_pot(t, POT_PAN);
+        pot_last[t][2] = panel_pot(t, POT_REV);
     }
     master_last = panel_master();
     open_project();
@@ -1036,9 +1152,9 @@ void app_main(void)
         app_where = (uint8_t)(A.screen == SCR_TRACK);
         if ((A.dirty && uptime_ms() - last_draw >= UI_DRAW_MS) || uptime_ms() - last_draw > 120) {
             app_draws++;
-            uint32_t t0 = cpu_us();
+            uint32_t t0 = TEST_US();
             app_redraw();
-            app_draw_us += cpu_us() - t0;
+            app_draw_us += TEST_US() - t0;
             A.dirty = 0;
             last_draw = uptime_ms();
         }

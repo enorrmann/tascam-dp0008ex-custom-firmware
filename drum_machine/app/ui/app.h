@@ -11,7 +11,7 @@
 #include "smplib.h"
 #include "tracker.h"
 
-#define APP_VERSION "1.5.0"
+#define APP_VERSION "2.0.0"
 #define AUDIO_RATE  44100
 #define UI_DRAW_MS  40                     /* shortest time between two redraws */
 extern volatile uint32_t app_events, app_draws;   /* CPU log: panel events, redraws */
@@ -54,16 +54,20 @@ void app_sample_converted(const char *path);   /* bgcopy: a loaded sample's file
 /* project: kit + patterns saved by themselves (1.5 s after a change) */
 void app_save_now(void);                   /* write what changed */
 #define AUTOSAVE_MS (5 * 60 * 1000)        /* autosave: this long after the first unsaved change */
+void app_notice(const char *s);             /* brief message over any screen */
 void app_mark_kit(void);                   /* an edit changed the kit (autosave) */
 void app_mark_pattern(void);               /* an edit changed the pattern (autosave) */
 int  app_save_all(void);                   /* write everything; 0 = ok, bits 1 kit 2 patron 4 proyecto */
 void app_sys_menu(void);                   /* save, then the system menu */
+void app_main_menu(void);                  /* MENU key: Project / System */
 void app_open_project(const char *name);   /* creates it if missing */
 void app_close_project(void);              /* save + drop samples */
 void app_open_pattern(const char *name);   /* creates it if missing */
 void app_pattern_discard(void);            /* current pattern: forget the changes */
 void app_pattern_path(char *dst, size_t n, const char *name);
 void project_menu(void);                   /* scr_project.c */
+void fx_screen(void);                      /* scr_fx.c: the DSP effect (PROJ -> FX) */
+void app_fx_apply(void);                   /* the project's effect settings to the DSP */
 int  app_ask_name(const char *title, char *buf, size_t n);   /* 1 = usable name */
 /* pick from the names in dir (ext ".pat"..., NULL = folders); -1 = none */
 int  app_pick(const char *title, const char *dir, const char *ext, const char *current, char *out);

@@ -81,6 +81,8 @@ void hw_early_init(void)
     TMR1 = 0;
     TER0 = TER_REF | TER_CAP;            /* drop events the loader left pending */
     TER1 = TER_REF | TER_CAP;
+    TCN0 = 0;
+    TMR0 = PROF_TMR;                     /* (1.56) the profiling clock (prof_t): no interrupt, no output */
 
     gpio1_out_modify(POWER_HOLD_BIT, 0); /* keep the power latch on */
 
@@ -243,15 +245,23 @@ void cpu_timer_init(void)
 {
 }
 
+#define CPU_US_K  ((1000u << 20) / (TICK_TRR + 1) + 1)
+_Static_assert(TICK_TRR == 0x116, "cpu_us: CPU_US_K checked for a period of 279 counts");
 uint32_t cpu_us(void)
 {
     static uint32_t last;
-    uint32_t sr = irq_disable(), t1, c, us;
+    uint32_t sr, t1, c, us;
+    /* mask up to level 5 only (tick = 3): the level 6/7 audio interrupts
+     * never read it and must not wait (1.45) */
+    __asm volatile ("move.w %%sr,%0\n\t"
+                    "move.w #0x2500,%%sr" : "=d"(sr) : : "memory");
     t1 = xTaskGetTickCount();
     c = TCN1;
     if ((IPR & IMR_TIMER1) && c < 0x80)  /* wrapped, tick not counted yet */
         t1++;
-    us = t1 * 1000 + c * 1000 / (TICK_TRR + 1);
+    /* c * 1000 / (TICK_TRR + 1) as a multiply and a shift (1.56, the CPU log calls this 20 times a block):
+     * exact for every c of the period (c < 279, checked at build) */
+    us = t1 * 1000 + ((c * CPU_US_K) >> 20);
     /* a tick pending for longer than the 0x80 window made it jump back by
      * 1 ms (0.92/0.93 write stats): never go backwards */
     if ((int32_t)(us - last) < 0) us = last;

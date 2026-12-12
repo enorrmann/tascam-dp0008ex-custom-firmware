@@ -429,7 +429,7 @@ the menu, POWER held 1.5 s powers off. The UI text is in Spanish.
 make          # build/kernel.bin + .elf/.map; tools/kcheck.py checks vectors,
               # header, entry, SP and prints the LZSS-compressed size
 make image    # tools/mkpayload.py writes kboot/payload.inc (size, sum, path),
-              # then fwkit builds out/DP008E22_kernel.101 = stock + kboot
+              # then fwkit builds out/kernel.101 = stock + kboot
 ```
 
 fwkit features added for this project:

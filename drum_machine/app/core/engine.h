@@ -23,6 +23,7 @@ struct engine_meters {
     uint16_t clips;                 /* samples that hit the soft clipper */
     uint8_t  voices;                /* active voices now */
     uint8_t  trig;                  /* bit p = a sample of pad position p triggered */
+    uint16_t shed;                  /* voices the CPU guard dropped since the last read */
 };
 
 void engine_init(uint32_t rate);
@@ -32,6 +33,18 @@ void engine_set_kit(struct kit *k);         /* call with sync (or before audio s
 typedef void (*engine_src_fn)(void *ctx, uint32_t frames, dm_emit_fn emit, void *ectx);
 void engine_set_source(engine_src_fn fn, void *ctx);   /* before audio starts */
 void engine_render(int32_t *lr, uint32_t frames);   /* audio context */
+/* CPU guard: with a clock (microseconds) the render measures itself and,
+ * when it nears real time, drops the costliest voice and caps the
+ * polyphony for a while (engine.c, cpu_guard).  No clock = no guard. */
+typedef uint32_t (*engine_clock_fn)(void);
+void engine_set_clock(engine_clock_fn fn);
+/* same + the effect send bus (each sample's "send" level, post volume /
+ * pan and master; send may be 0) */
+void engine_render_send(int32_t *lr, int32_t *send, uint32_t frames);
+/* what the send bus carries: 1 = stereo x "send" (reverb), 2 = stereo x
+ * "send2" (delay), 3 = L mono x send, R mono x send2 (both effects),
+ * 4 = insert: the whole output (post master) and the dry output silent */
+void engine_set_send_mode(int m);
 void engine_set_running(int on);            /* platform: render is being called */
 
 /* UI side: queued, applied at the start of the next block */
@@ -50,7 +63,9 @@ void engine_preview(const struct kit_slot *ks);
 uint32_t engine_freeze_render(const struct kit_slot *ks, int16_t *out, int ch, uint32_t cap, uint32_t hold);
 void engine_note_off(int inst);
 /* as the sequencer plays it: note-off after gate frames (then the release),
- * chan = mono channel (a new note there ends the previous one), 0 = none */
+ * chan = mono channel (a new note there ends the previous one), 0 = none;
+ * chan | ENG_NOCUT: joins the channel's notes instead (the rest of a chord) */
+#define ENG_NOCUT 0x80
 void engine_trigger_gate(int inst, int vel, int pitch, uint32_t gate, int chan);
 /* a wavetable table is going away: voices reading it stop (+ waits) */
 void engine_kill_table(const void *t);
@@ -62,6 +77,7 @@ void engine_kill_sample(const struct sample *s);   /* + waits until applied */
 void engine_sync(void);                     /* wait until the queue is applied */
 void engine_meters(struct engine_meters *m);       /* read and reset (no level meters: no room on screen) */
 int  engine_voices(void);                   /* active voices now */
+int  engine_filter_groups(void);            /* chords sharing one filter, last segment (tests) */
 uint32_t engine_grain_ms10(int k);          /* grain size setting 0..127 -> tenths of ms */
 
 /* Prefetch: the frames each voice will read in the next segment are

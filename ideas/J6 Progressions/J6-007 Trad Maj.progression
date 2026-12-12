@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-007 Trad Maj",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [72,67,64,48] },
+{ "name": "C#", "role": "Normal", "notes": [70,67,64,49] },
+{ "name": "D", "role": "Normal", "notes": [69,65,62,50] },
+{ "name": "D#", "role": "Normal", "notes": [72,69,66,51] },
+{ "name": "E", "role": "Normal", "notes": [71,67,64,52] },
+{ "name": "F", "role": "Normal", "notes": [72,69,65,53] },
+{ "name": "F#", "role": "Normal", "notes": [72,69,64,54] },
+{ "name": "G", "role": "Normal", "notes": [71,67,62,55] },
+{ "name": "G#", "role": "Normal", "notes": [71,65,62,56] },
+{ "name": "A", "role": "Normal", "notes": [72,69,64,45] },
+{ "name": "A#", "role": "Normal", "notes": [70,65,62,46] },
+{ "name": "B", "role": "Normal", "notes": [71,65,62,47] }
+]
+}
+}

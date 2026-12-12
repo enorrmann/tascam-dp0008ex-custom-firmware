@@ -8,7 +8,7 @@
 #include "board.h"
 
 #define KERNEL_NAME     "DP-008EX kernel"
-#define KERNEL_VERSION  "1.43"
+#define KERNEL_VERSION  "1.56"
 
 #define WAIT_FOREVER    0xffffffffUL
 
@@ -28,6 +28,19 @@ void     hw_power_off(void) __attribute__((noreturn));
 void     flash_probe(char *summary, size_t n);   /* read-only */
 void     cpu_timer_init(void);              /* no-op: cpu_us() uses TIMER1 */
 uint32_t cpu_us(void);                      /* microseconds, for short intervals */
+/* Profiling clock (1.56): TIMER0 free running at bus / 8 (PROF_HZ), started at boot.  prof_t() is one bus read
+ * (no call, no interrupt mask, no divide): an interval is (uint16_t)(prof_t() - t0), up to 7.4 ms.  For the time
+ * of short, frequent things (an interrupt, one render call), summed over a second */
+#define PROF_HZ   8750000u                  /* 70 MHz bus / 8 */
+#define PROF_TMR  0x0703                    /* prescaler 8, bus clock, free running, enabled */
+static inline __attribute__((always_inline)) uint16_t prof_t(void) { return TCN0; }
+/* time taken only for measurements: 0 (and the arithmetic gone) unless
+ * this is a test build (make TEST=1) */
+#ifdef DM_TEST
+#define TEST_US() cpu_us()
+#else
+#define TEST_US() 0u
+#endif
 
 /* ---- main.c: registers as the stock firmware left them ---- */
 struct stock_regs {
@@ -59,6 +72,7 @@ int  qspi_xfer(enum qspi_dev dev, const uint16_t *w, int n);   /* n <= 16, 0 = o
 extern uint8_t lcd_fb[LCD_H / 8][LCD_W];
 void lcd_init(void);
 void lcd_flush(void);
+void lcd_set_overlay(void (*fn)(void));   /* drawn into the frame buffer before each lcd_flush (notices over any screen) */
 void lcd_raw_init(void);                    /* no locks: panic screen */
 void lcd_raw_flush(void);
 void lcd_stats(uint32_t *us, uint32_t *pages, uint32_t *flushes);   /* totals: time in lcd_flush, pages sent */
@@ -103,6 +117,7 @@ int         led_get(int id);
 const char *led_name(int id);
 int         key_led(uint8_t code);          /* LED of a key or -1 */
 void     panel_fader_log(int on);           /* log fader movements */
+uint32_t panel_adc_late(void);              /* (1.56) row reads put off until the row settled (the task ran late) */
 enum { POT_VOL, POT_PAN, POT_REV };
 uint8_t  panel_pot(int track, int kind);    /* track 0..7, 0..127 */
 uint8_t  panel_master(void);

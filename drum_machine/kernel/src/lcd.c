@@ -90,10 +90,15 @@ void lcd_init(void)
     lcd_flush();
 }
 
+static void (*overlay)(void);
+
+void lcd_set_overlay(void (*fn)(void)) { overlay = fn; }
+
 void lcd_flush(void)
 {
     int p;
-    uint32_t t0 = cpu_us();
+    uint32_t t0 = TEST_US();
+    if (overlay) overlay();
     if ((st_flushes & 31) == 0)            /* now and then everything, in case the LCD lost it */
         sent_ok = 0;
     for (p = 0; p < LCD_H / 8; p++) {
@@ -107,7 +112,7 @@ void lcd_flush(void)
     }
     sent_ok = 1;
     st_flushes++;
-    st_us += cpu_us() - t0;
+    st_us += TEST_US() - t0;
 }
 
 void lcd_contrast(uint8_t v)

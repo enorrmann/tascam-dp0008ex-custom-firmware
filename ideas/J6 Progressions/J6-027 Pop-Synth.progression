@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-027 Pop-Synth",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [64,55,48] },
+{ "name": "C#", "role": "Normal", "notes": [67,59,52] },
+{ "name": "D", "role": "Normal", "notes": [71,62,55] },
+{ "name": "D#", "role": "Normal", "notes": [72,64,57] },
+{ "name": "E", "role": "Normal", "notes": [74,66,59] },
+{ "name": "F", "role": "Normal", "notes": [76,67,60] },
+{ "name": "F#", "role": "Normal", "notes": [79,71,64] },
+{ "name": "G", "role": "Normal", "notes": [83,74,67] },
+{ "name": "G#", "role": "Normal", "notes": [84,76,69] },
+{ "name": "A", "role": "Normal", "notes": [86,78,71] },
+{ "name": "A#", "role": "Normal", "notes": [88,79,72] },
+{ "name": "B", "role": "Normal", "notes": [98,83,76] }
+]
+}
+}

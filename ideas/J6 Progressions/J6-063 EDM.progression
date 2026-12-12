@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-063 EDM",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [64,59,48,43] },
+{ "name": "C#", "role": "Normal", "notes": [64,59,49,44] },
+{ "name": "D", "role": "Normal", "notes": [65,60,50,45] },
+{ "name": "D#", "role": "Normal", "notes": [67,60,51,46] },
+{ "name": "E", "role": "Normal", "notes": [67,62,52,47] },
+{ "name": "F", "role": "Normal", "notes": [69,64,53,48] },
+{ "name": "F#", "role": "Normal", "notes": [69,64,54,49] },
+{ "name": "G", "role": "Normal", "notes": [71,66,55,50] },
+{ "name": "G#", "role": "Normal", "notes": [71,66,56,51] },
+{ "name": "A", "role": "Normal", "notes": [72,67,57,52] },
+{ "name": "A#", "role": "Normal", "notes": [74,67,59,53] },
+{ "name": "B", "role": "Normal", "notes": [74,69,59,54] }
+]
+}
+}

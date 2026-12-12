@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-002 Pop",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [62,59,52,48] },
+{ "name": "C#", "role": "Normal", "notes": [64,58,55,49] },
+{ "name": "D", "role": "Normal", "notes": [64,60,53,50] },
+{ "name": "D#", "role": "Normal", "notes": [66,60,57,51] },
+{ "name": "E", "role": "Normal", "notes": [67,62,59,52] },
+{ "name": "F", "role": "Normal", "notes": [67,64,57,53] },
+{ "name": "F#", "role": "Normal", "notes": [64,60,57,54] },
+{ "name": "G", "role": "Normal", "notes": [65,60,57,43] },
+{ "name": "G#", "role": "Normal", "notes": [65,62,59,44] },
+{ "name": "A", "role": "Normal", "notes": [67,60,59,45] },
+{ "name": "A#", "role": "Normal", "notes": [64,60,55,46] },
+{ "name": "B", "role": "Normal", "notes": [65,62,57,47] }
+]
+}
+}

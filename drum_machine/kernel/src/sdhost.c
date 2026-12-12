@@ -359,8 +359,9 @@ struct sdh_rstat sdh_rs;
  * packet at 17.5 MHz / 66.7 at 35 MHz, while this simple loop in SRAM
  * stayed at ~121 us at any clock.  The same body is built in SRAM and in
  * SDRAM (I-cache) to find out whether the placement is what hurts. */
-static int rx_loop = 3;             /* 0 generic loop, 1 simple in SRAM, 2 simple in SDRAM,
-                                     * 3 SRAM -O2 (default: fastest in 1.01) */
+static int rx_loop = 3;             /* 0 generic loop, 2 simple in SDRAM, 1 / 3 SRAM -O2
+                                     * (default: fastest in 1.01; 1.49 dropped the -Os
+                                     * SRAM copy to free fast RAM) */
 void sdh_set_fast_rx(int mode) { rx_loop = mode; }
 
 /* 1: every received word has the bytes of its two 16-bit halves swapped
@@ -395,11 +396,6 @@ int pull_body_x(uint32_t *w, uint32_t words, uint32_t dwords, uint32_t cmd1, con
 
 #define pull_body(w, words, dwords, cmd1) pull_body_x(w, words, dwords, cmd1, 0)
 
-SRAM_CODE static int pull_sram(uint32_t *w, uint32_t words, uint32_t dwords, uint32_t cmd1)
-{
-    return pull_body(w, words, dwords, cmd1);
-}
-
 __attribute__((noinline)) static int pull_sdram(uint32_t *w, uint32_t words, uint32_t dwords, uint32_t cmd1)
 {
     return pull_body(w, words, dwords, cmd1);
@@ -433,14 +429,14 @@ static int read_data(uint8_t cmd, uint32_t arg, uint32_t n, uint32_t bits, uint8
         uint32_t *w = (uint32_t *)buf, got = 0, spin = 0, t0 = uptime_ms();
         int armed = 0;
         if (rx_loop && resp_armed && !resp_left) {      /* response done: simple loop */
-            uint32_t tp0 = cpu_us();
+            uint32_t tp0 = TEST_US();
             uint32_t c1 = (n == 1 ? 0x400000UL : 0x440000UL) | (bits + 64);
             r = rx_swap ? pull_sram_o2_swap(w, words, dwords, c1) :
-                rx_loop == 1 ? pull_sram(w, words, dwords, c1) :
+                rx_loop == 1 ? pull_sram_o2(w, words, dwords, c1) :   /* 1.49: the -Os SRAM copy is gone */
                 rx_loop == 2 ? pull_sdram(w, words, dwords, c1) : pull_sram_o2(w, words, dwords, c1);
             if (r) return r;
             wait_int(I_B1FALL, 20);
-            sdh_rs.us_slow += cpu_us() - tp0;
+            sdh_rs.us_slow += TEST_US() - tp0;
             sdh_rs.slow++;
             if (!(FM_STAT & 1)) return -60;
             buf += bits / 8;
@@ -448,7 +444,7 @@ static int read_data(uint8_t cmd, uint32_t arg, uint32_t n, uint32_t bits, uint8
             continue;
         }
         {
-            uint32_t tp0 = cpu_us();
+            uint32_t tp0 = TEST_US();
         while (got < words || resp_left) {
             uint32_t f = FM_INT;
             if (!resp_armed && (f & I_B2RISE)) {
@@ -477,7 +473,7 @@ static int read_data(uint8_t cmd, uint32_t arg, uint32_t n, uint32_t bits, uint8
             }
         }
         wait_int(I_B1FALL, 20);
-        sdh_rs.us_slow += cpu_us() - tp0;      /* whole packet, generic loop */
+        sdh_rs.us_slow += TEST_US() - tp0;      /* whole packet, generic loop */
         sdh_rs.slow++;
         }
         if (!(FM_STAT & 1))
@@ -633,7 +629,6 @@ static inline __attribute__((always_inline)) int push_body(const uint8_t *buf)
     return 0;
 }
 
-SRAM_CODE static int push_sram(const uint8_t *buf) { return push_body(buf); }
 __attribute__((noinline)) static int push_sdram(const uint8_t *buf) { return push_body(buf); }
 SRAM_CODE __attribute__((optimize("O2"))) static int push_sram_o2(const uint8_t *buf) { return push_body(buf); }
 
@@ -647,12 +642,12 @@ static int write_packet(const uint8_t *buf)
      * Exactly what the stock writer 0xa001dc74 does (clr.l DATA1 first).
      * v0.10: 4160 bits, no zero word -> data shifted, CRC status bad;
      * v0.11: 4164 bits, 130 words -> shifter waiting for one more (-74). */
-    sdh_ws.t = cpu_us();
+    sdh_ws.t = TEST_US();
     FM_CMD1 = 0x660000 | (4 + 4096 + 64);
-    if ((i = tx_loop == 2 ? push_sdram(buf) : tx_loop == 3 ? push_sram_o2(buf) : push_sram(buf)) != 0)
+    if ((i = tx_loop == 2 ? push_sdram(buf) : push_sram_o2(buf)) != 0)   /* 1, 3: SRAM -O2 */
         return i;
     if (wait_int(I_B1FALL, 100)) return -74;   /* packet sent */
-    t0 = cpu_us();
+    t0 = TEST_US();
     sdh_ws.us_data += t0 - sdh_ws.t;
     sdh_ws.t = t0;
     if (wait_int(I_B1RISE, 100)) return -75;   /* CRC status starts */
@@ -662,7 +657,7 @@ static int write_packet(const uint8_t *buf)
     crcst = FM_DATA1 & 7;                      /* read before the busy command, */
     FM_CMD1 = 0x80000;                         /* as stock 0xa001dea4: wait busy */
     {
-        uint32_t u = cpu_us();
+        uint32_t u = TEST_US();
         sdh_ws.us_crc += u - sdh_ws.t;
         sdh_ws.t = u;
     }
@@ -671,7 +666,7 @@ static int write_packet(const uint8_t *buf)
         if (uptime_ms() - t0 > 1000) { FM_CMD1 = 0; return -77; }
     FM_CMD1 = 0;
     {
-        uint32_t u = cpu_us(), b = u - sdh_ws.t;
+        uint32_t u = TEST_US(), b = u - sdh_ws.t;
         sdh_ws.us_busy += b;
         if (b > sdh_ws.busy_max) sdh_ws.busy_max = b;
         sdh_ws.t = u;
@@ -708,7 +703,7 @@ static int write_multi(uint32_t lba, uint32_t n, const uint8_t *buf)
 {
     uint32_t st[2] = { 0, 0 }, t0;
     int r, r2;
-    sdh_ws.t = cpu_us();
+    sdh_ws.t = TEST_US();
     sdh_ws.cmds++;
     if (wr_pre) {
         r = acmd(23, n & 0x7fffffUL, R_48, st);
@@ -720,11 +715,11 @@ static int write_multi(uint32_t lba, uint32_t n, const uint8_t *buf)
             klog("sdh: ACMD23 ok (%u blocks)", (unsigned)n);
         }
     }
-    t0 = cpu_us();
+    t0 = TEST_US();
     sdh_ws.us_pre += t0 - sdh_ws.t;
     sdh_ws.t = t0;
     r = write_cmd(25, lba);
-    t0 = cpu_us();
+    t0 = TEST_US();
     sdh_ws.us_cmd += t0 - sdh_ws.t;
     sdh_ws.t = t0;
     while (r == 0 && n) {
@@ -734,7 +729,7 @@ static int write_multi(uint32_t lba, uint32_t n, const uint8_t *buf)
     }
     FM_CMD1 = 0;
     FM_CMD2 = 0;
-    sdh_ws.t = cpu_us();
+    sdh_ws.t = TEST_US();
     r2 = cmd_r(12, 0, R_48, st, 100);          /* stop transmission */
     FM_CMD1 = 0x80000;                         /* wait busy (programming) */
     t0 = uptime_ms();
@@ -742,7 +737,7 @@ static int write_multi(uint32_t lba, uint32_t n, const uint8_t *buf)
         if (uptime_ms() - t0 > 1000) { r2 = r2 ? r2 : -79; break; }
     FM_CMD1 = 0;
     FM_INT = I_EDGES;
-    sdh_ws.us_stop += cpu_us() - sdh_ws.t;
+    sdh_ws.us_stop += TEST_US() - sdh_ws.t;
     return r ? r : (r2 ? r2 - 200 : 0);
 }
 
@@ -920,7 +915,7 @@ int sdh_probe_nodata(uint32_t lba, uint32_t ms, uint32_t *drained)
 /* ns per access of each kind: SRAM code, n accesses per run, the fastest
  * of `runs` runs (one without an interrupt in it); interrupts stay on
  * (cpu_us needs the tick) */
-SRAM_CODE static uint32_t bench_loop(int kind, volatile uint32_t *a, uint32_t n)
+static uint32_t bench_loop(int kind, volatile uint32_t *a, uint32_t n)
 {
     uint32_t t0 = cpu_us(), i, x = 0;
     for (i = 0; i < n; i++) {

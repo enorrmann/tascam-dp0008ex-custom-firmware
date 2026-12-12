@@ -73,6 +73,15 @@ _start:
         move.l  (%a0)+,(%a1)+
         bra.s   4b
 5:
+        /* and SRAM1's top (hot code and data, kernel.ld .sram1x) */
+        lea     _sram1x_load,%a0
+        lea     _sram1x_start,%a1
+        lea     _sram1x_end,%a2
+6:      cmpa.l  %a2,%a1
+        bcc.s   7f
+        move.l  (%a0)+,(%a1)+
+        bra.s   6b
+7:
         /* clear .bss */
         lea     _bss_start,%a0
         lea     _bss_end,%a1

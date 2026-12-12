@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-035 Cinematic-House",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [71,64,55,48] },
+{ "name": "C#", "role": "Normal", "notes": [67,60,52,45] },
+{ "name": "D", "role": "Normal", "notes": [73,66,57,50] },
+{ "name": "D#", "role": "Normal", "notes": [69,62,54,47] },
+{ "name": "E", "role": "Normal", "notes": [75,68,59,52] },
+{ "name": "F", "role": "Normal", "notes": [71,64,56,49] },
+{ "name": "F#", "role": "Normal", "notes": [77,70,61,54] },
+{ "name": "G", "role": "Normal", "notes": [73,66,58,51] },
+{ "name": "G#", "role": "Normal", "notes": [79,72,63,56] },
+{ "name": "A", "role": "Normal", "notes": [75,68,60,53] },
+{ "name": "A#", "role": "Normal", "notes": [81,74,65,58] },
+{ "name": "B", "role": "Normal", "notes": [77,70,62,55] }
+]
+}
+}

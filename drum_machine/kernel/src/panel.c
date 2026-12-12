@@ -61,7 +61,13 @@ static volatile uint16_t led_mask;
 static volatile int led_named = 1;             /* 0 while the raw test owns them */
 static volatile uint32_t scans;
 static int row, adc_state;
-#define ROW_DWELL 2               /* ms per row: 1 ms mixed pots (v0.16), 3 ms was slow */
+static uint32_t row_t;                     /* (1.56) cpu_us() when the row (and the analog mux) last switched */
+static volatile uint32_t adc_late;         /* reads put off: the row had not settled (panel_adc_late) */
+#define ROW_SETTLE_US 1500                 /* real time a row is held before it is read */
+/* (1.56) the task runs every PANEL_MS (was 1 ms: ~5 % of the CPU, the wake-ups and the scheduler's code from the
+ * SDRAM each time); the jog stays at 1 ms in the tick interrupt (scan_jog) */
+#define PANEL_MS  2
+#define ROW_DWELL 1               /* passes per row: 2 ms a row (1 ms mixed pots, v0.16; 3 ms was slow) */
 
 const char *key_name(uint8_t c)
 {
@@ -164,9 +170,12 @@ uint32_t panel_misc_inputs(void)
 
 /* ---- jog: quadrature, counted on every edge of A (FUN_000332d8) ---- */
 static int jog_a, jog_cand, jog_cnt;
-static int jog_acc;
+static int32_t jog_posted;           /* jog_total already posted (the task) */
 static int jog_half;                 /* edges counted towards the next detent */
 
+/* (1.56) the jog's quadrature from the tick interrupt (vApplicationTickHook, every 1 ms): a few instructions, no
+ * task switch, while the panel task itself runs every PANEL_MS.  jog_total is written here only, the task posts
+ * what it has not posted yet */
 static void scan_jog(void)
 {
     uint32_t g = GPIO_READ;
@@ -187,15 +196,20 @@ static void scan_jog(void)
             step = jog_half / 2;
             jog_half = 0;
             jog_total += step;
-            jog_acc += step;
         }
     } else {
         jog_cand = a;
         jog_cnt = 0;
     }
-    if (jog_acc && uxQueueSpacesAvailable(evq) > 4) {
-        post(EV_JOG, K_JOG, (int16_t)jog_acc);
-        jog_acc = 0;
+}
+void vApplicationTickHook(void) { scan_jog(); }
+
+static void post_jog(void)           /* (the task) the detents counted since the last post */
+{
+    int32_t d = jog_total - jog_posted;
+    if (d && uxQueueSpacesAvailable(evq) > 4) {
+        post(EV_JOG, K_JOG, (int16_t)d);
+        jog_posted += d;
     }
 }
 
@@ -234,7 +248,7 @@ static void do_repeat(void)
 {
     if (rep_code == K_NONE)
         return;
-    rep_t++;
+    rep_t += PANEL_MS;
     if (rep_t >= 500 && (rep_t - 500) % 100 == 0)
         post(EV_REPEAT, rep_code, 0);
 }
@@ -320,7 +334,7 @@ static int slow_update(struct slow *s, int now)
 {
     if (now == s->state) { s->cnt = 0; return 0; }
     if (now != s->cand) { s->cand = now; s->cnt = 0; return 0; }
-    if (++s->cnt < 40) return 0;
+    if ((s->cnt += PANEL_MS) < 40) return 0;
     s->state = now; s->cnt = 0;
     return 1;
 }
@@ -342,20 +356,31 @@ static void panel_task(void *arg)
 
     int dwell = 0;
     for (;;) {
-        scan_jog();
-        if (++t % 5 == 0) {
+        post_jog();
+        t += PANEL_MS;                           /* (t in ms: the LEDs' blink) */
+        if (t % (2 * PANEL_MS) == 0) {           /* the LEDs every 4 ms (were 5) */
             led_compose(t);
             led_out();
         }
         /* each row (key matrix + analog mux) is held ROW_DWELL ticks and read
          * at the end: with 1 ms the ADC still carried part of the previous
          * channel (v0.16 log: every pot also "moved" the next id) */
+        /* (1.56) and for ROW_SETTLE_US of real time: when the task ran late (the
+         * scheduler suspended, a long interrupt), vTaskDelayUntil caught up in
+         * passes back to back and the row was read right after the switch: the
+         * ADC still held the previous pot, a jump that the application took
+         * for a move (SLOOP: parameters set with nobody touching them) */
         if (++dwell >= ROW_DWELL) {
-            dwell = 0;
-            scan_row(row);
-            scan_adc(row);
-            row = (row + 1) & 7;
-            gpio1_out_modify(ROW_MASK, ROW_BITS(row));
+            if (cpu_us() - row_t < ROW_SETTLE_US) {
+                adc_late++;
+            } else {
+                dwell = 0;
+                scan_row(row);
+                scan_adc(row);
+                row = (row + 1) & 7;
+                gpio1_out_modify(ROW_MASK, ROW_BITS(row));
+                row_t = cpu_us();
+            }
         }
         do_repeat();
 
@@ -365,11 +390,12 @@ static void panel_task(void *arg)
         if (slow_update(&foot, (g1 & FOOT_BIT) != 0))
             post(foot.state ? EV_PRESS : EV_RELEASE, K_FOOT, 0);
         scans++;
-        vTaskDelayUntil(&last, 1);
+        vTaskDelayUntil(&last, pdMS_TO_TICKS(PANEL_MS));
     }
 }
 
 void panel_fader_log(int on) { fader_log_on = on; }
+uint32_t panel_adc_late(void) { return adc_late; }
 
 /* Mapping measured on the unit (v0.16, pots turned in order):
  * track t (0..7): VOL = id 20+t, PAN = id 12+t, REVERB = id 4+t;

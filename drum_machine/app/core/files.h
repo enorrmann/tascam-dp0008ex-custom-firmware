@@ -15,13 +15,25 @@
 #define DM_SETTINGS   "/DRUMS/drums.ini"     /* project = last opened project */
 #define KIT_EXT       ".kit"
 
+#define PROJ_FX_PAR 32
+#define PROJ_FX_MOD 8
+struct proj_fx {                     /* one effect's parameters (kept when switching effects) */
+    char     name[12];               /* "" = unused */
+    uint32_t set;                    /* bit i = par[i] saved (else the module default) */
+    int16_t  par[PROJ_FX_PAR];
+};
 struct project {
     char     name[DM_NAME_MAX];
     char     kit[DM_NAME_MAX];       /* current kit (file name without .kit) */
     char     pattern[DM_NAME_MAX];   /* current pattern */
     uint8_t  master;
     uint8_t  env;                    /* 1 = sample envelopes (ADSR) on; default 0 = off */
+    /* DSP effect (send / return): module name, rate divider 1..4, return level */
+    char     fx[12];
+    uint8_t  fx_rate, fx_ret;
+    struct proj_fx fxm[PROJ_FX_MOD];
 };
+struct proj_fx *project_fx(struct project *pr, const char *name, int create);   /* 0 = none / full */
 
 int  kit_save(const char *path, const struct kit *k);
 int  kit_load(const char *path, struct kit *k);         /* files only, no samples */
@@ -65,6 +77,8 @@ int  stream_by_size(const char *path);                   /* 1 = above the limit 
  * (TPDF dither), 2 = the same and stereo becomes mono */
 extern int dm_import_16;
 void set_import_16(int on);
+extern int dm_poly;                        /* drums.ini polyphony (engine_set_poly) */
+void set_poly(int n);
 int  dm_import_into(const char *from, const char *to, int show, volatile uint32_t *done);   /* copy or convert */
 uint32_t dm_import_size(const char *src);                /* size of the project copy of src */
 int  dm_import_needed(const char *path, uint32_t *rate); /* 1 = would be converted; *rate = its rate */

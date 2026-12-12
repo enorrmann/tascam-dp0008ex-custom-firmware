@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-036 Cinematic",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [63,58,53,48] },
+{ "name": "C#", "role": "Normal", "notes": [65,60,55,50] },
+{ "name": "D", "role": "Normal", "notes": [67,62,57,52] },
+{ "name": "D#", "role": "Normal", "notes": [68,63,58,53] },
+{ "name": "E", "role": "Normal", "notes": [70,65,60,55] },
+{ "name": "F", "role": "Normal", "notes": [72,67,62,57] },
+{ "name": "F#", "role": "Normal", "notes": [74,69,64,59] },
+{ "name": "G", "role": "Normal", "notes": [75,70,65,60] },
+{ "name": "G#", "role": "Normal", "notes": [77,72,67,62] },
+{ "name": "A", "role": "Normal", "notes": [79,74,69,64] },
+{ "name": "A#", "role": "Normal", "notes": [80,75,70,65] },
+{ "name": "B", "role": "Normal", "notes": [82,77,72,67] }
+]
+}
+}

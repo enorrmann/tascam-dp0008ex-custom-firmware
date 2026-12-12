@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "tracker.h"
+#include "trk_phrase.h"
 
 static char grid[32][TRK_MAX_COLS + 1], inv[32][TRK_MAX_COLS + 1];
 static int gcols, grows;
@@ -50,6 +51,136 @@ static void emit(void *ctx, uint32_t off, const struct trk_event *ev)
 
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
 
+/* play song q for n frames from the start (256-frame blocks), events in evs */
+static void run_song(struct trk_song *q, uint32_t n)
+{
+    static struct trk_player rp;
+    trk_play_init(&rp, q, 44100);
+    trk_play_start(&rp);
+    nev = 0;
+    for (block_base = 0; block_base < n; block_base += 256)
+        trk_play_process(&rp, 256, emit, 0);
+}
+
+static void test_phrases(void)
+{
+    static struct trk_song q;
+    struct trk_ev *e;
+    uint8_t nt[4];
+    int i, k, ok;
+    /* every phrase has a definition; patterns 3, 4 or 16 slots */
+    for (ok = 1, i = 1; i <= TRK_PHR_STYLES; i++)
+        for (k = 1; k <= TRK_PHR_VARS; k++) {
+            struct trk_phr_def d;
+            if (!trk_phr_def((uint8_t)(i << 4 | k), &d)) ok = 0;
+            else if (d.kind == TRK_PK_PAT && d.plen != 3 && d.plen != 4 && d.plen != 16) ok = 0;
+        }
+    CHECK(ok && !trk_phr_valid(0x1d) && !trk_phr_valid(0xa1) && trk_phr_step(0, 1, 0) == 0x11 &&
+          trk_phr_step(0x1c, 1, 0) == 0x21 && trk_phr_step(0x11, -1, 0) == 0 && trk_phr_step(0x9c, 1, 1) == 0x9c);
+    /* chord set 1 (Pop), key C at C-4 and D at C-5: voiced as listed */
+    trk_song_init(&q);
+    e = &q.ev[0][0];
+    e->note = 48; e->inst = 1; e->vel = 100; e->gate = 6; e->chord = 1;
+    CHECK(trk_chord_notes(e, nt) == 4 && nt[0] == 48 && nt[1] == 55 && nt[2] == 62 && nt[3] == 64);
+    e->note = 62;
+    CHECK(trk_chord_notes(e, nt) == 4 && nt[0] == 62 && nt[1] == 69 && nt[2] == 72 && nt[3] == 77);
+    e->note = 48;
+    run_song(&q, 2000);
+    CHECK(nev == 4 && ev_frame[0] == 0 && ev_frame[3] == 0 && !evs[0].poly && evs[1].poly && evs[3].poly &&
+          !evs[0].chord && evs[1].chord && evs[3].chord && evs[0].note == 48 && evs[3].note == 64);
+    /* arpeggio in 16ths, up: one note per step, ascending; GATE 00: each
+     * hit up to the next one (less 1/16 of it) */
+    e->phr = 0x21; e->gate = 0;
+    run_song(&q, 22000);
+    CHECK(nev == 4 && evs[0].note == 48 && evs[1].note == 55 && evs[2].note == 62 && evs[3].note == 64 &&
+          ev_frame[1] == 5512 && ev_frame[3] == 16537 && !evs[1].poly && evs[0].vel == 100 && evs[1].vel == 75 &&
+          evs[0].gate == 5167);
+    /* GATE with a phrase: each hit's length (half a step), at most up to the next hit */
+    e->gate = TRK_TPS / 2;
+    run_song(&q, 22000);
+    CHECK(nev == 4 && evs[0].gate == 2756 && evs[3].gate == 2756);
+    e->gate = 4 * TRK_TPS;
+    run_song(&q, 22000);
+    CHECK(nev == 4 && evs[0].gate == 5167);
+    /* up 2 octaves: the chord, then the chord an octave up */
+    e->phr = 0x26; e->gate = 0;
+    run_song(&q, 42000);
+    CHECK(nev == 8 && evs[4].note == 60 && evs[7].note == 76);
+    /* strum down, whole bar: the 4 notes 12 ms apart, low to high */
+    e->phr = 0x81; e->gate = 16 * TRK_TPS;
+    run_song(&q, 3000);
+    CHECK(nev == 4 && ev_frame[1] == 529 && ev_frame[3] == 1587 && evs[1].poly && !evs[1].chord && !evs[3].chord &&
+          evs[0].note == 48 && evs[3].note == 64);   /* later notes: not chord (not the same instant) */
+    /* the phrase runs up to the track's next event, which replaces it */
+    trk_song_init(&q);
+    q.ev[0][0].note = 48; q.ev[0][0].inst = 1; q.ev[0][0].vel = 100; q.ev[0][0].gate = 1; q.ev[0][0].phr = 0x36;
+    q.ev[3][0].note = 50; q.ev[3][0].inst = 2; q.ev[3][0].vel = 100; q.ev[3][0].gate = TRK_TPS;
+    run_song(&q, 22000);
+    CHECK(nev == 4 && evs[0].inst == 1 && evs[2].inst == 1 && ev_frame[2] == 11025 && evs[0].gate == 918 &&
+          evs[3].inst == 2 && ev_frame[3] == 16537);
+    /* locked to the beat: an event on step 1 with 1/4 beats first sounds on step 4 */
+    trk_song_init(&q);
+    e = &q.ev[1][0];
+    e->note = 48; e->inst = 1; e->vel = 100; e->gate = 8 * TRK_TPS; e->phr = 0x34;
+    run_song(&q, 44100);
+    CHECK(nev == 2 && ev_frame[0] == 22050 && ev_frame[1] == 44100 - 22050 + 22050 - 0);
+    /* tie: gate 00 lasts up to the track's next event */
+    trk_song_init(&q);
+    q.ev[0][0].note = 48; q.ev[0][0].inst = 1; q.ev[0][0].gate = 0;
+    q.ev[4][0].note = 50; q.ev[4][0].inst = 1;
+    run_song(&q, 1000);
+    CHECK(nev == 1 && evs[0].gate == 5512 * 4);
+    /* swing 66: step 1 comes 32% of a step late */
+    trk_song_init(&q);
+    q.swing = 66;
+    q.ev[1][0].note = 48; q.ev[1][0].inst = 1;
+    q.ev[2][0].note = 48; q.ev[2][0].inst = 1;
+    run_song(&q, 12000);
+    CHECK(nev == 2 && ev_frame[0] >= 5512 + 1760 && ev_frame[0] <= 5512 + 1767 && ev_frame[1] == 11025);
+    printf("phrases: chords, arpeggio, strum, beat grid, tie, swing ok\n");
+
+    /* tools: double, insert / delete (all, one track), clear */
+    trk_song_init(&q);
+    q.length = 8;
+    q.ev[0][0].note = 48; q.ev[3][1].note = 50;
+    CHECK(trk_song_double(&q) && q.length == 16 && q.ev[8][0].note == 48 && q.ev[11][1].note == 50);
+    trk_song_insert_step(&q, 0, TRK_ALL);
+    CHECK(q.length == 17 && q.ev[0][0].note == TRK_NOTE_EMPTY && q.ev[1][0].note == 48 && q.ev[4][1].note == 50);
+    trk_song_delete_step(&q, 0, TRK_ALL);
+    CHECK(q.length == 16 && q.ev[0][0].note == 48);
+    trk_song_insert_step(&q, 0, 1);
+    CHECK(q.length == 16 && q.ev[0][0].note == 48 && q.ev[4][1].note == 50 && q.ev[3][1].note == TRK_NOTE_EMPTY);
+    trk_song_clear(&q, 0);
+    CHECK(q.ev[0][0].note == TRK_NOTE_EMPTY && q.ev[4][1].note == 50);
+    q.length = 40;
+    CHECK(!trk_song_double(&q));
+    /* a new event on a chord track keeps its chord and phrase */
+    {
+        static struct trk_editor e3;
+        trk_song_init(&q);
+        trk_edit_init(&e3, &q, 0);
+        trk_edit_set_filter(&e3, 2);
+        q.ev[0][2].note = 48; q.ev[0][2].inst = 1; q.ev[0][2].chord = 7; q.ev[0][2].phr = 0x45;
+        e3.step = 4; e3.trk = -1;
+        trk_edit_put(&e3, 3);
+        CHECK(q.ev[4][2].chord == 7 && q.ev[4][2].phr == 0x45 && q.ev[4][2].inst == 3);
+        trk_edit_set_filter(&e3, 3);
+        e3.step = 4; e3.trk = -1;
+        trk_edit_put(&e3, 3);
+        CHECK(q.ev[4][3].chord == 0 && q.ev[4][3].phr == 0);
+        e3.col = TRK_COL_CHORD;
+        show(&e3, 21, 4);
+        e3.trk = 3; e3.col = TRK_COL_PHR;
+        q.ev[4][3].phr = 0x93;
+        show(&e3, 21, 4);
+        CHECK(!memcmp(grid[0], "StrR D-p.p-D-D-p.p-D-", 21));
+        e3.trk = 3; e3.col = TRK_COL_CHORD; q.ev[4][3].chord = 1;
+        show(&e3, 21, 4);
+        CHECK(!memcmp(grid[0], "1 Pop", 5) && !memcmp(grid[0] + 14, "C G D E", 7));
+    }
+    printf("tools ok\n");
+}
+
 int main(void)
 {
     static struct trk_song s;
@@ -94,6 +225,8 @@ int main(void)
     trk_edit_input(&ed, TRK_IN_INC);
     CHECK(s.ev[2][0].gate == 2 * TRK_TPS + 1);
     for (i = 0; i < 20; i++) trk_edit_input(&ed, TRK_IN_DEC);
+    CHECK(s.ev[2][0].gate == 0);                         /* 00 = tie (until the next event) */
+    trk_edit_input(&ed, TRK_IN_INC);
     CHECK(s.ev[2][0].gate == 1);
     trk_edit_input(&ed, TRK_IN_INC_BIG); trk_edit_input(&ed, TRK_IN_INC_BIG);   /* 13 */
     /* delete + re-insert with TOGGLE */
@@ -121,7 +254,8 @@ int main(void)
     /* header: filter back to ALL, LEN */
     ed.step = 0; ed.trk = -1; ed.col = TRK_COL_GATE;
     trk_edit_input(&ed, TRK_IN_UP);
-    CHECK(ed.hdr && ed.col == TRK_HDR_BPM);
+    CHECK(ed.hdr && ed.col == TRK_HDR_SWING);
+    trk_edit_input(&ed, TRK_IN_LEFT);
     trk_edit_input(&ed, TRK_IN_LEFT);
     trk_edit_input(&ed, TRK_IN_INC_BIG);
     CHECK(s.length == 24);
@@ -205,7 +339,7 @@ int main(void)
         CHECK(memcmp(grid[0] + 16, " B", 2) != 0);       /* no field without banks */
         e2.banks = 8;
         e2.hdr = 1;
-        e2.col = TRK_HDR_BPM;
+        e2.col = TRK_HDR_SWING;
         trk_edit_input(&e2, TRK_IN_RIGHT);
         CHECK(e2.col == TRK_HDR_BANK);
         trk_edit_input(&e2, TRK_IN_INC);
@@ -217,9 +351,10 @@ int main(void)
         CHECK(!memcmp(grid[0] + 16, " B8", 3) && inv[0][17] && inv[0][18] && !inv[0][16]);
         e2.banks = 0;                                    /* field gone: cursor moves back */
         trk_edit_input(&e2, TRK_IN_INC);
-        CHECK(e2.col == TRK_HDR_BPM);
+        CHECK(e2.col == TRK_HDR_SWING);
     }
 
+    test_phrases();
     printf(fails ? "%d FAILED\n" : "all ok\n", fails);
     return fails != 0;
 }

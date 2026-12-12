@@ -37,6 +37,11 @@ StackType_t * pxPortInitialiseStack( StackType_t * pxTopOfStack,
     pxTopOfStack -= 14;                                  /* a5 .. d0 */
     pxTopOfStack--;
     *pxTopOfStack = ( StackType_t ) 0;                   /* ulCriticalNesting */
+    pxTopOfStack -= 8;                                   /* EMAC: MACSR, ACC0-3, ACCext01/23, MASK */
+    {
+        int i;
+        for( i = 0; i < 8; i++ ) pxTopOfStack[ i ] = 0;
+    }
     return pxTopOfStack;
 }
 

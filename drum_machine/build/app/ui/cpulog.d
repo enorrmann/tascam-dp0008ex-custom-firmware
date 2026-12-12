@@ -4,8 +4,8 @@ build/app/ui/cpulog.o: app/ui/cpulog.c kernel/include/libc/stdio.h \
  kernel/include/kernel.h kernel/include/sys.h app/core/dm.h \
  app/core/engine.h app/core/dm.h app/core/files.h app/core/smplib.h \
  app/core/wav.h app/core/dmio.h app/core/sstream.h ../tracker/tracker.h \
- kernel/include/audio.h app/core/sstream.h \
- kernel/third_party/freertos/include/FreeRTOS.h \
+ kernel/include/audio.h kernel/include/dspfx.h dsp/fx/fxapi.h \
+ app/core/sstream.h kernel/third_party/freertos/include/FreeRTOS.h \
  kernel/config/FreeRTOSConfig.h \
  kernel/third_party/freertos/include/projdefs.h \
  kernel/third_party/freertos/include/portable.h \
@@ -36,6 +36,8 @@ app/core/dmio.h:
 app/core/sstream.h:
 ../tracker/tracker.h:
 kernel/include/audio.h:
+kernel/include/dspfx.h:
+dsp/fx/fxapi.h:
 app/core/sstream.h:
 kernel/third_party/freertos/include/FreeRTOS.h:
 kernel/config/FreeRTOSConfig.h:

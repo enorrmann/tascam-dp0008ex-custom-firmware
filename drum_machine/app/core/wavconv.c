@@ -299,7 +299,8 @@ static void rs_need(struct rs *r, int32_t lo, int32_t hi)
 
 /* one output frame: taps left of the point (j = j0, j0-1, ...) at kernel
  * positions p0, p0+hs, ... and right (j = j0+1, ...) at hs-p0, ...; Q16 */
-DM_FAST_CODE __attribute__((noinline)) static void rs_taps(int och, int32_t j0, uint32_t p0, uint32_t hs, int32_t *acc_h, int32_t *acc_l)
+/* (1.49: out of SRAM: import only, the loop runs from the I-cache) */
+__attribute__((noinline)) static void rs_taps(int och, int32_t j0, uint32_t p0, uint32_t hs, int32_t *acc_h, int32_t *acc_l)
 {
     uint32_t p;
     int32_t j, h0 = 0, l0 = 0, h1 = 0, l1 = 0;

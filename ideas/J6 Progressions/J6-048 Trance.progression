@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-048 Trance",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [63,55,48,36] },
+{ "name": "C#", "role": "Normal", "notes": [63,56,48,36] },
+{ "name": "D", "role": "Normal", "notes": [65,58,53,38] },
+{ "name": "D#", "role": "Normal", "notes": [67,58,46,39] },
+{ "name": "E", "role": "Normal", "notes": [67,60,55,40] },
+{ "name": "F", "role": "Normal", "notes": [68,60,53,41] },
+{ "name": "F#", "role": "Normal", "notes": [69,60,53,41] },
+{ "name": "G", "role": "Normal", "notes": [70,62,55,43] },
+{ "name": "G#", "role": "Normal", "notes": [60,51,44,32] },
+{ "name": "A", "role": "Normal", "notes": [60,53,51,33] },
+{ "name": "A#", "role": "Normal", "notes": [62,53,46,34] },
+{ "name": "B", "role": "Normal", "notes": [62,55,53,35] }
+]
+}
+}

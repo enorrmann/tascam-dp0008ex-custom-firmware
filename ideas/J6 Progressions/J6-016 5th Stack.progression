@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-016 5th Stack",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [67,60] },
+{ "name": "C#", "role": "Normal", "notes": [68,61] },
+{ "name": "D", "role": "Normal", "notes": [69,62] },
+{ "name": "D#", "role": "Normal", "notes": [70,63] },
+{ "name": "E", "role": "Normal", "notes": [71,64] },
+{ "name": "F", "role": "Normal", "notes": [72,65] },
+{ "name": "F#", "role": "Normal", "notes": [73,66] },
+{ "name": "G", "role": "Normal", "notes": [74,67] },
+{ "name": "G#", "role": "Normal", "notes": [75,68] },
+{ "name": "A", "role": "Normal", "notes": [76,69] },
+{ "name": "A#", "role": "Normal", "notes": [77,70] },
+{ "name": "B", "role": "Normal", "notes": [78,71] }
+]
+}
+}

@@ -28,7 +28,7 @@ fails, hold F1 + F4 for TASCAM or REPEAT + UN/REDO for UPDATE MODE.
 sudo apt install binutils-m68k-linux-gnu gcc-m68k-linux-gnu python3
 cd from_scratch
 make            # build/kernel.bin
-make image      # out/DP008E22_kernel.101 = stock firmware + kboot + kernel
+make image      # out/kernel.101 = stock firmware + kboot + kernel
 ```
 
 ## Install

@@ -12,11 +12,71 @@ void trk_song_init(struct trk_song *s)
             s->ev[i][t].inst = 0;
             s->ev[i][t].vel = 0x64;
             s->ev[i][t].gate = TRK_TPS;
+            s->ev[i][t].chord = 0;
+            s->ev[i][t].phr = 0;
         }
     s->length = TRK_MAX_STEPS < 16 ? TRK_MAX_STEPS : 16;
     s->bpm = 120;
     s->spb = 4;
     s->mute = 0;
+    s->swing = TRK_SWING_MIN;
+}
+
+/* song tools */
+static void ev_copy(struct trk_ev *d, const struct trk_ev *e)
+{
+    d->note = e->note; d->inst = e->inst; d->vel = e->vel; d->gate = e->gate;
+    d->chord = e->chord; d->phr = e->phr;
+}
+
+static void ev_clear(struct trk_ev *d)
+{
+    d->note = TRK_NOTE_EMPTY;
+}
+
+static int slen_of(const struct trk_song *s) { return s->length < 1 ? 1 : s->length; }
+
+void trk_song_insert_step(struct trk_song *s, int step, int track)
+{
+    int t, i, last;
+    if (step < 0 || step >= TRK_MAX_STEPS) return;
+    if (track == TRK_ALL && s->length < TRK_MAX_STEPS) s->length++;
+    last = track == TRK_ALL ? TRK_MAX_STEPS - 1 : slen_of(s) - 1;
+    for (t = 0; t < TRK_TRACKS; t++) {
+        if (track != TRK_ALL && t != track) continue;
+        for (i = last; i > step; i--) ev_copy(&s->ev[i][t], &s->ev[i - 1][t]);
+        ev_clear(&s->ev[step][t]);
+    }
+}
+
+void trk_song_delete_step(struct trk_song *s, int step, int track)
+{
+    int t, i, last = track == TRK_ALL ? TRK_MAX_STEPS - 1 : slen_of(s) - 1;
+    if (step < 0 || step >= TRK_MAX_STEPS) return;
+    for (t = 0; t < TRK_TRACKS; t++) {
+        if (track != TRK_ALL && t != track) continue;
+        for (i = step; i < last; i++) ev_copy(&s->ev[i][t], &s->ev[i + 1][t]);
+        ev_clear(&s->ev[last][t]);
+    }
+    if (track == TRK_ALL && s->length > 1 && step < s->length) s->length--;
+}
+
+int trk_song_double(struct trk_song *s)
+{
+    int n = slen_of(s), i, t;
+    if (2 * n > TRK_MAX_STEPS) return 0;
+    for (i = 0; i < n; i++)
+        for (t = 0; t < TRK_TRACKS; t++) ev_copy(&s->ev[n + i][t], &s->ev[i][t]);
+    s->length = (uint8_t)(2 * n);
+    return 1;
+}
+
+void trk_song_clear(struct trk_song *s, int track)
+{
+    int i, t;
+    for (i = 0; i < TRK_MAX_STEPS; i++)
+        for (t = 0; t < TRK_TRACKS; t++)
+            if (track == TRK_ALL || t == track) ev_clear(&s->ev[i][t]);
 }
 
 void trk_note_name(uint8_t note, char out[4])
@@ -126,6 +186,8 @@ void trk_edit_init(struct trk_editor *ed, struct trk_song *s, const struct trk_p
     ed->last.inst = 0;
     ed->last.vel = 0x64;
     ed->last.gate = TRK_TPS;
+    ed->last.chord = 0;
+    ed->last.phr = 0;
     ed->pv_track = 0;
     ed->pv = ed->last;
     ed->vis_rows = 0;
@@ -144,14 +206,22 @@ static int preview(struct trk_editor *ed, int t)
     return TRK_R_REDRAW | TRK_R_PREVIEW;
 }
 
-/* the last-used values for a new event */
-static struct trk_ev fresh(const struct trk_editor *ed)
+/* the last-used values for a new event on track t; chord and phrase
+ * come from the track's previous event (a chord track stays one, a drum
+ * track does not get chords from the last edit elsewhere) */
+static struct trk_ev fresh(const struct trk_editor *ed, int t)
 {
     struct trk_ev e = ed->last;
+    int len = song_len(ed), k;
     if (e.note > TRK_NOTE_MAX) e.note = TRK_NOTE_BASE;
     if (!e.vel) e.vel = 0x64;
-    if (!e.gate) e.gate = TRK_TPS;
     e.inst = (uint8_t)clampi(e.inst, ed->inst_min, ed->inst_max);
+    e.chord = e.phr = 0;
+    if (t >= 0)
+        for (k = 1; k <= len; k++) {
+            const struct trk_ev *p = &ed->song->ev[((ed->step - k) % len + len) % len][t];
+            if (p->note <= TRK_NOTE_MAX) { e.chord = p->chord; e.phr = p->phr; break; }
+        }
     return e;
 }
 
@@ -186,6 +256,9 @@ static int edit_header(struct trk_editor *ed, int d, int big)
         normalize(ed);
     } else if (ed->col == TRK_HDR_BPM) {
         s->bpm = (uint16_t)clampi(s->bpm + d * (big ? 10 : 1), 20, 300);
+    } else if (ed->col == TRK_HDR_SWING) {
+        s->swing = (uint8_t)clampi((s->swing < TRK_SWING_MIN ? TRK_SWING_MIN : s->swing) + d * (big ? 5 : 1),
+                                   TRK_SWING_MIN, TRK_SWING_MAX);
     } else if (ed->banks > 0) {
         ed->bank = clampi(ed->bank + d, 0, ed->banks - 1);
     }
@@ -194,8 +267,9 @@ static int edit_header(struct trk_editor *ed, int d, int big)
 
 static int insert(struct trk_editor *ed, int t, int inst)
 {
-    struct trk_ev e = fresh(ed);
+    struct trk_ev e;
     if (t < 0) return 0;
+    e = fresh(ed, t);
     if (inst >= 0) e.inst = (uint8_t)clampi(inst, ed->inst_min, ed->inst_max);
     ed->song->ev[ed->step][t] = e;
     ed->trk = t;
@@ -219,8 +293,15 @@ static int edit_cell(struct trk_editor *ed, int d, int big)
     case TRK_COL_VEL:
         e->vel = (uint8_t)clampi(e->vel + d * (big ? 16 : 1), 1, 127);
         break;
-    default:
-        e->gate = (uint8_t)clampi(e->gate + d * (big ? TRK_TPS : 1), 1, 255);
+    case TRK_COL_CHORD:                        /* 00 = the note alone */
+        e->chord = (uint8_t)clampi(e->chord + d * (big ? 10 : 1), 0, trk_nchords);
+        break;
+    case TRK_COL_PHR:
+        e->phr = trk_phr_step(e->phr, d, big);
+        remember(ed, ed->trk);
+        return TRK_R_REDRAW;
+    default:                                   /* 00 = tie: until the track's next event */
+        e->gate = (uint8_t)clampi(e->gate + d * (big ? TRK_TPS : 1), 0, 255);
         remember(ed, ed->trk);
         return TRK_R_REDRAW;                   /* gate: nothing to hear */
     }
@@ -368,8 +449,23 @@ static void draw_header(const struct trk_editor *ed, const struct trk_display *d
 {
     const struct trk_song *s = ed->song;
     struct line l;
-    int wide = d->cols >= 17, at, playing = ed->player && ed->player->playing;
+    int wide = d->cols >= 26, at, playing = ed->player && ed->player->playing;
     l_init(&l, d->cols);
+    if (!ed->hdr && ed->trk >= 0 && (ed->col == TRK_COL_CHORD || ed->col == TRK_COL_PHR ||
+                                     (ed->col == TRK_COL_GATE && s->ev[ed->step][ed->trk].phr))) {
+        const struct trk_ev *e = &s->ev[ed->step][ed->trk];   /* what the cell means */
+        if (ed->col == TRK_COL_CHORD) trk_chord_text(e, l.s, l.max);
+        else if (ed->col == TRK_COL_PHR) trk_phr_text(e->phr, l.s, l.max);
+        else if (!e->gate) l_str(&l, "Hit: to next hit");
+        else {                                  /* phrase hit length, in steps */
+            l_str(&l, "Hit: ");
+            l_dec(&l, (unsigned)(e->gate / TRK_TPS), 1);
+            if (e->gate % TRK_TPS) { l_ch(&l, '+'); l_dec(&l, (unsigned)(e->gate % TRK_TPS), 1); l_ch(&l, '/'); l_dec(&l, TRK_TPS, 1); }
+            l_str(&l, " step");
+        }
+        l_out(&l, d, 0);
+        return;
+    }
     at = l.n;
     if (ed->filter == TRK_ALL) l_str(&l, "ALL");
     else { l_ch(&l, 'T'); l_dec(&l, (unsigned)ed->filter + 1, 1); }
@@ -379,10 +475,14 @@ static void draw_header(const struct trk_editor *ed, const struct trk_display *d
     at = l.n;
     l_dec(&l, s->length, 2);
     l_mark(&l, at, ed->hdr && ed->col == TRK_HDR_LEN);
-    l_str(&l, wide ? " BPM" : " ");
+    l_str(&l, wide ? " BPM" : " T");
     at = l.n;
     l_dec(&l, s->bpm, 3);
     l_mark(&l, at, ed->hdr && ed->col == TRK_HDR_BPM);
+    l_str(&l, wide ? " SW" : " S");
+    at = l.n;
+    l_dec(&l, s->swing < TRK_SWING_MIN ? TRK_SWING_MIN : s->swing, 2);
+    l_mark(&l, at, ed->hdr && ed->col == TRK_HDR_SWING);
     if (ed->banks > 0) {
         l_str(&l, " B");
         at = l.n - 1;
@@ -405,7 +505,7 @@ static void draw_line(const struct trk_editor *ed, const struct trk_display *d, 
                       int step, int t, int first, int play)
 {
     const struct trk_ev *e = t >= 0 ? &ed->song->ev[step][t] : 0;
-    int show_num = d->cols >= 16, g = d->cols >= 19 ? 2 : 1, at;
+    int show_num = d->cols >= 16, g = d->cols >= 27 ? 2 : 1, at;
     int cur = !ed->hdr && step == ed->step && t == ed->trk;
     int spb = ed->song->spb ? ed->song->spb : 4;
     struct line l;
@@ -429,8 +529,16 @@ static void draw_line(const struct trk_editor *ed, const struct trk_display *d, 
     l_mark(&l, at, cur && ed->col == TRK_COL_VEL);
     gap(&l, g);
     at = l.n;
-    if (e) l_hex2(&l, e->gate); else l_str(&l, "--");
+    if (!e) l_str(&l, "--"); else if (!e->gate) l_str(&l, "=="); else l_hex2(&l, e->gate);
     l_mark(&l, at, cur && ed->col == TRK_COL_GATE);
+    gap(&l, g);
+    at = l.n;
+    if (!e) l_str(&l, "--"); else if (!e->chord) l_str(&l, ".."); else l_hex2(&l, e->chord);
+    l_mark(&l, at, cur && ed->col == TRK_COL_CHORD);
+    gap(&l, g);
+    at = l.n;
+    if (!e) l_str(&l, "--"); else if (!e->phr) l_str(&l, ".."); else l_hex2(&l, e->phr);
+    l_mark(&l, at, cur && ed->col == TRK_COL_PHR);
     l_out(&l, d, row);
 }
 

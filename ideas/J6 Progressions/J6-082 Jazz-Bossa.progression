@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-082 Jazz-Bossa",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [62,58,53,43] },
+{ "name": "C#", "role": "Normal", "notes": [62,58,53,44] },
+{ "name": "D", "role": "Normal", "notes": [64,60,55,45] },
+{ "name": "D#", "role": "Normal", "notes": [64,60,55,46] },
+{ "name": "E", "role": "Normal", "notes": [66,62,57,47] },
+{ "name": "F", "role": "Normal", "notes": [66,62,57,48] },
+{ "name": "F#", "role": "Normal", "notes": [68,64,59,49] },
+{ "name": "G", "role": "Normal", "notes": [68,64,59,50] },
+{ "name": "G#", "role": "Normal", "notes": [70,66,61,51] },
+{ "name": "A", "role": "Normal", "notes": [70,66,61,52] },
+{ "name": "A#", "role": "Normal", "notes": [72,68,63,53] },
+{ "name": "B", "role": "Normal", "notes": [72,68,63,54] }
+]
+}
+}

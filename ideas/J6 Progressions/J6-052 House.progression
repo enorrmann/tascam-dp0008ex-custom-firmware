@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-052 House",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [70,63,55,48] },
+{ "name": "C#", "role": "Normal", "notes": [67,60,51,44] },
+{ "name": "D", "role": "Normal", "notes": [72,65,57,50] },
+{ "name": "D#", "role": "Normal", "notes": [69,62,53,46] },
+{ "name": "E", "role": "Normal", "notes": [74,67,59,52] },
+{ "name": "F", "role": "Normal", "notes": [71,64,55,48] },
+{ "name": "F#", "role": "Normal", "notes": [76,69,61,54] },
+{ "name": "G", "role": "Normal", "notes": [73,66,57,50] },
+{ "name": "G#", "role": "Normal", "notes": [78,71,63,56] },
+{ "name": "A", "role": "Normal", "notes": [75,68,59,52] },
+{ "name": "A#", "role": "Normal", "notes": [80,73,65,58] },
+{ "name": "B", "role": "Normal", "notes": [77,70,61,54] }
+]
+}
+}

@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-068 Lofi R&B",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [63,62,55,48] },
+{ "name": "C#", "role": "Normal", "notes": [63,58,56,48] },
+{ "name": "D", "role": "Normal", "notes": [65,58,56,50] },
+{ "name": "D#", "role": "Normal", "notes": [62,55,53,51] },
+{ "name": "E", "role": "Normal", "notes": [61,55,52,51] },
+{ "name": "F", "role": "Normal", "notes": [63,56,55,53] },
+{ "name": "F#", "role": "Normal", "notes": [63,58,56,54] },
+{ "name": "G", "role": "Normal", "notes": [65,62,58,55] },
+{ "name": "G#", "role": "Normal", "notes": [67,63,58,56] },
+{ "name": "A", "role": "Normal", "notes": [65,60,58,57] },
+{ "name": "A#", "role": "Normal", "notes": [65,63,62,58] },
+{ "name": "B", "role": "Normal", "notes": [70,63,59,58] }
+]
+}
+}

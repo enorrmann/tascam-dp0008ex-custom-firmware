@@ -1,4 +1,5 @@
 /* Sample freeze (see freeze.h). */
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include "freeze.h"
@@ -34,11 +35,16 @@ uint32_t fz_key(const struct kit_slot *ks, int env_on)
     p.vel_sens = p.choke = p.release = p.f_release = 0;
     p.detune = p.auto_pan = p.lvl_jit = 0;
     p.freeze = 0;
+    p.send = p.send2 = 0;               /* effect sends: the external FX, applied live */
     if (p.mode == PM_ONESHOT) p.fz_len = 0;
     if (!p.pe_depth) p.pe_mode = p.pe_attack = p.pe_decay = p.pe_sustain = p.pe_release = p.pe_vel = 0;
     /* only what stays the same from one session to the next (no
      * pointers): the key is also stored in the saved copy (fz_save) */
-    h = fnv(h, &p, sizeof p);
+    h = fnv(h, &p, offsetof(struct sound_params, rev_knob));   /* rev_knob: not sound */
+    if (p.unison >= 2) {                 /* baked; off: the key as before unison existed */
+        uint8_t u[2] = { p.unison, p.uni_detune };
+        h = fnv(h, u, 2);
+    }
     h = fnv(h, ks->file, (uint32_t)strlen(ks->file));
     v[0] = s ? s->frames : 0;
     v[1] = s ? s->rate : 0;
@@ -92,6 +98,7 @@ static uint32_t oneshot_frames(const struct kit_slot *ks, uint32_t rate, uint32_
     if (en <= st) { st = 0; en = total; }
     len = en - st;
     c -= d * 100;
+    if (p->unison >= 2) c -= p->uni_detune;      /* the lowest unison voice */
     /* step = (s->rate / rate) * 2^(c/1200), Q16 */
     step = mulq16((s->rate / 100 << 16) / (rate / 100), pow2c(c));
     q = step >> 8;
@@ -112,8 +119,9 @@ struct sample *fz_build(const struct kit_slot *ks, uint32_t rate, const char **e
     *err = "";
     if (!fz_possible(ks)) { *err = p->chop >= 2 ? "not with chop" : "no sample"; return 0; }
     if (!s->data || s->sf) { *err = "sample not in RAM"; return 0; }
-    /* stereo when the sample is, or when grains are panned one by one */
-    ch = s->channels == 2 || (p->mode == PM_GRAIN && p->auto_pan) ? 2 : 1;
+    /* stereo when the sample is, when grains are panned one by one, or
+     * with unison (its voices are spread across the stereo field) */
+    ch = s->channels == 2 || (p->mode == PM_GRAIN && p->auto_pan) || p->unison >= 2 ? 2 : 1;
     if (p->mode == PM_ONESHOT) cap = oneshot_frames(ks, rate, FZ_MAX_SECS * rate);
     else cap = hold = (uint32_t)(p->fz_len ? p->fz_len : FZ_LEN_DEF) * rate / 2;
     bytes = cap * (uint32_t)ch * 2;

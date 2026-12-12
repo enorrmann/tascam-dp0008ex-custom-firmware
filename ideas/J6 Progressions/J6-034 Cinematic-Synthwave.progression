@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-034 Cinematic-Synthwave",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [62,55,50,48] },
+{ "name": "C#", "role": "Normal", "notes": [64,57,52,50] },
+{ "name": "D", "role": "Normal", "notes": [65,58,53,51] },
+{ "name": "D#", "role": "Normal", "notes": [67,60,55,53] },
+{ "name": "E", "role": "Normal", "notes": [69,62,57,55] },
+{ "name": "F", "role": "Normal", "notes": [72,65,60,58] },
+{ "name": "F#", "role": "Normal", "notes": [74,67,62,60] },
+{ "name": "G", "role": "Normal", "notes": [76,69,64,62] },
+{ "name": "G#", "role": "Normal", "notes": [77,70,65,63] },
+{ "name": "A", "role": "Normal", "notes": [79,72,67,65] },
+{ "name": "A#", "role": "Normal", "notes": [81,74,69,67] },
+{ "name": "B", "role": "Normal", "notes": [84,77,72,70] }
+]
+}
+}

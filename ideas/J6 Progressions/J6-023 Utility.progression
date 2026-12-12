@@ -1,0 +1,22 @@
+{
+"progression": {
+"name": "J6-023 Utility",
+"rootNote": "C",
+"scale": "Chromatic",
+"recordingOctave": 2,
+"chords": [
+{ "name": "C", "role": "Normal", "notes": [66,62,59,48] },
+{ "name": "C#", "role": "Normal", "notes": [67,63,60,49] },
+{ "name": "D", "role": "Normal", "notes": [68,64,61,50] },
+{ "name": "D#", "role": "Normal", "notes": [69,65,62,51] },
+{ "name": "E", "role": "Normal", "notes": [70,66,63,52] },
+{ "name": "F", "role": "Normal", "notes": [71,67,64,53] },
+{ "name": "F#", "role": "Normal", "notes": [72,68,65,54] },
+{ "name": "G", "role": "Normal", "notes": [73,69,66,55] },
+{ "name": "G#", "role": "Normal", "notes": [74,70,67,56] },
+{ "name": "A", "role": "Normal", "notes": [75,71,68,57] },
+{ "name": "A#", "role": "Normal", "notes": [76,72,69,58] },
+{ "name": "B", "role": "Normal", "notes": [77,73,70,59] }
+]
+}
+}

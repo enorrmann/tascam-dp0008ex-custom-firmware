@@ -25,14 +25,46 @@
  *
  * Back end "null": if DMA0 never completes a block, a task renders in
  * real time and discards the result (engine and sequencer keep running).
+ *
+ * Effects send / return (kernel 1.44, ARCHITECTURE.md §5.6):
+ *
+ *   render (send bus) ─▶ send_ring (SRAM1) ─IRQ─▶ PDOR1 ─▶ IIS2 TX ─▶ DSP
+ *   DSP ─▶ IIS3 RX ─▶ PDIR2 ─DMA1─▶ in_blk[] ─▶ mixed into the output
+ *
+ * IIS2 TX takes PDOR1 (no DMA for it, UM 17.5): the "IIS2 TX FIFO empty"
+ * interrupt (secondary 3, level 6) writes 4 frames each time, ~11,025 a
+ * second.  The ring is indexed by render frame (like the dry output) and
+ * the DMA0 interrupt puts the send's read position back on the frame the
+ * dry output is starting (1.45: a late interrupt no longer makes the send
+ * drift behind; 1.44 drifted ~156 frames/s until the ring was full).  The return blocks are mixed
+ * into the output blocks one for one, RET_LAG blocks behind DMA1; the
+ * resulting wet latency is measured once at boot (audio_fx_calibrate:
+ * an impulse on the send, the DSP in pass-through).
  */
 #include <string.h>
 #include "kernel.h"
 #include "audio.h"
 #include "dsp.h"
+#include "dspfx.h"
+#include "halfband.h"
 #include "FreeRTOS.h"
 #include "task.h"
 
+/* (1.56) where the audio task's time goes, in prof_t counts (PROF_HZ): the whole loop, the application's render
+ * and post, the half-rate stage's own work (send ring, return, the half-band up), the three interrupts.  Test and
+ * CPU-log builds only (DM_TEST, DM_RTSTATS): elsewhere the macros are empty */
+#if defined(DM_TEST) || defined(DM_RTSTATS)
+static uint32_t pf_task, pf_app, pf_fill, pf_isr, pf_isr_n;
+#define PF_T(v)        uint16_t v = prof_t()
+#define PF_ADD(a, t0)  ((a) += (uint16_t)(prof_t() - (t0)))
+#define PF_ISR(t0)     (pf_isr += (uint16_t)(prof_t() - (t0)), pf_isr_n++)
+#define PF_POST(t0, t1) (pf_app += (uint16_t)((t1) - (t0)), pf_fill -= (uint16_t)((t1) - (t0)))   /* the post: the app's */
+#else
+#define PF_POST(t0, t1) ((void)0)
+#define PF_T(v)        const uint16_t v __attribute__((unused)) = 0
+#define PF_ADD(a, t0)  ((void)0)
+#define PF_ISR(t0)     ((void)0)
+#endif
 #define BLK      128                     /* frames per DMA block (512 B) */
 #define NBLK     8                       /* output blocks, power of two */
 #define QBLK     4                       /* blocks kept rendered ahead of the one playing (512 frames) */
@@ -51,8 +83,35 @@ static uint32_t out_blk[NBLK][BLK] SRAM1_BSS;
 static uint32_t silence[BLK] SRAM1_BSS;
 static uint32_t in_blk[NIBLK][BLK] SRAM1_BSS;
 
+/* effect send (SRAM1 above the reset stack: CPU only, single cycle) */
+#define SRAM1HI_BSS __attribute__((section(".sram1hi.bss"), aligned(4)))
+#define SEND_N    2048                   /* frames, power of two: L[31:16] R[15:0] */
+#define SEND_SLACK 12                    /* frames the send may be off the dry before a resync */
+#define RET_LAG   2                      /* return blocks kept between DMA1 and the mix */
+#define PDOR1L    REG32(MBAR2 + 0x034)
+#define PDOR1R    REG32(MBAR2 + 0x044)
+#define INT_IIS2TXEMPTY 3                /* secondary interrupt (UM Table 9-22) */
+#define INT_BASE  64                     /* INTBASE: secondary interrupt n = vector 64 + n */
+#define SEND_LEVEL 6
+static uint32_t send_ring[SEND_N] SRAM1HI_BSS;
+static int32_t sbuf[CHUNK * 2] SRAM1HI_BSS;
+static volatile uint32_t s_wr SRAM_DATA, s_rd SRAM_DATA;   /* render frame indices */
+static uint32_t fr_base SRAM_DATA;           /* render frame index of output block 0 */
+volatile uint32_t audio_send_resync SRAM_DATA;
+static uint32_t send_irqs_blk SRAM_DATA;
+volatile uint32_t audio_send_storm SRAM_DATA;   /* the send interrupt was turned off (storm) */
+volatile uint32_t audio_send_irqs SRAM_DATA, audio_send_under SRAM_DATA, audio_send_drop, audio_send_unov;
+volatile uint32_t audio_ret_resync;
+static volatile int32_t ret_gain;        /* Q15, 0 = the return is not mixed */
+static volatile int calib;               /* 1 armed, 2 impulse sent, 3 found */
+static volatile uint32_t calib_f0, calib_g;
+static uint32_t r_idx;
+static int r_on;
+
 static audio_render_fn render;
 static void *render_ctx;
+static volatile audio_post_fn post;
+static void *post_ctx;
 static uint32_t rate = 44100;
 static volatile uint32_t frames_total, load_pct, overruns;
 static volatile int running;
@@ -73,6 +132,7 @@ static volatile uint32_t i_head SRAM_DATA;   /* input blocks completed by DMA1 (
 static uint32_t i_tail;                      /* input blocks looked at (task) */
 volatile uint32_t audio_irqs SRAM_DATA, audio_underruns SRAM_DATA;
 volatile uint32_t audio_txerr, audio_dmaerr SRAM_DATA, audio_in_irqs SRAM_DATA, audio_kicks;
+volatile uint32_t audio_overloads;          /* the render could not keep up: audio task slept */
 volatile uint32_t audio_render_max_us, audio_render_sum_us, audio_render_n;   /* per CHUNK, diag */
 volatile int32_t audio_in_peak[4];           /* [0..1] unused (no PDIR1 any more); [2..3] DSP return L/R, << 16 */
 
@@ -86,11 +146,13 @@ static uint32_t *tap_buf;
 static uint32_t tap_mask;
 static volatile uint32_t tap_w;
 
+#ifdef DM_TEST
 /* test tone (system menu): overrides the render callback */
 static volatile uint32_t tone_left;
 volatile int audio_tone_left_only;       /* DSP probe: right channel silent */
 static uint32_t tone_phase, tone_inc;
 static const int16_t sine256[257] = { 0,804,1608,2410,3212,4011,4808,5602,6393,7179,7962,8739,9512,10278,11039,11793,12539,13279,14010,14732,15446,16151,16846,17530,18204,18868,19519,20159,20787,21403,22005,22594,23170,23731,24279,24811,25329,25832,26319,26790,27245,27683,28105,28510,28898,29268,29621,29956,30273,30571,30852,31113,31356,31580,31785,31971,32137,32285,32412,32521,32609,32678,32728,32757,32767,32757,32728,32678,32609,32521,32412,32285,32137,31971,31785,31580,31356,31113,30852,30571,30273,29956,29621,29268,28898,28510,28105,27683,27245,26790,26319,25832,25329,24811,24279,23731,23170,22594,22005,21403,20787,20159,19519,18868,18204,17530,16846,16151,15446,14732,14010,13279,12539,11793,11039,10278,9512,8739,7962,7179,6393,5602,4808,4011,3212,2410,1608,804,0,-804,-1608,-2410,-3212,-4011,-4808,-5602,-6393,-7179,-7962,-8739,-9512,-10278,-11039,-11793,-12539,-13279,-14010,-14732,-15446,-16151,-16846,-17530,-18204,-18868,-19519,-20159,-20787,-21403,-22005,-22594,-23170,-23731,-24279,-24811,-25329,-25832,-26319,-26790,-27245,-27683,-28105,-28510,-28898,-29268,-29621,-29956,-30273,-30571,-30852,-31113,-31356,-31580,-31785,-31971,-32137,-32285,-32412,-32521,-32609,-32678,-32728,-32757,-32767,-32757,-32728,-32678,-32609,-32521,-32412,-32285,-32137,-31971,-31785,-31580,-31356,-31113,-30852,-30571,-30273,-29956,-29621,-29268,-28898,-28510,-28105,-27683,-27245,-26790,-26319,-25832,-25329,-24811,-24279,-23731,-23170,-22594,-22005,-21403,-20787,-20159,-19519,-18868,-18204,-17530,-16846,-16151,-15446,-14732,-14010,-13279,-12539,-11793,-11039,-10278,-9512,-8739,-7962,-7179,-6393,-5602,-4808,-4011,-3212,-2410,-1608,-804,0 };   /* sin, Q15, +1 wrap entry */
+#endif
 
 /* ---------------------------------------------------------------- */
 /* DMA channel helpers */
@@ -112,6 +174,7 @@ static inline __attribute__((always_inline)) uint32_t get_bcr(int ch)
  * a forced line into a FIFO that still holds 4 frames could overflow it. */
 SRAM_CODE __attribute__((interrupt_handler)) void audio_dma_out_isr(void)
 {
+    PF_T(pt0);
     uint32_t t = o_tail;
     const uint32_t *p;
     uint8_t s = DSR_DMA(DMA_OUT);
@@ -120,8 +183,14 @@ SRAM_CODE __attribute__((interrupt_handler)) void audio_dma_out_isr(void)
     if (s & (DSR_CE | DSR_BES | DSR_BED))
         audio_dmaerr++;
     if (o_head != t) {
+        uint32_t f = fr_base + t * BLK;      /* first frame of the block starting now */
+        int32_t e = (int32_t)(s_rd - f);
         p = out_blk[t & (NBLK - 1)];
         o_tail = t + 1;
+        if (e > SEND_SLACK || e < -SEND_SLACK) {   /* the send goes with the dry output */
+            s_rd = f;
+            audio_send_resync++;
+        }
     } else {
         p = silence;
         audio_underruns += BLK;
@@ -130,10 +199,20 @@ SRAM_CODE __attribute__((interrupt_handler)) void audio_dma_out_isr(void)
     set_bcr(DMA_OUT, BLK * 4);
     DCR_DMA(DMA_OUT) = DCR_OUT;
     audio_irqs++;
+    {   /* send interrupt storm guard: ~32 per block expected (128 frames / 4) */
+        uint32_t si = audio_send_irqs;
+        if (si - send_irqs_blk > 400) {
+            INTERRUPTEN &= ~(1UL << INT_IIS2TXEMPTY);
+            audio_send_storm++;
+        }
+        send_irqs_blk = si;
+    }
+    PF_ISR(pt0);
 }
 
 SRAM_CODE __attribute__((interrupt_handler)) void audio_dma_in_isr(void)
 {
+    PF_T(pt0);
     uint32_t h = i_head + 1;
     uint8_t s = DSR_DMA(DMA_IN);
     DCR_DMA(DMA_IN) = 0;
@@ -145,6 +224,27 @@ SRAM_CODE __attribute__((interrupt_handler)) void audio_dma_in_isr(void)
     set_bcr(DMA_IN, BLK * 4);
     DCR_DMA(DMA_IN) = DCR_IN;
     audio_in_irqs++;
+    PF_ISR(pt0);
+}
+
+/* IIS2 TX FIFO empty: the next 4 frames of the send (zeros until started
+ * or when the ring is empty).  Left before right (UM 17.4.6.3); 20-bit
+ * format, bits 29..10 (Table 17-26): the 16-bit send goes to 29..14. */
+SRAM_CODE __attribute__((interrupt_handler)) void audio_send_isr(void)
+{
+    PF_T(pt0);
+    uint32_t r = s_rd, w = s_wr, k;
+    for (k = 0; k < 4; k++, r++) {
+        uint32_t x = 0;
+        int32_t a = (int32_t)(w - r);        /* frames rendered ahead of this one */
+        if (a > 0 && a <= SEND_N) x = send_ring[r & (SEND_N - 1)];
+        else audio_send_under++;
+        PDOR1L = (uint32_t)((int32_t)(x & 0xffff0000UL) >> 2);
+        PDOR1R = (uint32_t)((int32_t)(x << 16) >> 2);
+    }
+    s_rd = r;
+    audio_send_irqs++;
+    PF_ISR(pt0);
 }
 
 /* FUN_ffe01234 values, except the transmitters' TXSOURCE (bits 10:8):
@@ -155,7 +255,7 @@ SRAM_CODE __attribute__((interrupt_handler)) void audio_dma_in_isr(void)
 static void iis_config(void)
 {
     IIS1CONFIG = 0x6390 | 0x800;             /* TX FIFO reset */
-    IIS2CONFIG = 0x8390 | 0x800;
+    IIS2CONFIG = 0x8190 | 0x800;             /* 1.44: TX = 001 PDOR1, the effect send */
     IIS3CONFIG = 0x8090;
     IIS4CONFIG = 0x8090;
     AUDIOGLOB = 0x17dc;
@@ -163,8 +263,27 @@ static void iis_config(void)
     EBU1TXCH1 = 0x20000000;
     EBU1CONFIG = 0x4034;
     IIS1CONFIG = 0x6390;
-    IIS2CONFIG = 0x8390;
+    IIS2CONFIG = 0x8190;
     DATAINCONTROL = 0x00050004 | (5 << 3);
+}
+
+/* effect send: IIS2 TX empty interrupt, level SEND_LEVEL, vector INT_BASE + 3 */
+static void send_start(void)
+{
+    volatile uint32_t *vbr = (volatile uint32_t *)KERNEL_BASE;
+    INTERRUPTEN &= ~(1UL << INT_IIS2TXEMPTY);
+    s_rd = s_wr;
+    memset(send_ring, 0, sizeof send_ring);
+    vbr[INT_BASE + INT_IIS2TXEMPTY] = (uint32_t)audio_send_isr;
+    INTBASE = INT_BASE;
+    INTPRI(0) = (INTPRI(0) & ~(0xfUL << (4 * INT_IIS2TXEMPTY))) | ((uint32_t)SEND_LEVEL << (4 * INT_IIS2TXEMPTY));
+    INTERRUPTEN |= 1UL << INT_IIS2TXEMPTY;
+    PDOR1L = 0; PDOR1R = 0;                  /* the first write takes the FIFO out of reset */
+}
+
+static void send_stop(void)
+{
+    INTERRUPTEN &= ~(1UL << INT_IIS2TXEMPTY);
 }
 
 static void dma_start(void)
@@ -188,6 +307,7 @@ static void dma_start(void)
     ICR(6 + DMA_IN) = ICR_AVEC | ICR_IL(DMA_IN_LEVEL) | ICR_IP(2);
     IMR &= ~(IMR_DMA(DMA_OUT) | IMR_DMA(DMA_IN));
     o_head = o_tail = 0;
+    fr_base = frames_total;
     i_head = i_tail = 0;
     DAR_DMA(DMA_OUT) = (uint32_t)&PDOR3;
     SAR_DMA(DMA_OUT) = (uint32_t)silence;
@@ -201,6 +321,7 @@ static void dma_start(void)
      * until the first long word is written to it, so without this write
      * "PDOR3 empty" never asserts (1.04: DMA0 never moved). */
     PDOR3 = 0;
+    send_start();
 }
 
 /* DMA0 restarted with a forced START (diagnostic fallback) */
@@ -215,6 +336,7 @@ static void dma_out_kick(void)
 
 static void dma_stop(void)
 {
+    send_stop();
     IMR |= IMR_DMA(DMA_OUT) | IMR_DMA(DMA_IN);
     DCR_DMA(DMA_OUT) = 0;
     DCR_DMA(DMA_IN) = 0;
@@ -234,10 +356,109 @@ static inline __attribute__((always_inline)) uint32_t pack(int32_t l, int32_t r)
     return ((uint32_t)l << 16) | ((uint32_t)r & 0xffff);
 }
 
-SRAM_CODE static void fill(uint32_t *dst, uint32_t n)
+/* Half rate (kernel 1.55, opt-in: audio_start(22050, ...)).  The application renders, gets the effects return
+ * mixed in and runs its post stage at 22.05 kHz (half the work); here the output goes back up to 44.1 kHz with
+ * a half-band FIR (31 taps, the odd phase's 8 symmetric pairs, Q14: flat to 8.6 kHz, -1.4 dB at 10 kHz, the
+ * images under -55 dB) on the 16-bit samples the DAC gets anyway.  The send is written twice per frame (the
+ * DSP's runtime averages each pair at its rate divider 2), the return is averaged two by two.  Latency: 8
+ * frames at 22.05 kHz (0.36 ms). */
+/* (1.56) the FIR in dsplib/halfband.h, on the EMAC (hb_up_emac, checked at boot: hb_emac) on a packed history:
+ * the DAC's words, L and R in one */
+static uint32_t hb_p[HB_H + CHUNK / 2] SRAM_DATA;
+static int hb_on;                                /* the history holds half-rate samples */
+static uint8_t hb_emac;                          /* hb_up_emac matched its model at boot */
+static __attribute__((noinline)) void hb_up_cold(uint32_t *dst, const uint32_t *h, uint32_t m)   /* the fallback */
 {
-    static int32_t buf[CHUNK * 2] SRAM_DATA;
-    uint32_t i;
+    hb_up_c(dst, h, m);
+}
+
+SRAM_CODE static void fill_half(uint32_t *dst, uint32_t n, const uint32_t *ret, int32_t *buf)
+{
+    uint32_t m = n / 2, i, w;
+    PF_T(pf0);
+    render(buf, sbuf, m, render_ctx);
+    PF_T(pf1);
+    PF_ADD(pf_app, pf0);
+    if (calib == 1) {
+        sbuf[0] = sbuf[1] = 0x400000;
+        calib_f0 = frames_total;
+        calib = 2;
+    }
+    w = frames_total;
+    if ((int32_t)(w - s_rd) > SEND_N - (int32_t)n) audio_send_drop += n;
+    for (i = 0; i < m; i++) {
+        uint32_t x = pack(sbuf[2 * i], sbuf[2 * i + 1]);
+        send_ring[(w + 2 * i) & (SEND_N - 1)] = x;
+        send_ring[(w + 2 * i + 1) & (SEND_N - 1)] = x;
+    }
+    s_wr = w + n;
+    if (ret) {
+        int32_t g = ret_gain;
+        if (calib == 2)
+            for (i = 0; i < n; i++) {
+                int32_t l = (int32_t)ret[i] >> 16;
+                if (l > 8192 || l < -8192) { calib_g = frames_total + i; calib = 3; break; }
+            }
+        if (g)
+            for (i = 0; i < m; i++) {
+                uint32_t a = ret[2 * i], b = ret[2 * i + 1];
+                buf[2 * i] += ((((int32_t)a >> 16) + ((int32_t)b >> 16)) * g) >> 8;
+                buf[2 * i + 1] += (((int32_t)(int16_t)a + (int32_t)(int16_t)b) * g) >> 8;
+            }
+    }
+    if (post) {
+        PF_T(pp0);
+        post(buf, m, post_ctx);
+        PF_T(pp1);
+        PF_POST(pp0, pp1);
+    }
+    if (!hb_on) {                                /* from silence (the first block, after full rate) */
+        for (i = 0; i < HB_H; i++) hb_p[i] = 0;
+        hb_on = 1;
+    }
+    for (i = 0; i < m; i++)
+        hb_p[HB_H + i] = hb_pack(buf[2 * i], buf[2 * i + 1]);
+    if (hb_emac)
+        hb_up_emac(dst, hb_p, m);
+    else
+        hb_up_cold(dst, hb_p, m);
+    for (i = 0; i < HB_H; i++)
+        hb_p[i] = hb_p[m + i];
+    frames_total += n;
+    PF_ADD(pf_fill, pf1);
+}
+
+/* (1.56) the full-rate path on its own: in the SRAM, unless the port only runs at half rate (AUDIO_HALF_ONLY in
+ * its CFLAGS, SLOOP): then it is cold (silence before the start, the test tone) and stays in the SDRAM, ~700 B
+ * of SRAM for the port's own hot code */
+#ifdef AUDIO_HALF_ONLY
+#define FULL_CODE __attribute__((noinline))
+#else
+#define FULL_CODE SRAM_CODE __attribute__((noinline))
+#endif
+static int32_t fill_buf[CHUNK * 2] SRAM_DATA;
+static void fill_full(uint32_t *dst, uint32_t n, const uint32_t *ret);
+
+SRAM_CODE static void fill(uint32_t *dst, uint32_t n, const uint32_t *ret)
+{
+    if (rate == 22050 && render && running
+#ifdef DM_TEST
+        && !tone_left
+#endif
+        ) {
+        fill_half(dst, n, ret, fill_buf);
+        return;
+    }
+    fill_full(dst, n, ret);
+}
+
+FULL_CODE static void fill_full(uint32_t *dst, uint32_t n, const uint32_t *ret)
+{
+    int32_t *buf = fill_buf;
+    uint32_t i, w;
+    int sent = 0;
+    hb_on = 0;
+#ifdef DM_TEST                               /* test tone: test build only */
     if (tone_left) {
         for (i = 0; i < n; i++) {
             /* 440 Hz, 32-bit phase, 256-point table + linear interpolation */
@@ -249,21 +470,60 @@ SRAM_CODE static void fill(uint32_t *dst, uint32_t n)
             buf[2 * i + 1] = audio_tone_left_only ? 0 : s;
         }
         tone_left = tone_left > n ? tone_left - n : 0;
-    } else if (render && running) {
+    } else
+#endif
+    if (render && running) {
+#ifdef DM_TEST
         uint32_t t0 = cpu_us(), dt;
-        render(buf, n, render_ctx);
+#endif
+        PF_T(pf0);
+        render(buf, sbuf, n, render_ctx);
+        PF_ADD(pf_app, pf0);
+        sent = 1;
+#ifdef DM_TEST                               /* render time: test build only */
         dt = cpu_us() - t0;
         if (dt > audio_render_max_us) audio_render_max_us = dt;
         audio_render_sum_us += dt;
         audio_render_n++;
+#endif
     } else {
         memset(buf, 0, n * 8);
+    }
+    if (!sent) memset(sbuf, 0, n * 8);
+    if (calib == 1) {                        /* latency check: one impulse on the send */
+        sbuf[0] = sbuf[1] = 0x400000;
+        calib_f0 = frames_total;
+        calib = 2;
+    }
+    w = frames_total;                        /* the send ring is indexed like the output */
+    if ((int32_t)(w - s_rd) > SEND_N - (int32_t)n) audio_send_drop += n;   /* unread frames overwritten */
+    for (i = 0; i < n; i++)
+        send_ring[(w + i) & (SEND_N - 1)] = pack(sbuf[2 * i], sbuf[2 * i + 1]);
+    s_wr = w + n;
+    if (ret) {
+        int32_t g = ret_gain;
+        if (calib == 2)                      /* where the impulse comes back (not mixed) */
+            for (i = 0; i < n; i++) {
+                int32_t l = (int32_t)ret[i] >> 16;
+                if (l > 8192 || l < -8192) { calib_g = frames_total + i; calib = 3; break; }
+            }
+        if (g)
+            for (i = 0; i < n; i++) {
+                buf[2 * i] += (((int32_t)ret[i] >> 16) * g) >> 7;
+                buf[2 * i + 1] += ((int32_t)(int16_t)ret[i] * g) >> 7;
+            }
+    }
+    if (sent && post) {                      /* the application's stage on the whole mix */
+        PF_T(pp0);
+        post(buf, n, post_ctx);
+        PF_ADD(pf_app, pp0);
     }
     for (i = 0; i < n; i++)
         dst[i] = pack(buf[2 * i], buf[2 * i + 1]);
     frames_total += n;
 }
 
+#ifdef DM_TEST
 static void capture_out(const uint32_t *b)
 {
     uint32_t k, p = cap_pos;
@@ -283,18 +543,36 @@ static void capture_out(const uint32_t *b)
     cap_pos = p;
 }
 
+#endif
+
 /* one output block: CHUNK-sized render calls (keeps the "render 64fr" stats) */
 static void render_block(void)
 {
     uint32_t h = o_head, *dst = out_blk[h & (NBLK - 1)], k;
+    const uint32_t *ret = 0;
+    if (ret_gain || calib == 2) {            /* the return block that goes with this one */
+        uint32_t ih = i_head;
+        if (!r_on || (int32_t)(ih - r_idx) < 1 || ih - r_idx > NIBLK - 2) {
+            r_idx = ih - RET_LAG;
+            r_on = 1;
+            audio_ret_resync++;
+        }
+        ret = in_blk[r_idx & (NIBLK - 1)];
+        r_idx++;
+    } else {
+        r_on = 0;
+    }
     for (k = 0; k < BLK; k += CHUNK)
-        fill(dst + k, CHUNK);
+        fill(dst + k, CHUNK, ret ? ret + k : 0);
+#ifdef DM_TEST
     if (cap_pos != CAP_N)
         capture_out(dst);
+#endif
     __asm volatile ("" ::: "memory");
     o_head = h + 1;
 }
 
+#ifdef DM_TEST
 /* DSP return: peaks and capture of the blocks DMA1 completed.  The
  * per-sample work only when someone looks (audio test screen, tap,
  * capture): 1.29 log, audio 6 % with nothing playing. */
@@ -332,6 +610,7 @@ static void input_poll(void)
         i_tail++;
     }
 }
+#endif
 
 /* Safety net, logged: DMA0 stopped completing blocks (bus error...).
  * Restart it with a forced START.  Measured in real time, not in loop
@@ -354,7 +633,7 @@ static void watchdog(void)
 static void audio_task(void *arg)
 {
     TickType_t wake = xTaskGetTickCount();
-    uint32_t acc = 0, busy = 0, span = 0, last = cpu_us();
+    uint32_t acc = 0, busy = 0, span = 0, last = TEST_US();   /* load: test build only */
     static uint32_t trash[CHUNK];
     (void)arg;
     for (;;) {
@@ -363,38 +642,68 @@ static void audio_task(void *arg)
         vTaskDelayUntil(&wake, 2);
         if (xTaskGetTickCount() - wake > 4)  /* resumed after a pause: no catch-up burst */
             wake = xTaskGetTickCount();
-        uint32_t t0 = cpu_us();
+        uint32_t t0 = TEST_US();
         if (hw) {
             uint32_t st;
-            while (o_head - o_tail < QBLK)
+            int nr = 0;
+            while (o_head - o_tail < QBLK) {
+                /* QBLK blocks rendered and still behind: rendering is slower
+                 * than real time.  Sleep one tick so every other task still
+                 * runs (it froze the unit), the audio drops out meanwhile */
+                if (nr++ == QBLK) {
+                    audio_overloads++;
+                    vTaskDelay(1);
+                    wake = xTaskGetTickCount();
+                    break;
+                }
+                PF_T(pb0);
                 render_block();
-            input_poll();
+                PF_ADD(pf_task, pb0);            /* (a block at a time: the 16-bit clock wraps after 7.4 ms) */
+            }
+            PF_T(pt0);
+#ifdef DM_TEST
+            input_poll();                    /* meters / tap / capture: test screens */
+#endif
             st = REG32(MBAR2 + 0x098);
             if (st & 0xa0000000) {           /* iis1/iis2 TX under/overrun */
-                audio_txerr++;
+                if (st & 0x80000000) audio_txerr++;
+                if (st & 0x20000000) audio_send_unov++;   /* the send interrupt was late */
                 REG32(MBAR2 + 0x098) = st & 0xf0000000;
             }
+            dspfx_poll();
             watchdog();
+            PF_ADD(pf_task, pt0);
         } else {
             acc += rate;
             uint32_t n = acc / 1000;
             acc %= 1000;
             while (n) {
                 uint32_t b = n > CHUNK ? CHUNK : n;
-                fill(trash, b);              /* nobody plays it */
+                fill(trash, b, 0);           /* nobody plays it */
                 n -= b;
             }
         }
-        uint32_t now = cpu_us();
+        uint32_t now = TEST_US();
         busy += now - t0;
         span += now - last;
         last = now;
-        if (span >= 200000) {
+        if (TEST_US() && span >= 200000) {
             load_pct = busy * 100 / span;
             if (busy > span) overruns++;
             busy = span = 0;
         }
     }
+}
+
+const char *audio_hb_mode(void) { return hb_emac ? "emac" : "C"; }
+
+void audio_prof(struct audio_prof *p)
+{
+#if defined(DM_TEST) || defined(DM_RTSTATS)
+    p->task = pf_task, p->app = pf_app, p->fill = pf_fill, p->isr = pf_isr, p->isr_n = pf_isr_n;
+#else
+    memset(p, 0, sizeof *p);
+#endif
 }
 
 /* Audio interface and DMA registers read back */
@@ -421,6 +730,10 @@ static void bench(const char *what)
     uint32_t t0, t1, t2, n = 1000000;
     volatile uint32_t v = 0;
     uint32_t i;
+#ifndef DM_TEST
+    (void)what; (void)t0; (void)t1; (void)t2; (void)n; (void)v; (void)i;
+    return;                                /* measurement: test build only */
+#endif
     t0 = cpu_us();
     __asm volatile ("1: subq.l #1,%0\n\t bne.s 1b" : "+d"(n));
     t1 = cpu_us();
@@ -472,11 +785,41 @@ void audio_init(void)
         audio_step = step;
     }
     klog("audio: dsp %s -> %s", d ? "NO" : "ok", hw ? "dma" : "null");
+    {   /* (1.56) the half-band on the EMAC only if it matches its model on this chip */
+        uint32_t bad = hb_check(300);
+        hb_emac = bad == 0;
+        klog("audio: half-band %s (check %u)", hb_emac ? "emac" : "C", (unsigned)bad);
+    }
     audio_log_regs("audio");
     bench("con dma audio");
     audio_underruns = 0;                     /* silence played before the task ran */
     task = xTaskCreateStatic(audio_task, "audio", AUDIO_STACK_WORDS, NULL, 6, audio_stack, &audio_tcb);
+    if (hw && !d)
+        dspfx_boot();                        /* effects runtime + default effect (dspfx.c) */
 }
+
+/* effect return level, Q15 (0 = not mixed) */
+void audio_fx_return(int32_t q15)        { ret_gain = q15; }
+void audio_post(audio_post_fn fn, void *ctx)
+{
+    post = 0;
+    post_ctx = ctx;
+    post = fn;
+}
+
+/* Wet latency in frames (send rendered at frame F comes back mixed into
+ * the output frame F + latency); -1 = the impulse never came back */
+int32_t audio_fx_calibrate(uint32_t timeout_ms)
+{
+    uint32_t t0 = uptime_ms();
+    calib = 1;
+    while (calib != 3 && uptime_ms() - t0 < timeout_ms)
+        delay_ms(2);
+    if (calib != 3) { calib = 0; return -1; }
+    calib = 0;
+    return (int32_t)(calib_g - calib_f0);
+}
+int audio_hw_ok(void)                    { return hw; }
 
 int audio_start(uint32_t r, audio_render_fn fn, void *ctx)
 {
@@ -524,11 +867,13 @@ const char *audio_backend(void)  { return hw ? "dma" : "null"; }
 uint32_t audio_frames(void)      { return frames_total; }
 uint32_t audio_load_pct(void)    { return load_pct; }
 uint32_t audio_overruns(void)    { return overruns; }
+#ifdef DM_TEST
 void audio_test_tone(uint32_t ms)
 {
     tone_inc = (uint32_t)(((440u << 16) / rate) << 16);   /* 2^32 * 440 / rate */
     tone_left = rate / 1000 * ms;
 }
+#endif
 void audio_capture_start(void)   { cap_ipos = 0; cap_pos = 0; }
 int  audio_capture_done(void)    { return cap_pos == CAP_N && cap_ipos >= CAP_N; }
 void audio_capture_arm(void)     { cap_ipos = CAP_N; cap_pos = CAP_N + 1; }

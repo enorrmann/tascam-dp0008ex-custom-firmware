@@ -37,7 +37,9 @@ SECTIONS
     }
     _sram_load = LOADADDR(.sram);
     ASSERT(_sram_end <= 0xA0008000, "SRAM0 (32 KB) overflow")
-    _image_end = _sram_load + SIZEOF(.sram);
+
+    _sram_lma_end = _sram_load + SIZEOF(.sram);   /* the next loaded block: .sram1x (jt4000 mkld.py: after its overlay) */
+    _image_end = _sram_lma_end + SIZEOF(.sram1x);
     _image_size = _image_end - ADDR(.vectors);
 
     /* SUBALIGN(4): every object (one input section each, -fdata-sections)
@@ -71,6 +73,16 @@ SECTIONS
     }
     ASSERT(_sram1_end <= 0xA0017000, "SRAM1 DMA area overflow")
 
+    /* SRAM1 0xA0017000..0xA0017FEF (4 KB): under the reset stack (0xA0018000, only while leaving to the stock
+     * firmware) and the flash loader's trace word (0xA0017FFC, at boot, before this firmware): free while it runs.
+     * NOLOAD, not cleared: the owner initialises it.  (PORTING.md rule 19) */
+    .sram1m 0xA0017000 (NOLOAD) : {
+        *(.sram1m.bss .sram1m.bss.*)
+        . = ALIGN(4);
+        _sram1m_end = .;
+    }
+    ASSERT(_sram1m_end <= 0xA0017FF0, "SRAM1 middle area (4 KB) overflow")
+
     /* SRAM1 above the reset stack (0xA0018000, used only while leaving to
      * the stock firmware): voice prefetch buffers.  Below the stock SD
      * driver area (0xA001D530), which only the stock firmware uses. */
@@ -80,6 +92,21 @@ SECTIONS
         _sram1hi_end = .;
     }
     ASSERT(_sram1hi_end <= 0xA001D000, "SRAM1 high area overflow")
+
+    /* SRAM1's top 12 KB (0xA001D000..0xA001FFFF): hot code and initialised data, loaded after .sram (its LMA) and copied by
+     * _start, like SRAM0.  Nothing of this firmware used it before: the stock firmware keeps its SD driver there
+     * (0xA001D530) only while it runs itself, and the flash loader / the reset to the stock firmware touch only
+     * 0xA0017FFC and the stack under 0xA0018000.  Code runs from it as from SRAM0 (RAMBAR1 0x...221: fetches allowed),
+     * one cycle, outside the 8 KB I-cache.  (PORTING.md rule 19) */
+    .sram1x 0xA001D000 : AT(_sram_lma_end) SUBALIGN(4) {
+        _sram1x_start = .;
+        *(.sram1.text .sram1.text.*)
+        *(.sram1.data .sram1.data.*)
+        . = ALIGN(4);
+        _sram1x_end = .;
+    }
+    _sram1x_load = LOADADDR(.sram1x);
+    ASSERT(_sram1x_end <= 0xA0020000, "SRAM1 top (12 KB) overflow")
 
     /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.debug*) }
 }
