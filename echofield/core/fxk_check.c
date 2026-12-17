@@ -103,7 +103,7 @@ void fxk_check(const struct fxk_fns *f, uint32_t blocks, uint32_t bad[6])
         a.rp = b.rp = rp;
         a.agv = b.agv = (rnd() & 1u) ? agv : 0;
         a.sat12 = b.sat12 = rr(4096, 16384);
-        a.satn14 = b.satn14 = rr(8192, 20000);
+        a.satn14 = b.satn14 = rr(4096, 20000);   /* 1 / sat: 4096 at TAPE 1 */
         a.tone_a = b.tone_a = rr(0, 32768);
         a.mixw = b.mixw = rr(0, 32768);
         a.lpz[0] = b.lpz[0] = rr(-40000, 40000);

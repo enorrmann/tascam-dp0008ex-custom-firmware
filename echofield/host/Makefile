@@ -15,11 +15,21 @@ endif
 SRC    := test_ef.c ../core/engine.c ../core/params.c ../dspfx/echofx.c \
           $(DSPLIB)/fltemac.c $(DSPLIB)/flttab.c $(DSPLIB)/dsptab.c $(DSPLIB)/dsputil.c
 
-all: test_ef ref_render hrtest modtest blktest
+all: test_ef ref_render hrtest modtest blktest tapetest intest
 
 # the port: engine + DSP module through a model of the DSP runtime and the kernel's mix
 test_ef: $(SRC) ../core/*.h common.h
 	$(CC) $(CFLAGS) -DFX_HOST -o $@ $(SRC) -lm
+
+# the tape stage alone: a sine, its wow / flutter in cents, its level, the wear's dips
+tapetest: tapetest.c ../core/engine.c ../core/params.c ../core/*.h common.h
+	$(CC) $(CFLAGS) -DFX_HOST -o $@ tapetest.c ../core/params.c \
+	    $(DSPLIB)/fltemac.c $(DSPLIB)/flttab.c $(DSPLIB)/dsptab.c $(DSPLIB)/dsputil.c -lm
+
+# the input into the chain (ef_in_mix) under the kernel's timing: its lag, frames out of step, the measure, the fades
+intest: intest.c ../core/engine.c ../core/params.c ../core/*.h common.h
+	$(CC) $(CFLAGS) -DFX_HOST -o $@ intest.c ../core/params.c \
+	    $(DSPLIB)/fltemac.c $(DSPLIB)/flttab.c $(DSPLIB)/dsptab.c $(DSPLIB)/dsputil.c -lm
 
 # the reference: the FM-1 engine, instrumented (the wet's and the send's energy, EF_WET / EF_DUMP)
 out/ref_engine.c: $(FM1)/engine.c
@@ -51,7 +61,10 @@ run: all
 	./allpresets.py play 8
 	./allpresets.py punch 8
 	./hrtest
+	./intest
+	./intest jit=20 stall=600 loss=100 toggle=1
+	./intest pre=1 ch=1
 
 clean:
-	rm -rf test_ef ref_render hrtest modtest blktest out
+	rm -rf test_ef ref_render hrtest modtest blktest tapetest intest out
 .PHONY: all run clean

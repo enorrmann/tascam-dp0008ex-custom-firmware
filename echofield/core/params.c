@@ -86,6 +86,7 @@ const pinfo_t PI[P_COUNT] = {
     [P_START] = C("start", "start", 0, 1, 0, 0.002, 0),
     [P_END] = C("end", "end", 0, 1, 1, 0.002, 0),
     [P_MODE] = E("mode", "mode", MODE_COUNT - 1, 0, MODE_NAME, 0),
+    [P_TAPE_CRACKLE] = C("tape_crackle", "crackle", 0, 1, 0, 0.01, 0),
 };
 
 int32_t pclamp(int id, int32_t v)

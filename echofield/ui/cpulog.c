@@ -10,7 +10,14 @@
  *            boot with the audio not started)
  *   app      ECHOFIELD's render + post stage, % of real time;  a w  the guard's mean / worst block (%)
  *   g        grains sounding / max (! some shed);  ov un  audio overloads / underruns (kernel totals)
- *   in       the codec's input (kernel 1.59): on, interrupts a second, PDIR1 overruns, frames lost (totals)
+ *   in       the codec's input (kernel 1.59): on, interrupts a second, PDIR1 overruns, frames lost (totals); the
+ *            input into the chain (ef_in_mix): mx 1 heard, w the last second's worst slack (frames: 24 after a
+ *            measure), lag the frames in its ring at the last read, cut reads without their frames, mv moves (totals)
+ *   pk       the levels along the chain, the last second's peaks, 32768 = full scale (ef_levels): ca cb the
+ *            codec's input A and B, dr the bus after the gate (the drone), ad the input as added, ch the bus into the filter
+ *            (after the tape), id the input's dry (in dry) as added, dy the dry out, sd the send, mx the dry + the DSP's return, o the output; full the
+ *            input's frames at full gain (22050 = all the second); gt the play gain, df the dry factor, ms the
+ *            master, tp the tape's mix (Q15, now)
  *   fxp      the DSP effect's values as sent (ef.h FXP_*: time fb echo ping rev t60 damp shim dry width)
  *   fx ...   the DSP's report (kernel dspfx_stats): up / DOWN, the module's name, d the rate divider (2 = 22.05 kHz),
  *            m the mode, st reports seen, L the DSP's load, mx its longest block (us), ov un the link's PDIR2 overruns
@@ -150,17 +157,23 @@ void cpulog_poll(const struct cpulog_app *s)
 {
     uint32_t now = cpu_us(), el = now - t_last, sp, fr, k;
     char fx[240];
+    ef_levels_t lv;
     if (el < 1000000u) return;
+    ef_levels(&lv);                       /* (here: its peaks are the whole second's) */
     sp = spin_n - s_last;
     fr = cal ? tenths(sp, cal / 1000u * (el / 1000u)) : 0;   /* free, 0.1 % (cal x el / 1e6 spins expected) */
     if (fr > 1000u) fr = 1000u;
     put("%5u", (unsigned)(uptime_ms() / 1000));
     pc("tot", 1000u - fr);
     pc("app", tenths(s->app_us - app_last, el));
-    put(" a%u w%u | g%u/%u%s ov%u un%u | in%u %u/s ov%u lost%u | fxp", (unsigned)s->ld_mean, (unsigned)s->ld_worst,
-        (unsigned)s->grains, (unsigned)s->max_grains, s->shed ? "!" : "", (unsigned)audio_overloads,
+    put(" a%u w%u | g%u/%u%s ov%u un%u | in%u %u/s ov%u lost%u mx%u w%d lag%d cut%u mv%u | fxp", (unsigned)s->ld_mean,
+        (unsigned)s->ld_worst, (unsigned)s->grains, (unsigned)s->max_grains, s->shed ? "!" : "", (unsigned)audio_overloads,
         (unsigned)audio_underruns, (unsigned)s->in_on, (unsigned)((audio_input_irqs - irq_last) * 1000u / (el / 1000u)),
-        (unsigned)audio_input_over, (unsigned)audio_input_lost);
+        (unsigned)audio_input_over, (unsigned)audio_input_lost, (unsigned)s->inx.on, (int)s->inx.worst, (int)s->inx.lag,
+        (unsigned)s->inx.cuts, (unsigned)s->inx.moves);
+    put(" | pk ca%d cb%d dr%d ad%d ch%d id%d dy%d sd%d mx%d o%d full%u gt%d df%d ms%d tp%d", (int)lv.ca, (int)lv.cb, (int)lv.drone, (int)lv.add,
+        (int)lv.chain, (int)lv.indry, (int)lv.dry, (int)lv.send, (int)lv.mix, (int)lv.out, (unsigned)lv.full, (int)lv.gate,
+        (int)lv.dry_f, (int)lv.master, (int)lv.tape);
     for (k = 0; k < FXP_N; k++) put(" %d", s->fxp[k]);
     dspfx_stats(fx, sizeof fx);
     put("%s", fx);

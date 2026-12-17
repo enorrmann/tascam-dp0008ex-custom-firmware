@@ -12,8 +12,11 @@
  *   TRACK EDIT  SAMPLE                            EQ     SPACE (the DSP's)
  *   pages: jog = value, <<| |>> = row (SAMPLE: jog on "sample" = the browser)
  *   REC1-8      the scale's degrees (ORACLE root / scale, KEYS octave)
- *   PLAY drone   STOP all off   REC record (SAMPLE "rec from": RESAMPLE, the
- *               INPUT jacks or the built-in mics)   REPEAT FREEZE   UN/REDO undo
+ *   PLAY drone   STOP all off   REC record (SAMPLE "rec from": RESAMPLE, RESAMPLE
+ *               with the input in the chain, or the input: the INPUT jacks or the
+ *               built-in mics, A, B or A+B)   REPEAT FREEZE   UN/REDO undo
+ *   SAMPLE      "in to fx": the input into the chain (over the drone, through
+ *               the tape, the filter, the reverb and the echo)
  *   ASSIGN      tap: RANDOM (the page; HOME: all), held: RANDOM all,
  *               held + PAN k: lock row k
  *   REVERB      held + REC1-8: punch FREEZE REVERSE OCT+ OCT- STUTTER HUSH
@@ -71,7 +74,13 @@ static struct {
     uint8_t max_grains;
     uint8_t locks[(P_COUNT + 7) / 8];
     uint8_t edited;
-    uint8_t rec_src;                     /* REC records: REC_RESAMPLE, or the codec's input (REC_IN_*) */
+    uint8_t rec_src;                     /* REC records: REC_RESAMPLE, REC_RES_IN, REC_INPUT */
+    uint8_t in_mode;                     /* the codec's input: IN_JACK_* / IN_MIC_* */
+    uint8_t in_ch;                       /* its channels: EF_IN_A, B, AB */
+    uint8_t in_fx;                       /* the input into the chain (ef_in_mix) */
+    int8_t in_db;                        /* its level into the chain, dB (IN_DB_MIN .. IN_DB_MAX, IN_DB_OFF); an
+                                          * older session without it: 0 */
+    uint8_t in_dry;                      /* its dry: IN_DRY_OFF, else dB + IN_DRY_0DB (an older session: off) */
 } S;
 static preset_t user[NUSER];             /* name[0] = 0: empty */
 static preset_t undo_p;
@@ -80,15 +89,15 @@ static int undo_ok;
 enum { SCR_HOME, SCR_PAGE };
 enum { PG_SOUND, PG_GRAIN, PG_COLOUR, PG_KEYS, PG_ORACLE, PG_SAMPLE, PG_SPACE, PG_COUNT };
 /* pseudo rows of the pages */
-enum { R_OCTAVE = 100, R_SAMPLE, R_LISTEN, R_GRAINS, R_RECSRC };
+enum { R_OCTAVE = 100, R_SAMPLE, R_LISTEN, R_GRAINS, R_RECSRC, R_INMODE, R_INCH, R_INFX, R_INLVL, R_INDRY };
 static const char *const PG_NAME[PG_COUNT] = { "SOUND", "GRAIN", "COLOUR", "KEYS", "ORACLE", "SAMPLE", "SPACE" };
-static const int16_t PG_ROWS[PG_COUNT][12] = {
+static const int16_t PG_ROWS[PG_COUNT][14] = {
     { P_POSITION, P_TEXTURE, P_SCATTER, P_DRIFT, P_MOTION, P_PITCH, P_HARMONY, P_LEVEL, -1 },
     { P_SIZE_MUL, P_DENS_MUL, P_SCAN, P_REVERSE, P_PITCH_RAND, P_SIZE_RAND, P_WINDOW, P_GRAIN_TONE, -1 },
-    { P_FILTER_TYPE, P_CUTOFF, P_RESO, P_DRIVE, P_TAPE, P_TAPE_WOW, P_TAPE_FLUTTER, P_TAPE_AGE, P_TAPE_NOISE, -1 },
+    { P_FILTER_TYPE, P_CUTOFF, P_RESO, P_DRIVE, P_TAPE, P_TAPE_WOW, P_TAPE_FLUTTER, P_TAPE_AGE, P_TAPE_NOISE, P_TAPE_CRACKLE, -1 },
     { P_ATTACK, P_RELEASE, P_KEYMODE, P_VELO, R_OCTAVE, R_GRAINS, -1 },
     { P_OR_ON, P_OR_ROOT, P_OR_SCALE, P_OR_ACTIVITY, P_OR_AMBIG, P_OR_RANGE, P_OR_GLIDE, P_OR_DRONE, P_OR_HOLD, -1 },
-    { R_SAMPLE, P_START, P_END, P_POSITION, P_SCAN, R_LISTEN, R_RECSRC, -1 },
+    { R_SAMPLE, P_START, P_END, P_POSITION, P_SCAN, R_LISTEN, R_INMODE, R_INCH, R_INFX, R_INLVL, R_INDRY, R_RECSRC, -1 },
     { P_SPACE, P_REV_SIZE, P_REV_DAMP, P_SHIMMER, P_DLY_MIX, P_DLY_TIME, P_DLY_FB, P_DLY_PINGPONG, P_WIDTH, -1 },
 };
 static int pg_n[PG_COUNT];
@@ -117,7 +126,7 @@ static struct {
     uint8_t master;
     uint32_t storage_gen;
     uint32_t seed;
-    uint8_t in_on;                       /* the codec's input runs (a take, or the meter on SAMPLE) */
+    uint8_t in_on;                       /* the codec's input runs (input_update) */
     int32_t in_pk[2];                    /* its meter, L (A) and R (B), 16-bit, falling */
 } U;
 
@@ -305,8 +314,8 @@ static void load_files(void)
     if (!sys_storage_ok()) return;
     if (kf_read(F_PRESETS, user, sizeof user) != (int)sizeof user) memset(user, 0, sizeof user);
     n = kf_read(F_SESSION, b, sizeof b);
-    if (n == (int)sizeof S && ((uint32_t *)(void *)b)[0] == SESS_MAGIC) {
-        memcpy(&S, b, sizeof S);
+    if (n >= (int)offsetof(__typeof__(S), in_db) && n <= (int)sizeof S && ((uint32_t *)(void *)b)[0] == SESS_MAGIC) {
+        memcpy(&S, b, (size_t)n);         /* (one without the newest fields: those keep 0) */
         for (n = 0; n < P_COUNT; n++) S.cur.p[n] = pclamp(n, S.cur.p[n]);
         S.cur.name[sizeof S.cur.name - 1] = 0;
         S.cur.sample[sizeof S.cur.sample - 1] = 0;
@@ -474,12 +483,34 @@ static void pad_event(const struct panel_event *e)
 }
 
 /* ---------------------------------------------------------------- RESAMPLE, the input */
-/* what REC records: the output (RESAMPLE), or the codec's input in one of the stock INPUT SETTING modes */
-enum { REC_RESAMPLE, REC_IN_LOW, REC_IN_MID, REC_IN_HIGH, REC_MIC_LOW, REC_MIC_HIGH, REC_SRC_N };
-static const char *const REC_NAME[REC_SRC_N] = { "resample", "input low", "input mid", "input hi", "mic low", "mic high" };
-static const char *const REC_FILE[REC_SRC_N] = { "RS", "IN", "IN", "IN", "MC", "MC" };
-static const int8_t REC_MODE[REC_SRC_N] = { -1, AUDIO_IN_LINE_LOW, AUDIO_IN_LINE_MID, AUDIO_IN_LINE_HIGH,
-                                             AUDIO_IN_MIC_LOW, AUDIO_IN_MIC_HIGH };
+/* the codec's input: one of the stock INPUT SETTING modes (the jacks: after their LINE / MIC switch and knob, the
+ * codec's gain low / mid / hi; or the built-in mics), both channels in the same; then A, B or (A + B) / 2 (S.in_ch) */
+enum { IN_JACK_LOW, IN_JACK_MID, IN_JACK_HIGH, IN_MIC_LOW, IN_MIC_HIGH, IN_MODE_N };
+static const char *const IN_MODE_NAME[IN_MODE_N] = { "jack low", "jack mid", "jack hi", "mic low", "mic high" };
+/* the input's level into the chain (in level): dB -> Q26, 1 dB steps of 10^(1/20) */
+#define IN_DB_MIN (-24)
+#define IN_DB_MAX 30
+#define IN_DB_OFF (IN_DB_MIN - 1)         /* below the lowest: none into the chain (its dry alone) */
+static int32_t db_q26(int db)
+{
+    uint32_t g = EF_IN_UNITY, k = (uint32_t)(db < 0 ? -db : db), m = db < 0 ? 58409u : 73533u;   /* Q16 */
+    while (k--)
+        g = (g >> 16) * m + (((g & 0xffffu) * m) >> 16);
+    return (int32_t)g;
+}
+static int32_t in_gain(int db) { return db == IN_DB_OFF ? 0 : db_q26(db); }
+/* its dry (in dry): off, -30 .. +30 dB, stored + IN_DRY_0DB */
+#define IN_DRY_OFF 0
+#define IN_DRY_0DB 31
+#define IN_DRY_MAX (IN_DRY_0DB + 30)
+static int32_t in_dry_gain(int v) { return v == IN_DRY_OFF ? 0 : db_q26(v - IN_DRY_0DB); }
+static const int8_t IN_MODE[IN_MODE_N] = { AUDIO_IN_LINE_LOW, AUDIO_IN_LINE_MID, AUDIO_IN_LINE_HIGH,
+                                           AUDIO_IN_MIC_LOW, AUDIO_IN_MIC_HIGH };
+static const char *const IN_CH_NAME[EF_IN_AB + 1] = { "-", "A", "B", "A+B" };
+/* what REC records: the output (RESAMPLE), the output with the input in the chain while the take runs (as "in to
+ * fx" on), or the input itself */
+enum { REC_RESAMPLE, REC_RES_IN, REC_INPUT, REC_SRC_N };
+static const char *const REC_NAME[REC_SRC_N] = { "resample", "resamp+in", "input" };
 static int16_t *rec_buf;
 static uint32_t rec_cap;
 static uint8_t rec_from;                 /* the take's source (S.rec_src when it started) */
@@ -492,20 +523,27 @@ static void input_cb(const int32_t *lr, uint32_t n, void *ctx)
 
 static void input_set(void)              /* the mic switch and the gain, as soon as the row changes (they settle) */
 {
-    if (S.rec_src != REC_RESAMPLE && audio_input_source(REC_MODE[S.rec_src], REC_MODE[S.rec_src]))
+    if (audio_input_source(IN_MODE[S.in_mode], IN_MODE[S.in_mode]))
         notice("input: codec error");
 }
 
-/* the input runs while a take from it does, or on SAMPLE with an input chosen (the meter, to set the gain knobs) */
+/* the input runs while a take uses it, while it goes into the chain ("in to fx"), while REC is set to
+ * "resamp+in" (the chain keeps its lag, silent: the take starts with it at once), and on SAMPLE (the meter, to
+ * set the gain knobs).  Then the chain's part (ef_in_mix), after the input starts, before it stops. */
 static void input_update(void)
 {
-    int want = (rec_buf && rec_from != REC_RESAMPLE) ||
-               (U.screen == SCR_PAGE && U.page == PG_SAMPLE && S.rec_src != REC_RESAMPLE);
-    if (want == U.in_on) return;
-    U.in_on = (uint8_t)want;
-    U.in_pk[0] = U.in_pk[1] = 0;
-    if (want) audio_input_start(input_cb, 0);
-    else audio_input_stop();
+    int take = rec_buf ? rec_from : -1;
+    int heard = S.in_fx || take == REC_RES_IN;
+    int ring = heard || S.rec_src == REC_RES_IN;
+    int want = take == REC_INPUT || ring || (U.screen == SCR_PAGE && U.page == PG_SAMPLE);
+    if (!want) ef_in_mix(EF_IN_OFF, 0);
+    if (want != U.in_on) {
+        U.in_on = (uint8_t)want;
+        U.in_pk[0] = U.in_pk[1] = 0;
+        if (want) audio_input_start(input_cb, 0);
+        else audio_input_stop();
+    }
+    if (want) ef_in_mix(ring ? S.in_ch : EF_IN_OFF, heard);
 }
 
 /* a take from the input: up to -1 dBFS (+24 dB at most) */
@@ -528,7 +566,7 @@ static void rec_stop(void)
     ef_source_t s;
     char path[48];
     uint32_t n = ef_rec_stop(), i;
-    const char *what = rec_from == REC_RESAMPLE ? "RESAMPLE" : "REC";
+    const char *what = rec_from == REC_INPUT ? "REC" : "RESAMPLE";
     if (!rec_buf) return;
     if (n < 2048) {
         pool_free(rec_buf);
@@ -537,7 +575,7 @@ static void rec_stop(void)
         notice("%s: too short", what);
         return;
     }
-    if (rec_from != REC_RESAMPLE) rec_normalize(rec_buf, n);
+    if (rec_from == REC_INPUT) rec_normalize(rec_buf, n);
     memset(rec_buf + n, 0, 256 * 2);
     s.pcm = rec_buf;
     s.frames = n;
@@ -548,7 +586,8 @@ static void rec_stop(void)
     if (sys_storage_ok()) {
         kf_mkdirs(D_SAMPLES);
         for (i = 1; i < 1000; i++) {
-            snprintf(path, sizeof path, D_SAMPLES "/%s%03u.WAV", REC_FILE[rec_from], (unsigned)i);
+            snprintf(path, sizeof path, D_SAMPLES "/%s%03u.WAV", rec_from == REC_RESAMPLE ? "RS" : rec_from == REC_RES_IN ? "RI"
+                     : S.in_mode >= IN_MIC_LOW ? "MC" : "IN", (unsigned)i);
             if (!kf_exists(path)) break;
         }
         ui_progress(what, "writing...", 0, 1);
@@ -566,10 +605,10 @@ static void rec_toggle(void)
     while (rec_cap > REC_RATE * 4u && !(rec_buf = pool_alloc((rec_cap + 256u) * 2u))) rec_cap -= REC_RATE * 4u;
     if (!rec_buf) { notice("REC: no memory"); return; }
     rec_from = S.rec_src;
-    if (rec_from != REC_RESAMPLE) input_set();
-    ef_rec_start(rec_buf, rec_cap, rec_from != REC_RESAMPLE);
+    ef_rec_start(rec_buf, rec_cap, rec_from == REC_INPUT ? S.in_ch : 0);
     input_update();
-    notice("REC %s: REC stops", REC_NAME[rec_from]);
+    if (rec_from == REC_RESAMPLE) notice("REC resample: REC stops");
+    else notice("REC %s %s: REC stops", rec_from == REC_RES_IN ? "res+in" : "input", IN_CH_NAME[S.in_ch]);
 }
 
 /* a peak on the meter's 48 dB: log2 in Q14 from 2^7 to 2^15, 6 dB a step of 1/8 */
@@ -582,13 +621,13 @@ static uint32_t meter_db(int32_t p)
     return v > 7u << 14 ? v - (7u << 14) : 0;
 }
 
-/* row 6: the input's level while it runs, L (A) and R (B) side by side, each its own gain knob; the peak falling by
- * 1/8 a redraw; the channel's letter turns to "!" when it reaches the ADC's top */
+/* row 6: the input's level, on SAMPLE and while a take from the input runs, L (A) and R (B) side by side, each its
+ * own gain knob; the peak falling by 1/8 a redraw; the channel's letter turns to "!" when it reaches the ADC's top */
 static int input_meter(void)
 {
     int32_t p[2];
     int k;
-    if (!U.in_on) return 0;
+    if (!U.in_on || !((U.screen == SCR_PAGE && U.page == PG_SAMPLE) || (rec_buf && rec_from == REC_INPUT))) return 0;
     ef_rec_peak(&p[0], &p[1]);
     gfx_fill(0, 48, LCD_W, 8, 0);
     for (k = 0; k < 2; k++) {
@@ -640,7 +679,7 @@ static void big_text(int x, int page, const char *s)
 
 static void status_line(char *t, int n)
 {
-    snprintf(t, (size_t)n, "%s%s%s%s", E->play ? "PLAY " : "", E->freeze ? "FRZ " : "",
+    snprintf(t, (size_t)n, "%s%s%s%s%s", E->play ? "PLAY " : "", S.in_fx ? "IN " : "", E->freeze ? "FRZ " : "",
              ef_rec_on() ? "REC " : "", U.punch ? "PUNCH" : "");
 }
 
@@ -684,6 +723,17 @@ static void row_text(int id, char *b, int n)
     case R_SAMPLE: snprintf(b, (size_t)n, " sample %.13s", source_short()); return;
     case R_LISTEN: snprintf(b, (size_t)n, " %-10s %s", "listen", ef_listening() ? "ON" : "off"); return;
     case R_RECSRC: snprintf(b, (size_t)n, " %-10s %s", "rec from", REC_NAME[S.rec_src]); return;
+    case R_INMODE: snprintf(b, (size_t)n, " %-10s %s", "input", IN_MODE_NAME[S.in_mode]); return;
+    case R_INCH: snprintf(b, (size_t)n, " %-10s %s", "channels", IN_CH_NAME[S.in_ch]); return;
+    case R_INFX: snprintf(b, (size_t)n, " %-10s %s", "in to fx", S.in_fx ? "ON" : "off"); return;
+    case R_INLVL:
+        if (S.in_db == IN_DB_OFF) snprintf(b, (size_t)n, " %-10s off", "in level");
+        else snprintf(b, (size_t)n, " %-10s %+d dB", "in level", S.in_db);
+        return;
+    case R_INDRY:
+        if (S.in_dry == IN_DRY_OFF) snprintf(b, (size_t)n, " %-10s off", "in dry");
+        else snprintf(b, (size_t)n, " %-10s %+d dB", "in dry", S.in_dry - IN_DRY_0DB);
+        return;
     }
     pformat(id, S.cur.p[id], v, sizeof v);
     snprintf(b, (size_t)n, "%c%-10s %s", locked(id) ? '*' : ' ', PI[id].label, v);
@@ -838,7 +888,46 @@ static void row_change(int id, int d)
         if (rec_buf) { notice("REC runs: REC stops it"); return; }
         if (v < 0 || v >= REC_SRC_N) return;
         S.rec_src = (uint8_t)v;
+        changed();
+        return;
+    }
+    case R_INMODE: {
+        int v = S.in_mode + (d > 0 ? 1 : -1);
+        if (v < 0 || v >= IN_MODE_N) return;
+        S.in_mode = (uint8_t)v;
         input_set();
+        changed();
+        return;
+    }
+    case R_INCH: {
+        int v = S.in_ch + (d > 0 ? 1 : -1);
+        if (rec_buf && rec_from == REC_INPUT) { notice("REC runs: REC stops it"); return; }
+        if (v < EF_IN_A || v > EF_IN_AB) return;
+        S.in_ch = (uint8_t)v;
+        changed();
+        return;
+    }
+    case R_INFX:
+        if ((d > 0) == (S.in_fx != 0)) return;   /* jog up: on, down: off */
+        S.in_fx = (uint8_t)(d > 0);
+        changed();
+        notice(S.in_fx ? "in to fx ON: %s" : "in to fx off%s", S.in_fx ? IN_CH_NAME[S.in_ch] : "");
+        return;
+    case R_INLVL: {
+        int v = S.in_db + d;
+        v = v < IN_DB_OFF ? IN_DB_OFF : v > IN_DB_MAX ? IN_DB_MAX : v;
+        if (v == S.in_db) return;
+        S.in_db = (int8_t)v;
+        ef_in_gain(in_gain(v));
+        changed();
+        return;
+    }
+    case R_INDRY: {
+        int v = S.in_dry + d;
+        v = v < IN_DRY_OFF ? IN_DRY_OFF : v > IN_DRY_MAX ? IN_DRY_MAX : v;
+        if (v == S.in_dry) return;
+        S.in_dry = (uint8_t)v;
+        ef_in_dry(in_dry_gain(v));
         changed();
         return;
     }
@@ -997,9 +1086,11 @@ static void log_poll(void)
     struct cpulog_app a;
     const ef_meter_t *m = ef_meter();
     char c[200];
-    snprintf(c, sizeof c, "preset %s%s sample %s mode %d play %d freeze %d rec from %s in %d fx %s d%d",
+    snprintf(c, sizeof c, "preset %s%s sample %s mode %d play %d freeze %d rec from %s in %d %s %s to fx %d lvl %d dry %d fx %s d%d",
              S.cur.name, S.edited ? "*" : "", S.cur.sample, (int)(S.cur.p[P_MODE] >> 16), E->play, E->freeze,
-             REC_NAME[S.rec_src], U.in_on, fx_on ? "on" : "off", dspfx.div);
+             REC_NAME[S.rec_src], U.in_on, IN_MODE_NAME[S.in_mode], IN_CH_NAME[S.in_ch], S.in_fx, S.in_db,
+             S.in_dry ? S.in_dry - IN_DRY_0DB : -99, fx_on ? "on" : "off",
+             dspfx.div);
     cpulog_context(c);
     a.app_us = app_us_tot;
     a.ld_mean = ld_pct;
@@ -1008,6 +1099,7 @@ static void log_poll(void)
     a.max_grains = E->max_grains;
     a.shed = E->shed;
     a.in_on = U.in_on;
+    ef_in_stats(&a.inx);
     memcpy(a.fxp, m->fx, sizeof a.fxp);
     cpulog_poll(&a);
 }
@@ -1166,6 +1258,13 @@ void app_main(void)
     ef_emac_check();                     /* CHECK=1 builds: the EMAC loops on this chip (no fallback: a fault stops) */
     E->max_grains = S.max_grains >= 4 && S.max_grains <= EF_MAX_GRAINS ? S.max_grains : 16;
     if (S.rec_src >= REC_SRC_N) S.rec_src = REC_RESAMPLE;
+    if (S.in_mode >= IN_MODE_N) S.in_mode = IN_JACK_LOW;
+    if (S.in_ch < EF_IN_A || S.in_ch > EF_IN_AB) S.in_ch = EF_IN_AB;
+    S.in_fx = S.in_fx != 0;
+    if (S.in_db < IN_DB_OFF || S.in_db > IN_DB_MAX) S.in_db = 0;
+    if (S.in_dry > IN_DRY_MAX) S.in_dry = IN_DRY_OFF;
+    ef_in_gain(in_gain(S.in_db));
+    ef_in_dry(in_dry_gain(S.in_dry));
     input_set();
     push_all();
     if (source_load(S.cur.sample)) source_load(FACTORY[0].sample);

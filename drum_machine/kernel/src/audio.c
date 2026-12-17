@@ -819,6 +819,13 @@ static void audio_task(void *arg)
         if (hw) {
             uint32_t st;
             int nr = 0;
+            if (in_fn) {                     /* (1.59) the codec's input to the application, before the render: what came
+                                              * in up to now reaches it (an application that mixes the input into its
+                                              * render reads it a fixed lag behind: after the render, it lagged a pass) */
+                PF_T(pi0);
+                input_drain();
+                PF_ADD(pf_task, pi0);
+            }
             while (o_head - o_tail < QBLK) {
                 /* QBLK blocks rendered and still behind: rendering is slower
                  * than real time.  Sleep one tick so every other task still
@@ -837,8 +844,6 @@ static void audio_task(void *arg)
 #ifdef DM_TEST
             input_poll();                    /* meters / tap / capture: test screens */
 #endif
-            if (in_fn)
-                input_drain();               /* (1.59) the codec's input to the application */
             st = REG32(MBAR2 + 0x098);
             if (st & 0xa0000000) {           /* iis1/iis2 TX under/overrun */
                 if (st & 0x80000000) audio_txerr++;

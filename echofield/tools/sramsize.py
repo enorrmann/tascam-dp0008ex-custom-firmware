@@ -6,7 +6,9 @@ import subprocess, sys
 
 AREAS = [(".sram", 0xA0000000, 0xA0008000, "SRAM0 code+data (copied at boot)"),
          (".sram1", 0xA0010000, 0xA0017000, "SRAM1 (NOLOAD)"),
-         (".sram1hi", 0xA0018000, 0xA001D000, "SRAM1 high (NOLOAD)")]
+         (".sram1m", 0xA0017000, 0xA0017FF0, "SRAM1 middle (NOLOAD)"),
+         (".sram1hi", 0xA0018000, 0xA001D000, "SRAM1 high (NOLOAD)"),
+         (".sram1x", 0xA001D000, 0xA0020000, "SRAM1 top code+data (copied at boot)")]
 elf = sys.argv[1]
 nm = subprocess.run(["m68k-linux-gnu-nm", "-S", "--size-sort", elf], capture_output=True, text=True).stdout
 syms = []

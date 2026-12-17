@@ -22,7 +22,7 @@
 #include <stdint.h>
 #include "efrate.h"
 
-#define FXK_TAPE_LEN 1024u                /* tape line, frames: reads up to ~498 back, a block (64) written first */
+#define FXK_TAPE_LEN 1024u                /* tape line, frames: reads up to 424 back (848 at 44.1 kHz), a block written first */
 #define FXK_TAPE_MASK8 ((FXK_TAPE_LEN - 1u) << 3)
 
 struct fxk {                              /* fx_cf.S: FK_* (keep the offsets in step) */

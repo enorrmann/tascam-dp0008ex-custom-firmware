@@ -34,37 +34,37 @@ Guión del enlazador y mapa de memoria
                 0x00095810                kboot_entry
                 0x00095844                kboot_launch
 
-.payload2       0x000958b8    0x5bbec
+.payload2       0x000958b8    0x5e2ac
  kboot__kboot.o(.ext.payload)
- .ext.payload   0x000958b8    0x5bbec kboot__kboot.o
+ .ext.payload   0x000958b8    0x5e2ac kboot__kboot.o
                 0x000958b8                kernel_payload
 
-.o3             0x000f14a4       0xc4
+.o3             0x000f3b64       0xc4
  kboot__keyscan.o(.text.scan)
- .text.scan     0x000f14a4       0xc4 kboot__keyscan.o
+ .text.scan     0x000f3b64       0xc4 kboot__keyscan.o
 
-.o4             0x000f1568       0x30
+.o4             0x000f3c28       0x30
  kboot__keyscan.o(.text.kboot_update_requested)
  .text.kboot_update_requested
-                0x000f1568       0x30 kboot__keyscan.o
-                0x000f1568                kboot_update_requested
+                0x000f3c28       0x30 kboot__keyscan.o
+                0x000f3c28                kboot_update_requested
 
-.o5             0x000f1598       0x64
+.o5             0x000f3c58       0x64
  kboot__keyscan.o(.text.kboot_check)
  .text.kboot_check
-                0x000f1598       0x64 kboot__keyscan.o
-                0x000f1598                kboot_check
+                0x000f3c58       0x64 kboot__keyscan.o
+                0x000f3c58                kboot_check
 
-.o6             0x000f15fc       0x10
+.o6             0x000f3cbc       0x10
  kboot__keyscan.o(.rodata.colmask.0)
  .rodata.colmask.0
-                0x000f15fc       0x10 kboot__keyscan.o
+                0x000f3cbc       0x10 kboot__keyscan.o
 
-.o7             0x000f160c       0xa4
+.o7             0x000f3ccc       0xa4
  kboot__unlz.o(.text.kboot_unlz)
  .text.kboot_unlz
-                0x000f160c       0xa4 kboot__unlz.o
-                0x000f160c                kboot_unlz
+                0x000f3ccc       0xa4 kboot__unlz.o
+                0x000f3ccc                kboot_unlz
 
 /DISCARD/
  *(.comment)

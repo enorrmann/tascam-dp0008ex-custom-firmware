@@ -42,15 +42,20 @@
 /* the per-block code (ef_render's control loop, its divisions) in SRAM0 too, at -Os: from SDRAM it refilled the
  * I-cache every block (PORTING.md rules 18, 23: code in SRAM is worth 10-25 % measured on the chip) */
 #define EF_WARM __attribute__((section(".sram.text"), noinline))
+/* per-sample code that does not fit SRAM0: SRAM1's top 12 KB (kernel.ld .sram1x, loaded and copied at boot) */
+#define EF_HOT1 __attribute__((section(".sram1.text"), noinline, optimize("O2")))
 #define EF_FASTD __attribute__((section(".sram.data"), aligned(4)))
 #define EF_S1 __attribute__((section(".sram1.bss"), aligned(16)))      /* NOLOAD: cleared in ef_init */
 #define EF_S1H __attribute__((section(".sram1hi.bss"), aligned(16)))
+#define EF_S1M __attribute__((section(".sram1m.bss"), aligned(4)))       /* SRAM1's middle 4 KB, NOLOAD */
 #else
 #define EF_HOT __attribute__((noinline))
 #define EF_WARM __attribute__((noinline))
+#define EF_HOT1 __attribute__((noinline))
 #define EF_FASTD
 #define EF_S1
 #define EF_S1H
+#define EF_S1M
 #endif
 
 #define SUB (64u * EF_SR / 44100u)        /* control-rate sub-block, output samples: 1.45 ms (32 at 22.05 kHz) */
@@ -59,7 +64,17 @@
 #define WOW_NZ ((int32_t)(0.1 * 4294967296.0 / EF_SR_HZ + 0.5))      /* +- 0.1 Hz */
 #define FLUT_INC ((uint32_t)(7.3 * 4294967296.0 / EF_SR_HZ + 0.5))   /* 7.3 Hz */
 #define SWEEP_INC ((uint32_t)(0.35 * 4294967296.0 / EF_SR_HZ + 0.5)) /* 0.35 Hz, Q32 turns */
-#define TAPE_D8 ((int32_t)(0.006 * EF_SR_HZ * 256.0 + 0.5))          /* the tape's mean delay, 6 ms, Q8 samples */
+/* the tape's delay: a fixed centre, the wow and the flutter around it (so moving them bends no pitch); the
+ * centre leaves room for both at their deepest and one sample for the interpolation: 10 ms, Q8 samples */
+#define TAPE_D8 ((int32_t)(0.010 * EF_SR_HZ * 256.0 + 0.5))
+#define WOW_D ((int32_t)(0.0085 * EF_SR_HZ * 256.0 + 0.5))           /* the deepest wow, 8.5 ms: +-50 cents at 0.55 Hz */
+#define FLUT_D ((int32_t)(0.0005 * EF_SR_HZ * 256.0 + 0.5))          /* the deepest flutter, 0.5 ms: +-24 cents of its 7.3 Hz sine */
+#if EF_SR_HZ == 22050
+#define FLUT_NA 1461                      /* the flutter's noise: a random target every 32 frames, a one-pole to it
+                                           * every 8 (2756 Hz): 20 Hz, Q15 */
+#else
+#define FLUT_NA 737                       /* (5512 Hz) */
+#endif
 #define AGE_REC (39 * SRX)                /* wear recovery a sample, Q16 */
 #define TSTOP ((int32_t)(1.6 * EF_SR_HZ)) /* tape stop, 1.6 s */
 #if EF_SR_HZ == 22050
@@ -75,7 +90,7 @@
 #define STEP_MIN (1024 * SRX)             /* 1/64 at 44.1 kHz, Q16 */
 #define STEP_MAX (262144 * SRX)           /* 4.0 at 44.1 kHz: +24 st */
 #define LOAD_MAX (56 * 65536 * SRX)       /* sum over grains of (1 + step): the copy budget (per output sample: x SRX) */
-#define TAPE_LEN FXK_TAPE_LEN            /* tape stage's line, stereo (the longest read: 498 samples, after a block written) */
+#define TAPE_LEN FXK_TAPE_LEN            /* tape stage's line, stereo (the longest read: 10 + 8.5 + 0.5 ms + 1, 420 samples, after a block written) */
 #define DT16(m) (((uint32_t)(m) * 65536u + EF_SR / 2u) / EF_SR)   /* m samples in seconds, Q16 */
 
 /* ------------------------------------------------------------------ random */
@@ -150,7 +165,11 @@ static int punch_stut_on;
 static int32_t tape_buf[TAPE_LEN * 2u] EF_S1H;
 static struct {
     uint32_t wow_ph, flut_ph;
-    int32_t flut_noise, wow_noise, age_gain, age_timer;   /* Q15, Q24 age */
+    int32_t flut_noise, flut_tgt, wow_noise, age_gain, age_timer;   /* Q15, Q24 age */
+    int32_t dl8;                          /* the tape's read delay now, Q8 samples */
+    int32_t ck_env, ck_d, ck_a, ck_y, ck_gl, ck_gr;   /* the crackle's click now: envelope, its fall, tone (Q31),
+                                                       * its state (Q30), pan (Q31) */
+    uint32_t ck_rng;
     int32_t svf[2][2], cut_smooth;        /* svf states (dsplib: sample * 1024) */
     int32_t agc_ms, agc_gain;             /* Q26 ms, Q12 agc */
 } fx EF_FASTD;
@@ -172,10 +191,55 @@ static inline int32_t sin_sram(uint32_t ph)   /* dsp_sin */
 static int16_t *rec_buf;
 static uint32_t rec_cap, rec_n, rec_half;
 static volatile uint8_t rec_on;
-static uint8_t rec_in;                    /* the take comes from the codec's input (ef_rec_input), not ef_post */
+static uint8_t rec_in;                    /* the take comes from the codec's input (ef_rec_input: EF_IN_A, B, AB), not
+                                           * from ef_post (0) */
 static int32_t rec_acc;
 static int32_t rec_x1, rec_y;             /* the input's DC blocker: the last sample, the output Q8 */
 static volatile int32_t rec_pk[2];   /* the input's peaks, L and R */
+
+/* the input into the chain (ef_in_mix): the codec's input, A, B or (A + B) / 2, mono, no DC (its own one pole at
+ * ~14 Hz), added to the bus after the play gain (the gate does not close it), into the tape line too: through the
+ * tape, the filter, the drive and the effect send, as the grains.  ef_rec_input (the audio task, each pass before
+ * the render: kernel audio.c) writes a ring at the engine's rate; the render reads it a fixed lag behind.  The
+ * render runs QBLK (4) blocks ahead of the output and renders a block whole, so the lag is at least ~5 blocks (14.5
+ * ms) and the pass (2 ms) moves where in it a read lands: the lag is measured, not guessed.  After a start the
+ * input stays silent for IN_MEAS while the render reads and keeps the worst slack (the frames left after a read);
+ * then the read position moves so that the worst slack is IN_MARGIN, and the input fades in (10 ms).  Each IN_WIN
+ * the worst slack is checked again: over IN_MARGIN + 64 (an output drop-out: the lag grew) or under IN_MARGIN / 2,
+ * the read position moves again behind a 10 ms fade (in_moves).  A read without its frames (the input stopped or
+ * lost frames) cuts it and starts over (in_cuts). */
+#define IN_RING 1024u                     /* frames, a power of two: 46 ms */
+#define IN_MARGIN 24                      /* the worst read's slack, frames: 1.1 ms */
+#define IN_LAG0 384                       /* the slack a start reads with while it measures */
+#define IN_MEAS (EF_SR / 4u)              /* frames: the measure after a start, 250 ms */
+#define IN_WIN EF_SR                      /* frames: the check while it runs, 1 s */
+#define IN_FADE ((int32_t)(32768.0 / (0.010 * EF_SR_HZ)) + 1)   /* 10 ms, Q15 a frame */
+enum { IN_OFF, IN_MEASURE, IN_RUN };
+static int16_t in_ring[IN_RING] EF_S1M;
+static uint32_t in_w;                     /* frames written (ef_rec_input) */
+static int32_t in_x1, in_y;               /* its DC blocker: the last sample, the output Q8 */
+static volatile uint8_t in_ch;            /* ef_in_mix: EF_IN_OFF, EF_IN_A, EF_IN_B, EF_IN_AB: the ring fed, its lag kept */
+static volatile uint8_t in_on;            /* ef_in_mix: and heard */
+static uint8_t in_src = EF_IN_AB;         /* the ring's channel: in_ch's, the last one while it fades out */
+static struct {
+    uint32_t r;                           /* frames read */
+    int32_t g;                            /* its gain now, Q15 (the fades) */
+    int32_t jump;                         /* frames the read position moves when the gain is down */
+    int32_t worst;                        /* the worst slack in this window */
+    uint32_t t;                           /* frames read in it */
+    uint32_t st;                          /* IN_OFF, IN_MEASURE, IN_RUN */
+    int32_t gc;                           /* its level now, Q26 (to in_gt) */
+    int32_t dgc;                          /* its dry now, Q26 (to in_dgt) */
+} in EF_FASTD;
+static volatile int32_t in_gt = EF_IN_UNITY;   /* the level asked (ef_in_gain) */
+static volatile int32_t in_dgt;           /* the dry asked (ef_in_dry) */
+static uint32_t in_dn EF_FASTD, in_dr0 EF_FASTD;   /* in_mix -> in_dry_add: the frames it read this block (0 none),
+                                                    * from; their faded values in in_dblk when it faded */
+static uint8_t in_dfull EF_FASTD;         /* the block at full gain: the ring's frames themselves */
+static int32_t in_dblk[SUB] EF_S1M;
+static volatile int32_t in_last, in_lag;  /* the last window's worst slack, the lag at the last read (frames) */
+static volatile uint32_t in_cuts, in_moves;
+static void in_mix(uint32_t n, uint32_t tw);
 static uint32_t post_sumsq, post_n;   /* ef_post -> auto_level: what the mix measured */
 
 static const char *const EVENT_NAME[6] = {"BLOOM", "SCATTER", "REVERSE SWELL", "OCTAVE FLICKER", "LEAP", "HUSH"};
@@ -287,6 +351,7 @@ static void fx_reset(void)
     fx.agc_gain = 4096;
     fkp.agc = 4096 << 8;
     fx.age_gain = 1 << 24;
+    fx.dl8 = TAPE_D8;
     fx.cut_smooth = 65536;
     fk.hrng = 0x2545F491u;
 }
@@ -316,6 +381,8 @@ void ef_reset_time(void)
 void ef_init(void)
 {
     uint32_t w, i;
+    ef_levels_t lv;
+    ef_levels(&lv);                       /* (LOG=1: its peaks in SRAM1, not cleared at boot) */
     memset(gr, 0, sizeof gr);
     memset(&aud, 0, sizeof aud);
     memset(busL, 0, sizeof busL);
@@ -341,6 +408,11 @@ void ef_init(void)
     play_gain = 0;
     env = 0;
     rec_on = 0;
+    memset(in_ring, 0, sizeof in_ring);
+    in.st = IN_OFF;
+    in.g = 0;
+    in.gc = in_gt;
+    in.dgc = in_dgt;
 }
 
 ef_ctl_t *ef_ctl(void) { return &ctl; }
@@ -1142,7 +1214,8 @@ static void schedule(const ctl_t *c, uint32_t n)
 /* ------------------------------------------------------------------ effects */
 /* per-block values of the effects chain (control rate, in ef_render) */
 static struct {
-    int32_t tape, wow_d8, flut_d8, sat12, sat_norm14, tone_a, hiss, age;
+    int32_t tape, wow_d8, flut_d8, sat12, sat_norm14, tone_a, hiss, age, age_p, age_dip;
+    int32_t ck_p, ck_amax;                /* crackle: a click's chance in this block, its loudest (Q16) */
     int32_t cut_target, k12, ftype, drive12, drive_norm;
     int32_t dry, width, master;           /* Q15, Q14, Q14 (level: up to 1.6) */
 } fp EF_FASTD;
@@ -1167,15 +1240,16 @@ static void svf_coef(int32_t cs, struct flt_svf *k)
 }
 
 /* the tape stage's control rate, per frame of the block: the wow and the
- * flutter (the read delay, every 8 frames), where each frame reads, the
- * wear's dropouts.  w: the block's first frame in the line. */
-static EF_HOT void tape_ctl(uint32_t n, uint32_t w, int wear)
+ * flutter (the read delay: its target every 8 frames, a ramp to it frame
+ * by frame: no steps, they buzzed once the depth was there to hear),
+ * where each frame reads, the wear's dropouts.  w: the block's first
+ * frame in the line. */
+static EF_HOT1 void tape_ctl(uint32_t n, uint32_t w, int wear)
 {
     uint32_t i, j, wph = fx.wow_ph, fph = fx.flut_ph, winc = WOW_INC + (uint32_t)((fx.wow_noise * WOW_NZ) >> 15);   /* 0.55 + 0.1 noise Hz */
-    int32_t ag = fx.age_gain, at = fx.age_timer, *rp = fk_rp, *av = fk_agv;
+    int32_t ag = fx.age_gain, at = fx.age_timer, *rp = fk_rp, *av = fk_agv, dl = fx.dl8, dd = 0;
     for (i = 0; i < n; i += 8u) {
         uint32_t e = n - i < 8u ? n - i : 8u, wi = (w + i) << 8, old;
-        int32_t dl8;
         /* (the frames where nothing is drawn, the most, without the tests; else
          * frame by frame: the same random numbers, in the same order, as one loop) */
         int quiet = wph + winc * e >= wph && (!wear || at > (int32_t)e);
@@ -1190,14 +1264,19 @@ static EF_HOT void tape_ctl(uint32_t n, uint32_t w, int wear)
             }
             if (!j) {
                 fph += FLUT_INC;          /* 7.3 Hz */
-                if (!(i & 31u))
-                    fx.flut_noise += ((((int32_t)(xs(&fx_rng_s) >> 16) - 32768) - fx.flut_noise) * FXK_HISS_A) >> 15;   /* (every 32 frames: 0.3 at 44.1 kHz) */
-                dl8 = TAPE_D8 + ((fp.wow_d8 * (32768 + sin_sram(wph))) >> 15) +
-                      ((fp.flut_d8 * (32768 + ((sin_sram(fph) * 19661 + fx.flut_noise * 13107) >> 15))) >> 15);
+                if (!(i & 31u))           /* a wandering flutter, not a jitter */
+                    fx.flut_tgt = (int32_t)(xs(&fx_rng_s) >> 16) - 32768;
+                fx.flut_noise += ((fx.flut_tgt - fx.flut_noise) * FLUT_NA) >> 15;
+                /* the centre +- the wow (its sine) +- the flutter (0.6 its sine + 0.4 the noise),
+                 * reached over the 8 frames */
+                dd = (TAPE_D8 + ((fp.wow_d8 * sin_sram(wph)) >> 15) +
+                      ((fp.flut_d8 * ((sin_sram(fph) * 19661 + fx.flut_noise * 13107) >> 15)) >> 15) - dl) >> 3;
                 if (quiet) {
                     wph += winc * (e - 1u);
-                    for (j = 0; j < e; j++, wi += 256u)
-                        rp[j] = (int32_t)(wi & ((TAPE_LEN - 1u) << 8)) - dl8;
+                    for (j = 0; j < e; j++, wi += 256u) {
+                        dl += dd;
+                        rp[j] = (int32_t)(wi & ((TAPE_LEN - 1u) << 8)) - dl;
+                    }
                     rp += e;
                     if (wear) {
                         at -= (int32_t)e;
@@ -1210,13 +1289,14 @@ static EF_HOT void tape_ctl(uint32_t n, uint32_t w, int wear)
                     break;
                 }
             }
-            *rp++ = (int32_t)(wi & ((TAPE_LEN - 1u) << 8)) - dl8;
+            dl += dd;
+            *rp++ = (int32_t)(wi & ((TAPE_LEN - 1u) << 8)) - dl;
             wi += 256u;
             if (wear) {
                 if (--at <= 0) {
                     at = (int32_t)EF_SR / 20;   /* 50 ms */
-                    if ((int32_t)(xs(&fx_rng_s) >> 16) < M16(fp.age, F16(0.012)))
-                        ag = F16(0.35) << 8;
+                    if ((int32_t)(xs(&fx_rng_s) >> 16) < fp.age_p)
+                        ag = fp.age_dip << 8;
                 }
                 ag += ((1 << 24) - ag) * AGE_REC >> 16;
                 *av++ = ag >> 9;
@@ -1228,6 +1308,63 @@ static EF_HOT void tape_ctl(uint32_t n, uint32_t w, int wear)
     fx.flut_ph = fph;
     fx.age_gain = ag;
     fx.age_timer = at;
+    fx.dl8 = dl;
+}
+
+/* CRACKLE (the port's, not the FM-1's): vinyl ticks and pops.  A click is a burst of noise under an envelope
+ * that falls, with its own tone and pan: ticks short and bright, one in eight a pop, longer, darker, louder.
+ * At most one starts a block (up to 60 a second: 0.09 a block).  Only the frames a click sounds in cost
+ * anything, ~10 instructions and 5 products (the EMAC, cfint.h) each. */
+#define CK_D(ms) ((int32_t)(2147483648.0 * __builtin_exp(-1.0 / ((ms) * 0.001 * EF_SR_HZ))))   /* a fall, Q31 */
+#define CK_END (1 << 18)                  /* the click over under 2^-13 (-78 dB) */
+static EF_HOT1 void crackle(uint32_t n)
+{
+    int32_t *L = fk.L, *R = fk.R, e = fx.ck_env, d = fx.ck_d, a = fx.ck_a, y = fx.ck_y, gl = fx.ck_gl, gr = fx.ck_gr;
+    uint32_t i = 0, k = n, end, r = fx.ck_rng;
+    if (fp.ck_p && (int32_t)(xs(&fx_rng_s) >> 16) < fp.ck_p)
+        k = ((xs(&fx_rng_s) >> 16) * n) >> 16;   /* a click from frame k */
+    for (;;) {
+        end = k < n ? k : n;
+        for (; i < end && e; i++) {
+            int32_t x, ol, orr;
+            r = r * 1664525u + 1013904223u;
+            cf_q31p((int32_t)r, e, e, d, &x, &e);   /* the noise under the envelope, the envelope falls */
+            y += cf_q31((x >> 1) - y, a);           /* its tone (Q30) */
+            cf_q31p(y, gl, y, gr, &ol, &orr);
+            L[i] += ol >> 15;
+            R[i] += orr >> 15;
+            if (e < CK_END)
+                e = 0, y = 0;
+        }
+        if (k >= n)
+            break;
+        {
+            int32_t v = (int32_t)(xs(&fx_rng_s) >> 16), q = (int32_t)(xs(&fx_rng_s) >> 16), p = (int32_t)(xs(&fx_rng_s) >> 16);
+            int32_t amp = M16(fp.ck_amax, F16(0.08) + M16(F16(0.92), M16(M16(v, v), v)));   /* mostly small */
+            if (q < F16(0.125)) {             /* a pop: 0.8 .. 1.6 ms, a thump */
+                q <<= 3;
+                amp = mini(F16(0.85), amp + (amp >> 1));
+                d = CK_D(0.8) + (int32_t)M16(CK_D(1.6) - CK_D(0.8), q);
+                a = (F16(0.08) + M16(F16(0.12), q)) << 15;
+            } else {                          /* a tick: 0.1 .. 0.35 ms, bright */
+                q = (q - F16(0.125)) * 8 / 7;
+                d = CK_D(0.1) + (int32_t)M16(CK_D(0.35) - CK_D(0.1), q);
+                a = (F16(0.7) + M16(F16(0.29), q)) << 15;
+            }
+            e = amp << 15;
+            gl = (F16(0.95) - M16(F16(0.55), p)) << 15;   /* the pan: 0.4 .. 0.95 a side */
+            gr = (F16(0.4) + M16(F16(0.55), p)) << 15;
+            i = k;
+            k = n;
+        }
+    }
+    fx.ck_env = e;
+    fx.ck_d = d;
+    fx.ck_a = a;
+    fx.ck_y = y;
+    fx.ck_gl = gl;
+    fx.ck_gr = gr;
+    fx.ck_rng = r;
 }
 
 #ifdef FXK_ASM
@@ -1276,9 +1413,50 @@ void ef_emac_check(void) {}
 /* from the bus (the grains, Q15) to the output: the play gain ramp gg (Q14,
  * + dgg a frame), DC blocker (20 Hz), tape stage, filter, drive, then the
  * send and the dry (fxk.h's stages; fx_cf.S on the unit) */
+/* (LOG=1) the levels along the chain for the CPU log: ef_levels */
+#ifdef EF_CPULOG
+enum { LG_CA, LG_CB, LG_DRONE, LG_ADD, LG_CHAIN, LG_INDRY, LG_DRY, LG_SEND, LG_MIX, LG_OUT, LG_N };
+static volatile int32_t lg_pk[LG_N] EF_S1M;   /* (SRAM1: read and written each block) cleared by ef_init */
+static volatile uint32_t lg_full EF_S1M;
+static EF_HOT1 void lg_peak(int k, const int32_t *x, uint32_t n, int sh)   /* n words, each >> sh */
+{
+    int32_t p = lg_pk[k];
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+        int32_t a = absi(x[i] >> sh);
+        if (a > p)
+            p = a;
+    }
+    lg_pk[k] = p;
+}
+#define LG_PEAK(k, x, n, sh) lg_peak(k, x, n, sh)
+#define LG_MAX(k, v) do { if ((v) > lg_pk[k]) lg_pk[k] = (v); } while (0)
+#define LG_FULL(n) (lg_full += (n))
+void ef_levels(ef_levels_t *l)
+{
+    int32_t *d = &l->ca;
+    int k;
+    for (k = 0; k < LG_N; k++) {
+        d[k] = lg_pk[k];
+        lg_pk[k] = 0;
+    }
+    l->full = lg_full;
+    lg_full = 0;
+    l->gate = play_gain >> 1;
+    l->dry_f = fp.dry;
+    l->master = fp.master;
+    l->tape = fp.tape > 66 ? mini(32768, fp.tape >> 1 << 2) : 0;
+}
+#else
+#define LG_PEAK(k, x, n, sh) ((void)0)
+#define LG_MAX(k, v) ((void)0)
+#define LG_FULL(n) ((void)0)
+void ef_levels(ef_levels_t *l) { memset(l, 0, sizeof *l); }
+#endif
+
 static void fx_chain(uint32_t n, int32_t gg, int32_t dgg, int32_t *lr, int32_t *send)
 {
-    uint32_t j, w = fk.tw >> 3, bypass = ctl.dbg_bypass;
+    uint32_t j, w = fk.tw >> 3, tw = fk.tw, bypass = ctl.dbg_bypass;
     fk.L = busL;
     fk.R = busR;
     fk.m = n;
@@ -1286,6 +1464,11 @@ static void fx_chain(uint32_t n, int32_t gg, int32_t dgg, int32_t *lr, int32_t *
     fk.dgg = dgg;
     fk.tb = tape_buf;
     FXK(in, &fk);
+    LG_PEAK(LG_DRONE, busL, n, 0);
+    LG_PEAK(LG_DRONE, busR, n, 0);
+    in_dn = 0;
+    if (in_ch || in.st != IN_OFF)
+        in_mix(n, tw);                    /* the codec's input (ef_in_mix), after the gate, before the tape */
     /* TAPE: a modulated short delay (wow, flutter), saturation, tone, wear, hiss */
     if (!(bypass & 1u)) {
         int tape = fp.tape > 66, wear = tape && fp.age > 655;
@@ -1303,7 +1486,11 @@ static void fx_chain(uint32_t n, int32_t gg, int32_t dgg, int32_t *lr, int32_t *
             fk.hiss = fp.hiss;
             FXK(hiss, &fk);
         }
+        if (fp.ck_p || fx.ck_env)
+            crackle(n);
     }
+    LG_PEAK(LG_CHAIN, busL, n, 0);
+    LG_PEAK(LG_CHAIN, busR, n, 0);
     fk.lr = lr;
     fk.send = send;
     fk.dry = send ? fp.dry : 32768;       /* the send effects off (diagnostics): no dry factor either, as the FM-1 */
@@ -1347,36 +1534,52 @@ void ef_rec_start(int16_t *buf, uint32_t cap, int input)
     rec_n = 0;
     rec_half = 0;
     rec_acc = 0;
-    rec_in = (uint8_t)(input != 0);
+    rec_in = (uint8_t)(input >= EF_IN_A && input <= EF_IN_AB ? input : 0);
     rec_on = buf && cap;
 }
-/* the codec's input (the kernel's audio_input_start, the audio task), at the engine's rate: a stereo pair, each
- * channel with its own gain; mono (L + R) / 2, no DC (one pole at ~14 Hz), into the take while one from the input
- * runs; the meter: each channel's peak (set each knob, see what clips in the ADC) */
+/* the codec's input (the kernel's audio_input_start, the audio task, each pass before the render), at the engine's
+ * rate: a stereo pair, each channel with its own gain.  The take (a take from the input runs): A, B or (A + B) / 2,
+ * no DC (one pole at ~14 Hz); the chain's ring (ef_in_mix on): its own choice, its own DC blocker; the meter: each
+ * channel's peak (set each knob, see what clips in the ADC) */
+static inline int32_t in_pick(int ch, int32_t l, int32_t r) { return ch == EF_IN_A ? l : ch == EF_IN_B ? r : (l + r) >> 1; }
 void ef_rec_input(const int32_t *lr, uint32_t n)
 {
-    uint32_t i;
-    int32_t pl = rec_pk[0], pr = rec_pk[1], x1 = rec_x1, y = rec_y;
-    int rec = rec_on && rec_in;
+    uint32_t i, w = in_w;
+    int32_t pl = rec_pk[0], pr = rec_pk[1], x1 = rec_x1, y = rec_y, mx1 = in_x1, my = in_y;
+    int rec = rec_on ? rec_in : 0, rch = rec_in ? rec_in : EF_IN_AB, mix = in_ch;
+    if (mix)
+        in_src = (uint8_t)mix;
+    else if (in.st != IN_OFF)             /* (switched off: the ring still fed while the render fades it out) */
+        mix = in_src;
     for (i = 0; i < n; i++) {
-        int32_t l = lr[2 * i] >> 8, r = lr[2 * i + 1] >> 8, x = (l + r) >> 1, o;   /* 24-bit scale -> 16 bits */
+        int32_t l = lr[2 * i] >> 8, r = lr[2 * i + 1] >> 8, x = in_pick(rch, l, r);   /* 24-bit scale -> 16 bits */
         y += ((x - x1) << 8) - (y >> 8);
         x1 = x;
-        o = clampi(y >> 8, -32767, 32767);
         if (absi(l) > pl) pl = absi(l);
         if (absi(r) > pr) pr = absi(r);
         if (rec) {
-            rec_buf[rec_n] = (int16_t)o;
+            rec_buf[rec_n] = (int16_t)clampi(y >> 8, -32767, 32767);
             if (++rec_n >= rec_cap) {
                 rec_on = 0;
                 rec = 0;
             }
         }
+        if (mix) {
+            x = in_pick(mix, l, r);
+            my += ((x - mx1) << 8) - (my >> 8);
+            mx1 = x;
+            in_ring[w++ & (IN_RING - 1u)] = (int16_t)clampi(my >> 8, -32767, 32767);
+        }
     }
+    in_w = w;
+    in_x1 = mx1;
+    in_y = my;
     rec_x1 = x1;
     rec_y = y;
     rec_pk[0] = pl;
     rec_pk[1] = pr;
+    LG_MAX(LG_CA, pl);
+    LG_MAX(LG_CB, pr);
 }
 void ef_rec_peak(int32_t *l, int32_t *r)
 {
@@ -1390,6 +1593,189 @@ uint32_t ef_rec_stop(void)
 }
 uint32_t ef_rec_frames(void) { return rec_n; }
 int ef_rec_on(void) { return rec_on; }
+
+void ef_in_mix(int ch, int on)
+{
+    in_ch = (uint8_t)(ch >= EF_IN_A && ch <= EF_IN_AB ? ch : EF_IN_OFF);
+    in_on = (uint8_t)(on != 0);
+}
+
+void ef_in_gain(int32_t q26) { in_gt = q26 < 0 ? 0 : q26; }
+void ef_in_dry(int32_t q26) { in_dgt = q26 < 0 ? 0 : q26; }
+void ef_in_stats(ef_in_stats_t *s)
+{
+    s->worst = in_last;
+    s->lag = in_lag;
+    s->cuts = in_cuts;
+    s->moves = in_moves;
+    s->on = in.st == IN_RUN && in.g > 0;
+}
+
+static void in_restart(void)
+{
+    in.r = in_w - IN_LAG0;
+    in.g = 0;
+    in.jump = 0;
+    in.worst = 0x7fffffff;
+    in.t = 0;
+    in.st = IN_MEASURE;
+}
+
+/* the input's n frames onto the bus (after fxk_in: the play gain, the DC blocker) and into the tape line where
+ * fxk_in wrote them (from tw, bytes): adds only; a product only while it fades (10 ms at a start, a stop or a move) */
+static EF_HOT1 void in_mix(uint32_t n, uint32_t tw)
+{
+    uint32_t r, i;
+    int32_t avail, slack, g, tg, gc, *L = busL, *R = busR, *tb = tape_buf;
+#ifdef EF_CPULOG
+    int32_t pa = 0;                       /* the input's peak as added (ef_levels) */
+#endif
+    if (in.st == IN_OFF) {
+        if (!in_ch) return;
+        in_restart();
+    }
+    if (!in_ch && !in.g) {                /* off, faded out: the ring no longer read (on = 0 alone: still read,
+                                           * silent, its lag kept: it sounds at once when on) */
+        in.st = IN_OFF;
+        return;
+    }
+    if (!in.g && in.jump) {               /* the read position moves while nothing of it sounds */
+        in.r += (uint32_t)in.jump;
+        in.jump = 0;
+        in.worst = 0x7fffffff;
+        in.t = 0;
+    }
+    r = in.r;
+    in_dr0 = r;
+    avail = (int32_t)(in_w - r);
+    slack = avail - (int32_t)n;
+    in_lag = avail;
+    if (slack < 0 || avail > (int32_t)IN_RING) {   /* its frames are not there (the input stopped, or lost frames),
+                                                    * or written over: cut, measure again (off: just off) */
+        if (!in_ch) {
+            in.st = IN_OFF;
+            in.g = 0;
+            return;
+        }
+        in_cuts++;
+        in_restart();
+        return;
+    }
+    if (slack < in.worst)
+        in.worst = slack;
+    in.t += n;
+    if (in.t >= (in.st == IN_MEASURE ? IN_MEAS : IN_WIN)) {
+        if (in.st == IN_MEASURE || in.worst > IN_MARGIN + 64 || in.worst < IN_MARGIN / 2) {
+            if (in.st == IN_RUN)
+                in_moves++;
+            in.jump = in.worst - IN_MARGIN;
+            in.st = IN_RUN;
+        }
+        in_last = in.worst;
+        in.worst = 0x7fffffff;
+        in.t = 0;
+    }
+    g = in.g;
+    tg = in_ch && in_on && in.st == IN_RUN && !in.jump ? 32768 : 0;
+    gc = in.gc;
+    if (gc != in_gt) {                    /* the level: a quarter of the way a block (~6 ms) */
+        int32_t d = (in_gt - gc) >> 2;
+        gc = d ? gc + d : in_gt;
+        in.gc = gc;
+    }
+    if (g == 32768 && tg == 32768 && gc != EF_IN_UNITY) {
+        for (i = 0; i < n; i++) {         /* x the level (EMAC, fractional: ef_render) */
+            int32_t x = cf_q31(in_ring[(r + i) & (IN_RING - 1u)] << 5, gc);
+            L[i] += x;
+            R[i] += x;
+            tb[tw >> 2] += x;
+            tb[(tw >> 2) + 1u] += x;
+            tw = (tw + 8u) & FXK_TAPE_MASK8;
+#ifdef EF_CPULOG
+            if (absi(x) > pa)
+                pa = absi(x);
+#endif
+        }
+        LG_FULL(n);
+        in_dfull = 1;
+        in_dn = n;
+    } else if (g == 32768 && tg == 32768) {
+        for (i = 0; i < n; i++) {
+            int32_t x = in_ring[(r + i) & (IN_RING - 1u)];
+            L[i] += x;
+            R[i] += x;
+            tb[tw >> 2] += x;
+            tb[(tw >> 2) + 1u] += x;
+            tw = (tw + 8u) & FXK_TAPE_MASK8;
+#ifdef EF_CPULOG
+            if (absi(x) > pa)
+                pa = absi(x);
+#endif
+        }
+        LG_FULL(n);
+        in_dfull = 1;
+        in_dn = n;
+    } else if (g || tg) {
+        for (i = 0; i < n; i++) {
+            int32_t x;
+            g = tg > g ? mini(tg, g + IN_FADE) : maxi(tg, g - IN_FADE);
+            x = cf_q31(in_ring[(r + i) & (IN_RING - 1u)],
+                       (int32_t)(((uint32_t)g << 16) - (uint32_t)(g >> 15)));   /* x the fade: 32768 -> 0x7fffffff */
+            in_dblk[i] = x;               /* (its dry: in_dry_add) */
+            x = cf_q31(x << 5, gc);
+            L[i] += x;
+            R[i] += x;
+            tb[tw >> 2] += x;
+            tb[(tw >> 2) + 1u] += x;
+            tw = (tw + 8u) & FXK_TAPE_MASK8;
+#ifdef EF_CPULOG
+            if (absi(x) > pa)
+                pa = absi(x);
+#endif
+        }
+        in.g = g;
+        in_dfull = 0;
+        in_dn = n;
+    }
+    LG_MAX(LG_ADD, pa);
+    in.r = r + n;
+}
+
+/* the input's dry (ef_in_dry): the frames in_mix read this block, x its dry level x MASTER, onto the dry out (as
+ * fxk_out makes it: the bus x master x 512), both sides */
+static EF_HOT1 void in_dry_add(int32_t *lr, uint32_t n)
+{
+    int32_t dgc = in.dgc, e, x;
+    uint32_t i, r = in_dr0;
+#ifdef EF_CPULOG
+    int32_t pa = 0;
+#define IN_DPK(x) do { if (absi(x) > pa) pa = absi(x); } while (0)
+#else
+#define IN_DPK(x) ((void)0)
+#endif
+    if (dgc != in_dgt) {                  /* a quarter of the way a block (~6 ms) */
+        int32_t d = (in_dgt - dgc) >> 2;
+        dgc = d ? dgc + d : in_dgt;
+        in.dgc = dgc;
+    }
+    e = cf_q31(dgc, fp.master << 16);     /* Q26 x master (Q14) / 2: x 512 after */
+    if (in_dfull)
+        for (i = 0; i < n; i++) {
+            x = cf_q31(in_ring[(r + i) & (IN_RING - 1u)] << 5, e);
+            lr[2 * i] += x << 9;
+            lr[2 * i + 1] += x << 9;
+            IN_DPK(x);
+        }
+    else
+        for (i = 0; i < n; i++) {
+            x = cf_q31(in_dblk[i] << 5, e);
+            lr[2 * i] += x << 9;
+            lr[2 * i + 1] += x << 9;
+            IN_DPK(x);
+        }
+#undef IN_DPK
+    LG_MAX(LG_INDRY, pa);
+}
 
 /* ------------------------------------------------------------------ the render */
 static void write_vis(const ctl_t *c)
@@ -1464,20 +1850,29 @@ static void dsp_values(int mode)
 /* the effects chain's per-block values */
 static void fx_values(int mode, uint32_t n)
 {
-    int32_t *s = sm, tape = mode == MODE_TAPE ? maxi(s[P_TAPE], F16(0.35)) : s[P_TAPE], sat, tf, reso, space;
+    int32_t *s = sm, tape = mode == MODE_TAPE ? maxi(s[P_TAPE], F16(0.35)) : s[P_TAPE], sat, reso, space, in;
     fp.tape = tape;
-    fp.wow_d8 = M16(M16(tape, s[P_TAPE_WOW]), F16(0.0025 * EF_SR_HZ)) >> 8;   /* 2.5 ms */
-    fp.flut_d8 = M16(M16(tape, s[P_TAPE_FLUTTER]), F16(0.00015 * EF_SR_HZ)) >> 8;   /* 0.15 ms */
+    /* how far in the tape is: as its mix, whole from TAPE 0.25; the wow, the flutter and the wear follow it,
+     * each on its row squared (fine at the bottom, up to +-50 / +-24 cents at the top: the FM-1's 2.5 / 0.15 ms
+     * times TAPE gave ~1 cent at the default TAPE, nothing to hear) */
+    in = mini(65536, 4 * tape);
+    fp.wow_d8 = M16(M16(in, M16(s[P_TAPE_WOW], s[P_TAPE_WOW])), WOW_D);
+    fp.flut_d8 = M16(M16(in, M16(s[P_TAPE_FLUTTER], s[P_TAPE_FLUTTER])), FLUT_D);
     sat = 65536 + 3 * tape;
     fp.sat12 = sat >> 4;
-    tf = sat >= F16(1.5) ? 65536 : sat - M16(F16(0.148148), M16(M16(sat, sat), sat));
-    fp.sat_norm14 = divq(65536, tf) >> 2;
+    fp.sat_norm14 = divq(65536, sat) >> 2;   /* 1 / sat: unity for a quiet signal, the peaks squeezed (the FM-1's
+                                              * 1 / tanh(sat) made TAPE a gain of up to 4: louder, not taped) */
     fp.tone_a = onepole(M16(16000, 65536 - M16(M16(F16(0.8), tape), F16(0.3) + M16(F16(0.7), s[P_TAPE_AGE]))), (int32_t)EF_SR) >> 1;
     fp.hiss = M16(M16(s[P_TAPE_NOISE], F16(0.012)), F16(0.3) + tape) >> 1;
 #if EF_SR_HZ == 22050
     fp.hiss = (fp.hiss * 23529) >> 15;    /* the same hiss RMS: its one-pole passes 0.34 of white noise's power here, 0.18 at 44.1 kHz */
 #endif
-    fp.age = M16(tape, s[P_TAPE_AGE]);
+    fp.age = M16(in, M16(s[P_TAPE_AGE], s[P_TAPE_AGE]));
+    fp.age_p = M16(fp.age, F16(0.05));    /* a drop-out's chance every 50 ms: up to 1 a second */
+    fp.age_dip = F16(0.6) - M16(fp.age, F16(0.45));   /* down to 0.6 .. 0.15 (-4 .. -16 dB), back in ~40 ms */
+    /* crackle: 60 c^2 clicks a second (c 0.13: one; 0.5: 15), the loudest 0.12 .. 0.57 */
+    fp.ck_p = (int32_t)((uint32_t)M16(s[P_TAPE_CRACKLE], s[P_TAPE_CRACKLE]) * 60u * n / EF_SR);
+    fp.ck_amax = F16(0.12) + M16(F16(0.45), s[P_TAPE_CRACKLE]);
     fp.ftype = s[P_FILTER_TYPE] >> 16;
     reso = s[P_RESO];
     fp.cut_target = s[P_CUTOFF];
@@ -1535,7 +1930,8 @@ EF_HOT void ef_post(int32_t *lr, uint32_t n, int32_t gain_q15)
     const ef_source_t *s = src;
     int lis = aud_on || aud_gain > 0 || duck > 0;
     gain_q15 = (clampi(gain_q15, 0, 32768) * 32440) >> 15;   /* x 0.99 */
-    int rec = rec_on && !rec_in;          /* RESAMPLE (a take from the input: ef_rec_input) */
+    int rec = rec_on && !rec_in;
+    LG_PEAK(LG_MIX, lr, 2u * n, 9);          /* RESAMPLE (a take from the input: ef_rec_input) */
     if (!lis && !rec) {                   /* (fxk.h: the same loop without LISTEN and RESAMPLE) */
         fkp.lr = lr;
         fkp.n = n;
@@ -1550,6 +1946,7 @@ EF_HOT void ef_post(int32_t *lr, uint32_t n, int32_t gain_q15)
             meter.limiting = 1;
         post_sumsq += fkp.sumsq;
         post_n += n;
+        LG_PEAK(LG_OUT, lr, 2u * n, 8);
         return;
     }
     pk_out = meter.peak;
@@ -1650,6 +2047,7 @@ EF_HOT void ef_post(int32_t *lr, uint32_t n, int32_t gain_q15)
     meter.peak = pk_out;
     post_sumsq += sumsq;
     post_n += n;
+    LG_PEAK(LG_OUT, lr, 2u * n, 8);
 }
 
 EF_WARM void ef_render(int32_t *lr, int32_t *send, uint32_t n)
@@ -1724,6 +2122,11 @@ EF_WARM void ef_render(int32_t *lr, int32_t *send, uint32_t n)
         gg = M16(M16(ga, fade_gain), 65536 - M16(F16(0.7), tapestop)) >> 2;   /* Q14 */
         dgg = ((M16(M16(gb, fade_gain), 65536 - M16(F16(0.7), tapestop)) >> 2) - gg) / (int32_t)m;
         fx_chain(m, gg, dgg, lr + 2u * done, (send && !(ctl.dbg_bypass & 4u)) ? send + 2u * done : 0);
+        if (in_dn && (in_dgt || in.dgc))
+            in_dry_add(lr + 2u * done, m);
+        LG_PEAK(LG_DRY, lr + 2u * done, 2u * m, 9);
+        if (send)
+            LG_PEAK(LG_SEND, send + 2u * done, 2u * m, 8);
         auto_level(m);
         if (send && (ctl.dbg_bypass & 4u))
             for (i = 0; i < m; i++)

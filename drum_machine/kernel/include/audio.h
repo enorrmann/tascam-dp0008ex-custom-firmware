@@ -81,8 +81,8 @@ void        audio_prof(struct audio_prof *p);
  * audio_input_source sets each channel to one of the stock INPUT SETTING modes (its mic switch, GPIO 14 / 17, and
  * its codec input gain, 0x4F / 0x50, over the QSPI); task context, it takes the QSPI.
  * audio_input_start(fn): PDIR1's "full" interrupt (level 6, every 3 frames: ~14,700 a second, only while on)
- * fills a ring at 44.1 kHz; the audio task hands it to fn as it arrives (not in step with the render: the input
- * is real time, the render runs ahead), interleaved stereo at 24-bit scale (16 bits of it) at audio_rate():
+ * fills a ring at 44.1 kHz; the audio task hands it to fn as it arrives, each pass before the render (not in step
+ * with the render: the input is real time, the render runs ahead), interleaved stereo at 24-bit scale (16 bits of it) at audio_rate():
  * at 22.05 kHz through the half-band decimator (halfband.h hb_down_emac: flat to 8.6 kHz, aliases under -55 dB
  * above 13.5 kHz), up to 64 frames a call.  fn runs in the audio task: no blocking, no files.
  * audio_input_stop: no more calls once it returns (from a task below the audio task's priority). */

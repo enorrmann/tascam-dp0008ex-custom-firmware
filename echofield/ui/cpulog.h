@@ -10,6 +10,7 @@ struct cpulog_app {
     uint32_t ld_mean, ld_worst;          /* the guard's figures, % */
     uint8_t grains, max_grains, shed, in_on;
     int16_t fxp[FXP_N];                  /* the DSP effect's values as sent */
+    ef_in_stats_t inx;                   /* the input into the chain (ef_in_mix) */
 };
 void cpulog_init(void);                  /* before audio_start: calibrates the free-time counter */
 void cpulog_context(const char *c);      /* what plays, one line: logged when it changes */

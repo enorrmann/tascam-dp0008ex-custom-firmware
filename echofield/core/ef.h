@@ -47,6 +47,7 @@ enum {
     P_ATTACK, P_RELEASE, P_KEYMODE, P_VELO,
     P_START, P_END,
     P_MODE,
+    P_TAPE_CRACKLE,                       /* (the port's: after the FM-1's) */
     P_COUNT
 };
 
@@ -114,15 +115,48 @@ void ef_listen(int on, int loop);
 int ef_listening(void);
 void ef_reset_time(void);
 
+/* the codec's input (the INPUT jacks or the built-in mics, a stereo pair: A = left, B = right): A, B or both,
+ * (A + B) / 2, mono */
+enum { EF_IN_OFF, EF_IN_A, EF_IN_B, EF_IN_AB };
+
 /* RESAMPLE: the output (dry + the DSP's return) as heard before MASTER,
- * 22 050 Hz mono 16-bit (ef_post); input = 1: the codec's input instead (the
- * INPUT jacks or the built-in mics), from ef_rec_input */
+ * 22 050 Hz mono 16-bit (ef_post); input = EF_IN_A / B / AB: the codec's
+ * input instead, from ef_rec_input */
 void ef_rec_start(int16_t *buf, uint32_t cap, int input);
 void ef_rec_input(const int32_t *lr, uint32_t n);   /* the kernel's audio_input_start callback (the engine's rate) */
 void ef_rec_peak(int32_t *l, int32_t *r);           /* the input's peaks (L = A, R = B) since the last call, 16-bit */
 uint32_t ef_rec_stop(void);
 uint32_t ef_rec_frames(void);
 int ef_rec_on(void);
+
+/* the input into the chain: ch = EF_IN_A / B / AB added to the grains after the gate, before the tape, the filter,
+ * the drive and the effect send (played over the drone, through its effects), while on; EF_IN_OFF none.  The input
+ * must run (audio_input_start with ef_rec_input).  The render measures its lag for ~250 ms after ch is set: with on
+ * = 0 it keeps it, silent, so on = 1 sounds at once (10 ms fade) */
+void ef_in_mix(int ch, int on);
+/* its level into the chain, Q26 (1 << 26 = 0 dB, up to 31.6 = +30 dB): smoothed over ~6 ms */
+#define EF_IN_UNITY (1 << 26)
+void ef_in_gain(int32_t q26);
+/* its dry: the same frames (and fades) straight to the dry out, x the level (MASTER), past the tape, the filter, the
+ * dry factor and the send; Q26 as ef_in_gain, 0 none */
+void ef_in_dry(int32_t q26);
+typedef struct {
+    int32_t worst;                        /* the last second's worst slack, frames (IN_MARGIN after a measure) */
+    int32_t lag;                          /* frames in the ring at the last read */
+    uint32_t cuts, moves;                 /* reads without their frames (restarts), the read position moved */
+    uint8_t on;                           /* it sounds (measured) */
+} ef_in_stats_t;
+void ef_in_stats(ef_in_stats_t *s);
+/* (LOG=1 builds, else zeros) the levels along the chain since the last call, peaks in the bus's units (32768 = full
+ * scale): the codec's input A and B, the bus after the gate (the drone), the input as added, the bus after the tape
+ * (into the filter), the input's dry as added, the dry out, the send, the mix (dry + the DSP's return), the output; the input's frames at full
+ * gain; and now: the play gain, the dry factor, the master, the tape's mix (Q15) */
+typedef struct {
+    int32_t ca, cb, drone, add, chain, indry, dry, send, mix, out;
+    uint32_t full;
+    int32_t gate, dry_f, master, tape;
+} ef_levels_t;
+void ef_levels(ef_levels_t *l);
 
 /* fixed-point window value for the UI: w 0..WIN_COUNT-1, x Q16 0..1 -> Q15 */
 int32_t ef_window(int w, int32_t x);

@@ -818,11 +818,15 @@ input, its meter on the SAMPLE page).
 - Format: Table 17-26, the 20-bit sample in bits 29:10 with `~s s` above;
   the ring keeps 16 bits packed `L:R` (`(w << 1) >> 16`), as PDIR2 / the
   DAC words.
-- The audio task (each pass, after the render) hands the new frames to the
+- The audio task (each pass, before the render) hands the new frames to the
   application's function, `audio_input_start(fn, ctx)`, up to 64 at a
   time, 24-bit scale, at `audio_rate()`. Not in step with the render
   (the render runs up to 512 frames ahead of real time, the input is real
-  time). At 22.05 kHz through `hb_down_emac` (`dsplib/halfband.h`, the
+  time). Before the render (2026-12-17): an application that mixes the
+  input into its output (ECHOFIELD's "in to fx") reads it a fixed lag
+  behind, at least the render's lead plus the block it renders (~5
+  blocks, 14.5 ms); drained after the render, each pass's 2 ms came on
+  top, and a late pass left the render without its frames. At 22.05 kHz through `hb_down_emac` (`dsplib/halfband.h`, the
   output's half-band read the other way, 31 taps, Q15: flat to 8.6 kHz,
   -6 dB at 11 kHz, the aliases under -55 dB above 13.5 kHz; MAC.W on the
   packed halves, the C model `hb_down_c` and `tools/halfband/check.sh`
@@ -1843,7 +1847,7 @@ services now:
 | Files | `kernel/src/kfile.c` (`kfile.h`) | whole-file read, safe write (`.TMP` then rename), `mkdir -p`, sorted listing by extension. |
 | Panel controls | `kernel/src/ctl.c` (`ctl.h`) | the 25 faders / knobs as one numbered set with change detection ("jump" mode). |
 | Output stage (1.54) | `kernel/src/audio.c` (`audio_post`) | a hook on the whole mix: called in the audio task after the effects return is added, before the output is packed; it may change the samples (24-bit scale). ECHOFIELD runs its automatic level, limiter, output level and RESAMPLE there, so they see the dry signal and the DSP's echo / reverb together. Nobody else sets it. |
-| Audio input (1.59) | `kernel/src/audio.c` (`audio_input_*`) | the codec's input (INPUT A / B or the built-in mics, the stock input modes) to a function of the application, at the audio rate (§5.7). ECHOFIELD records its takes from it. |
+| Audio input (1.59) | `kernel/src/audio.c` (`audio_input_*`) | the codec's input (INPUT A / B or the built-in mics, the stock input modes) to a function of the application, at the audio rate (§5.7). ECHOFIELD records its takes from it and mixes it into its effects chain. |
 | FX editor | `kernel/src/fxui.c` (`fxui.h`) | the DSP effect screen of `scr_fx.c` without the project, plus a binary snapshot of the effect settings. The drum machine still uses its own `scr_fx.c` (the snapshot lives in its project file). |
 
 The drum machine's image is unchanged in behaviour: only the place of the
