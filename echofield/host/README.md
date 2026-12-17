@@ -11,9 +11,10 @@ elsewhere). `make` builds everything; `make run` runs the comparisons.
 | `ref_render <efs> <rate> <frames> <params.txt> <out.wav> <s> <scenario>` | the FM-1 engine with the same parameters and scenario. |
 | `cmp.sh <efs> <rate> <frames> <preset> <s> <scenario> [key=value ...]` | both, then `wavstat.py` on both. |
 | `allpresets.py [scenario] [s]` | every factory preset on its own sample, port vs reference: RMS, peak, side, spectral centroid; flags > 2 dB or > 0.35 octave apart. `REF_LP=10000`: the reference cut at 10 kHz, as the port at 22.05 kHz (the kernel's half-band). |
-| `golden.py save\|cmp <dir> [s]` | every factory preset (play, keys, punch) rendered and kept (`save`), or rendered again and compared sample by sample (`cmp`): for engine changes that must not change the sound. |
+| `golden.py save\|cmp <dir> [s]` | every factory preset (play, keys, punch) rendered and kept (`save`), or rendered again and compared sample by sample (`cmp`, exit 1 if any differs): for engine changes that must not change the sound. Save the reference with the engine *before* the change: `TEST_EF=<binary>` renders with another build (the old `core/` built from a copy, as `test_ef`'s Makefile line does). |
 | `wavstat.py a.wav ...` | RMS / peak / side level, centroid, DC, RMS per second. |
 | `hrtest [space size damp shimmer dmix fb time ping]` | echofx against the FM-1's `half_rate` (extracted by the Makefile into `out/hr_ref.inc`), the same input, level per 0.5 s and the error. `HR_IN=file.f32` feeds a recorded send (float L R at 22 050 Hz), `NOCOMP=1` without the 17 ms latency compensation. |
+| `blktest [seeds]` | echofx by blocks against its model (`echofx_ref.c`, the module a frame at a time in plain C): every block size 1 to 24, the dividers 2 to 4, random parameter changes, echoes shorter than a block. The same words, or the first frame that differs (exit 1). Run it after touching `echofx.c`; then `emu/out/dspbench -n 24` for the EMAC build. |
 | `modtest <out.wav> <hz> [id=value ...]` | echofx alone on a sine burst (WAV at 22 050 Hz). |
 
 Environment switches of `test_ef` / `ref_render`: `EF_BYPASS=n` (bit 0

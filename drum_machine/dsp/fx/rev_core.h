@@ -25,7 +25,7 @@
  * tail decays to silence (no limit cycle).
  */
 #include "fxlib.h"
-
+#include "cfint.h"
 #include "ps.h"
 enum { RV_TYPE, RV_SIZE, RV_DAMP, RV_WIDTH, RV_PRE, RV_LEVEL, RV_LPF, RV_SHIM, RV_GATE, RV_MOD, RV_NP };
 enum { RVT_ROOM, RVT_HALL, RVT_PLATE, RVT_AMB, RVT_CHAMBER, RVT_SPRING, RVT_REVERSE, RVT_N };
@@ -80,20 +80,23 @@ static int32_t rv_genv, rv_gopen, rv_gt, rv_ghold, rv_gg, rv_ga, rv_grel, rv_gst
 static int16_t *rv_mb;
 static uint32_t rv_mw, rv_mph, rv_mphinc;
 static int32_t rv_mq8, rv_mc8;
+static int32_t *rv_x, *rv_s;               /* host->work: the mono send (the caller fills it), the comb sums / the input */
+static uint32_t rv_nmax;                   /* the shortest comb: the most frames a block can take at once */
+static void (*rv_io)(void);
 
-static int rv_line(const struct fx_host *h, int16_t **b, uint32_t len)
+FX_COLD static int rv_line(const struct fx_host *h, int16_t **b, uint32_t len)
 {
     *b = (int16_t *)h->alloc((len ? len : 1) * 2);
     return *b != 0;
 }
 
-static uint32_t rv_scaled(uint32_t max, int32_t s)
+FX_COLD static uint32_t rv_scaled(uint32_t max, int32_t s)
 {
     uint32_t l = (max * (uint32_t)s) >> 15;
     return l ? l : 1;
 }
 
-static void rv_update(void)
+FX_COLD static void rv_update(void)
 {
     int t = rv_par[RV_TYPE], i;
     int32_t q;
@@ -103,6 +106,11 @@ static void rv_update(void)
         rv_cr[i].len = rv_scaled(rv_cr[i].max, rv_ty[t].len);
         if (rv_cl[i].pos >= rv_cl[i].len) rv_cl[i].pos = 0;
         if (rv_cr[i].pos >= rv_cr[i].len) rv_cr[i].pos = 0;
+    }
+    rv_nmax = FX_BLOCK;
+    for (i = 0; i < RV_NC; i++) {
+        if (rv_cl[i].len < rv_nmax) rv_nmax = rv_cl[i].len;
+        if (rv_cr[i].len < rv_nmax) rv_nmax = rv_cr[i].len;
     }
     for (i = 0; i < RV_NA; i++) {
         rv_al[i].len = rv_scaled(rv_al[i].max, rv_ty[t].len);
@@ -141,7 +149,7 @@ static void rv_update(void)
 }
 
 /* allocate the lines; params from defs[] (the module's descriptions) */
-static int rv_init(const struct fx_host *h, const struct fx_param *defs)
+FX_COLD static int rv_init(const struct fx_host *h, const struct fx_param *defs)
 {
     uint32_t i;
     rv_dv = h->div;
@@ -161,116 +169,222 @@ static int rv_init(const struct fx_host *h, const struct fx_param *defs)
     ps_set(&rv_ps, 12);
     if (!rv_line(h, &rv_mb, RV_MN * 2)) return -1;
     rv_mphinc = 31166u * rv_dv;            /* ~0.32 Hz */
+    rv_x = h->work;                        /* (FX_WORK: x FX_BLOCK, s 2 FX_BLOCK words; the module may use the rest) */
+    rv_s = h->work + FX_BLOCK;
+    rv_io = h->io;
     for (i = 0; i < RV_NP; i++) rv_par[i] = defs[i].def;
     rv_update();
     return 0;
 }
 
-static void rv_set(uint32_t id, int32_t v)
+FX_COLD static void rv_set(uint32_t id, int32_t v)
 {
     if (id >= RV_NP) return;
     rv_par[id] = v;
     rv_update();
 }
 
-/* >> 15 rounded towards zero: the feedback loses energy at every step */
+/* >> 15 rounded towards zero: the feedback loses energy at every step (+ 2^15 - 1 when negative, no branch) */
 static inline int32_t tz15(int32_t p)
 {
-    return p >= 0 ? p >> 15 : -((-p) >> 15);
+    return (p + ((p >> 31) & 0x7fff)) >> 15;
 }
 
-static inline int32_t rv_comb(struct rv_comb *c, int32_t x)
+
+/* ---- by blocks (kernel 1.58, PORTING.md rule 27): stage by stage over the block, each line's state in registers.
+ * The combs' outputs are their lines' oldest samples, so a block reads them all before it writes any (the block cut
+ * to the shortest comb, rv_nmax): their sum and the allpasses give the block's tail first, then the input (the
+ * shimmer takes the tail of the frame before), then the combs' writes.  The same words as the frame by frame core
+ * (dsp/fx/host/ref/rev_core.h rv_run, dsp/fx/host/blktest.c). */
+
+/* the combs' outputs, into s[2 k] (first) or added (the line's oldest samples: no write in between, the block <= the
+ * line); by runs up to the line's end, no wrap test a sample */
+static inline void rv_comb_sum(const struct rv_comb *c, int32_t *s, uint32_t n, int first)
 {
-    int32_t y = c->b[c->pos];
-    c->st = tz15(y * rv_d2 + c->st * rv_d1);
-    c->b[c->pos] = (int16_t)sat16(x + tz15(c->st * rv_fb));
-    if (++c->pos >= c->len) c->pos = 0;
-    return y;
+    const int16_t *b = c->b;
+    uint32_t p = c->pos, len = c->len;
+    while (n) {
+        uint32_t m = len - p;
+        const int16_t *q = b + p;
+        if (m > n) m = n;
+        n -= m;
+        p += m;
+        if (p >= len) p = 0;
+        if (first) do { *s = *q++; s += 2; } while (--m);
+        else do { *s += *q++; s += 2; } while (--m);
+    }
 }
 
-static inline int32_t rv_allp(struct rv_ap *a, int32_t x)
+/* a comb over the block: the damping and the line's write (x: the line's input, a frame each) */
+static void rv_comb_run(struct rv_comb *c, const int32_t *x, uint32_t n)
 {
-    int32_t bo = a->b[a->pos];
-    a->b[a->pos] = (int16_t)sat16(x + tz15(bo * rv_apg));
-    if (++a->pos >= a->len) a->pos = 0;
-    return bo - x;
+    int16_t *b = c->b;
+    uint32_t p = c->pos, len = c->len;
+    int32_t st = c->st, d1 = rv_d1, fb = rv_fb;
+    while (n) {
+        uint32_t m = len - p;
+        int16_t *q = b + p;
+        if (m > n) m = n;
+        n -= m;
+        p += m;
+        if (p >= len) p = 0;
+        do {                           /* y d2 + st d1 = y 2^15 + (st - y) d1 (d1 + d2 = 2^15): one product less */
+            int32_t y = *q;
+            st = tz15((int32_t)(((uint32_t)y << 15) + (uint32_t)((st - y) * d1)));
+            *q++ = (int16_t)sat16(*x++ + tz15(st * fb));
+        } while (--m);
+    }
+    c->pos = p;
+    c->st = st;
 }
 
-/* one frame: x mono in (16-bit range), stereo out */
-static inline void rv_run(int32_t x, int32_t *outl, int32_t *outr)
+/* an allpass over the block, o[2 k] in place (one channel) */
+static void rv_ap_run(struct rv_ap *a, int32_t *o, uint32_t n)
 {
-    int32_t ol = 0, orr = 0, i;
-    uint32_t rp = rv_pre_pos >= rv_pre_d ? rv_pre_pos - rv_pre_d : rv_pre_pos + rv_pre_len - rv_pre_d;
-    {   /* gate: a hit opens it (envelope of the send, with hysteresis) */
-        int32_t ax = x < 0 ? -x : x;
-        if (ax > rv_genv) rv_genv = ax;
-        else rv_genv -= rv_genv >> 9;
-        if (rv_ghold) {
-            if (!rv_gopen && rv_genv > 2000) { rv_gopen = 1; rv_gt = rv_ghold; if (rv_grev) rv_gg = rv_ga = 0; }
-            else if (rv_gopen && rv_genv < 600 && rv_gt <= 0) rv_gopen = 0;
+    int16_t *b = a->b;
+    uint32_t p = a->pos, len = a->len;
+    int32_t g = rv_apg;
+    while (n) {
+        uint32_t m = len - p;
+        int16_t *q = b + p;
+        if (m > n) m = n;
+        n -= m;
+        p += m;
+        if (p >= len) p = 0;
+        do {
+            int32_t x = *o, bo = *q;
+            *q++ = (int16_t)sat16(x + tz15(bo * g));
+            *o = sat16(bo - x);
+            o += 2;
+        } while (--m);
+    }
+    a->pos = p;
+}
+
+/* the block's input: the shimmer (the tail of the frame before), the pre-delay, the low-pass, / 16; into s[k] */
+static void rv_input(const int32_t *x, const int32_t *tail, int32_t *s, uint32_t n)
+{
+    uint32_t k, pp = rv_pre_pos, pl = rv_pre_len, pd = rv_pre_d;
+    int32_t shy = rv_shy, shq = rv_shq, lpa = rv_lpa, lps = rv_lps;
+    int16_t *pre = rv_pre;
+    for (k = 0; k < n; k++) {
+        int32_t v = x[k];
+        uint32_t rp = pp >= pd ? pp - pd : pp + pl - pd;
+        if (shq) {                         /* shimmer: the tail an octave up, no lows (no DC lock-up) */
+            int32_t y = ps_run(&rv_ps, shy);
+            rv_shl += ((y - rv_shl) * rv_shk) >> 15;           /* 300 Hz high-pass */
+            rv_shh += ((y - rv_shl - rv_shh) * rv_shk2) >> 15;  /* 5 kHz low-pass: the octaves die out */
+            v += mq15(rv_shh, shq);
         }
-    }
-    if (rv_shq) {                          /* shimmer: the tail an octave up, no lows (no DC lock-up) */
-        int32_t y = ps_run(&rv_ps, rv_shy);
-        rv_shl += ((y - rv_shl) * rv_shk) >> 15;           /* 300 Hz high-pass */
-        rv_shh += ((y - rv_shl - rv_shh) * rv_shk2) >> 15;  /* 5 kHz low-pass: the octaves die out */
-        x += mq15(rv_shh, rv_shq);
-    }
-    rv_pre[rv_pre_pos] = (int16_t)sat16(x);
-    x = rv_pre[rp];
-    if (++rv_pre_pos >= rv_pre_len) rv_pre_pos = 0;
-    if (rv_lpa < 32768) {
-        rv_lps += ((x - rv_lps) * rv_lpa) >> 15;
-        x = rv_lps;
-    }
-    x >>= 4;
-    for (i = 0; i < RV_NC; i++) {
-        ol += rv_comb(&rv_cl[i], x);
-        orr += rv_comb(&rv_cr[i], x);
-    }
-    ol = sat16(ol);
-    orr = sat16(orr);
-    for (i = 0; i < RV_NA; i++) {
-        ol = sat16(rv_allp(&rv_al[i], ol));
-        orr = sat16(rv_allp(&rv_ar[i], orr));
-    }
-    rv_shy = (ol + orr) >> 1;
-    if (rv_mq8) {                          /* mod: a slow chorus on the tail */
-        int32_t t = (int32_t)(rv_mph >> 16) - 32768, mm, a, b;
-        uint32_t pl, pr, ip, fr;
-        rv_mph += rv_mphinc;
-        t = (t < 0 ? -t : t) * 2 - 32768;
-        mm = (t * rv_mq8) >> 15;
-        rv_mb[2 * rv_mw] = (int16_t)ol;
-        rv_mb[2 * rv_mw + 1] = (int16_t)orr;
-        pl = (uint32_t)(rv_mc8 + mm);
-        pr = (uint32_t)(rv_mc8 - mm);
-        ip = pl >> 8; fr = pl & 255;
-        a = rv_mb[2 * ((rv_mw - ip) & (RV_MN - 1))]; b = rv_mb[2 * ((rv_mw - ip - 1) & (RV_MN - 1))];
-        ol = (ol + a + (((b - a) * (int32_t)fr) >> 8)) >> 1;
-        ip = pr >> 8; fr = pr & 255;
-        a = rv_mb[2 * ((rv_mw - ip) & (RV_MN - 1)) + 1]; b = rv_mb[2 * ((rv_mw - ip - 1) & (RV_MN - 1)) + 1];
-        orr = (orr + a + (((b - a) * (int32_t)fr) >> 8)) >> 1;
-        rv_mw = (rv_mw + 1) & (RV_MN - 1);
-    }
-    {
-        int32_t l2 = mq15(mq15(ol, rv_w1) + mq15(orr, rv_w2), rv_gain);
-        orr = mq15(mq15(orr, rv_w1) + mq15(ol, rv_w2), rv_gain);
-        ol = l2;
-    }
-    if (rv_ghold) {                        /* gated / reverse envelope */
-        if (rv_gt > 0) {
-            rv_gt--;
-            if (rv_grev) { rv_ga += rv_gstep; rv_gg = rv_ga >> 8; if (rv_gg > 32768) rv_gg = 32768; }
-            else rv_gg = 32768;
-            if (!rv_gt && rv_grev) rv_gg = 0;      /* reverse: stops dead */
-        } else if (rv_gg > 0) {
-            rv_gg -= rv_grel;
-            if (rv_gg < 0) rv_gg = 0;
+        shy = (tail[2 * k] + tail[2 * k + 1]) >> 1;
+        pre[pp] = (int16_t)sat16(v);
+        v = pre[rp];
+        if (++pp >= pl) pp = 0;
+        if (lpa < 32768) {
+            lps += ((v - lps) * lpa) >> 15;
+            v = lps;
         }
-        ol = mq15(ol, rv_gg);
-        orr = mq15(orr, rv_gg);
+        s[k] = v >> 4;
     }
-    *outl = ol;
-    *outr = orr;
+    rv_shy = shy;
+    rv_pre_pos = pp;
+    rv_lps = lps;
+}
+
+/* the tail's chorus, width and level, the gate (its key from the send x) */
+static void rv_output(const int32_t *x, int32_t *o, uint32_t n)
+{
+    uint32_t k;
+    for (k = 0; k < n; k++, o += 2) {
+        int32_t ol = o[0], orr = o[1];
+        {   /* gate: a hit opens it (envelope of the send, with hysteresis) */
+            int32_t ax = x[k] < 0 ? -x[k] : x[k];
+            if (ax > rv_genv) rv_genv = ax;
+            else rv_genv -= rv_genv >> 9;
+            if (rv_ghold) {
+                if (!rv_gopen && rv_genv > 2000) { rv_gopen = 1; rv_gt = rv_ghold; if (rv_grev) rv_gg = rv_ga = 0; }
+                else if (rv_gopen && rv_genv < 600 && rv_gt <= 0) rv_gopen = 0;
+            }
+        }
+        if (rv_mq8) {                      /* mod: a slow chorus on the tail */
+            int32_t t = (int32_t)(rv_mph >> 16) - 32768, mm, a, b;
+            uint32_t pl, pr, ip, fr;
+            rv_mph += rv_mphinc;
+            t = (t < 0 ? -t : t) * 2 - 32768;
+            mm = (t * rv_mq8) >> 15;
+            rv_mb[2 * rv_mw] = (int16_t)ol;
+            rv_mb[2 * rv_mw + 1] = (int16_t)orr;
+            pl = (uint32_t)(rv_mc8 + mm);
+            pr = (uint32_t)(rv_mc8 - mm);
+            ip = pl >> 8; fr = pl & 255;
+            a = rv_mb[2 * ((rv_mw - ip) & (RV_MN - 1))]; b = rv_mb[2 * ((rv_mw - ip - 1) & (RV_MN - 1))];
+            ol = (ol + a + (((b - a) * (int32_t)fr) >> 8)) >> 1;
+            ip = pr >> 8; fr = pr & 255;
+            a = rv_mb[2 * ((rv_mw - ip) & (RV_MN - 1)) + 1]; b = rv_mb[2 * ((rv_mw - ip - 1) & (RV_MN - 1)) + 1];
+            orr = (orr + a + (((b - a) * (int32_t)fr) >> 8)) >> 1;
+            rv_mw = (rv_mw + 1) & (RV_MN - 1);
+        }
+        {
+            int32_t l2 = mq15(mq15(ol, rv_w1) + mq15(orr, rv_w2), rv_gain);
+            orr = mq15(mq15(orr, rv_w1) + mq15(ol, rv_w2), rv_gain);
+            ol = l2;
+        }
+        if (rv_ghold) {                    /* gated / reverse envelope */
+            if (rv_gt > 0) {
+                rv_gt--;
+                if (rv_grev) { rv_ga += rv_gstep; rv_gg = rv_ga >> 8; if (rv_gg > 32768) rv_gg = 32768; }
+                else rv_gg = 32768;
+                if (!rv_gt && rv_grev) rv_gg = 0;      /* reverse: stops dead */
+            } else if (rv_gg > 0) {
+                rv_gg -= rv_grel;
+                if (rv_gg < 0) rv_gg = 0;
+            }
+            ol = mq15(ol, rv_gg);
+            orr = mq15(orr, rv_gg);
+        }
+        o[0] = ol;
+        o[1] = orr;
+    }
+}
+
+static void rv_part(const int32_t *x, int32_t *o, uint32_t n)
+{
+    int32_t *s = rv_s;
+    uint32_t i, k;
+    /* a look at the link about every 2500 cycles: in a part of up to 24 frames after 4 comb sums, 2 allpasses, 2 comb
+     * runs; in a longer one (44.1 kHz) twice as often */
+    uint32_t big = n > 24;
+    for (i = 0; i < RV_NC; i++) {          /* the tail: the combs' oldest samples, summed */
+        rv_comb_sum(&rv_cl[i], s, n, i == 0);
+        rv_comb_sum(&rv_cr[i], s + 1, n, i == 0);
+        if (big || (i & 1)) rv_io();
+    }
+    for (k = 0; k < 2 * n; k++) o[k] = sat16(s[k]);
+    for (i = 0; i < RV_NA; i++) {          /* through the allpasses */
+        rv_ap_run(&rv_al[i], o, n);
+        if (big) rv_io();
+        rv_ap_run(&rv_ar[i], o + 1, n);
+        rv_io();
+    }
+    rv_input(x, o, s, n);                  /* the input (the shimmer from the tail) */
+    rv_io();
+    for (i = 0; i < RV_NC; i++) {          /* the combs' writes */
+        rv_comb_run(&rv_cl[i], s, n);
+        if (big) rv_io();
+        rv_comb_run(&rv_cr[i], s, n);
+        rv_io();
+    }
+    rv_output(x, o, n);
+    rv_io();
+}
+
+/* a block: rv_x[k] the mono send (16-bit range, the caller's), o[2 k], o[2 k + 1] the stereo out; n <= FX_BLOCK */
+static void rv_block(int32_t *o, uint32_t n)
+{
+    uint32_t k = 0;
+    while (k < n) {
+        uint32_t m = n - k < rv_nmax ? n - k : rv_nmax;
+        rv_part(rv_x + k, o + 2 * k, m);
+        k += m;
+    }
 }

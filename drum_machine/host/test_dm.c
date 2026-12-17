@@ -309,9 +309,9 @@ static void test_stream(void)
         engine_trigger(0, 127, 0);
         render_cmp(b, frames, 1, 64);
         {
-            uint32_t pe, ph;
-            engine_prefetch_state(&pe, &ph);
-            CHECK(ph > 0 && pe == 0, "%s: prefetch hits %u errors %u", t[n].f, ph, pe);
+            uint32_t ph;
+            engine_prefetch_state(&ph);
+            CHECK(ph > 0, "%s: prefetch hits %u", t[n].f, ph);
         }
         engine_prefetch_on(0);
         d = diff(a, b, frames);
@@ -1983,7 +1983,7 @@ int main(void)
     {   /* RAM voices (pitch, reverse, region, loop) through the prefetch: same output */
         static int32_t pa[2 * 20000], pb[2 * 20000];
         int pass, d;
-        uint32_t pe, ph;
+        uint32_t ph;
         engine_set_poly(16);
         for (pass = 0; pass < 2; pass++) {
             engine_kill_all();
@@ -1992,10 +1992,10 @@ int main(void)
             engine_trigger(13, 100, 3);
             render_cmp(pass ? pb : pa, 20000, 0, 64);
         }
-        engine_prefetch_state(&pe, &ph);
+        engine_prefetch_state(&ph);
         engine_prefetch_on(0);
         d = diff(pa, pb, 20000);
-        CHECK(d < 0 && ph > 0 && !pe, "prefetch RAM voices: differ at %d, hits %u", d, ph);
+        CHECK(d < 0 && ph > 0, "prefetch RAM voices: differ at %d, hits %u", d, ph);
         printf("prefetch: 9 RAM voices same output, %u spans from the copy\n", ph);
         engine_kill_all();
     }

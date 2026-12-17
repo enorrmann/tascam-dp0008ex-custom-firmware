@@ -67,12 +67,13 @@ static int32_t dl_d8, dl_fbk, dl_k, dl_gain, dl_lpl, dl_lpr, dl_wow8, dl_cho8, d
 static uint32_t dl_ph, dl_phinc, dl_ph2, dl_phinc2;
 static int32_t dl_mask = -1, dl_dec = 1, dl_hc, dl_hl, dl_hr;
 static struct ps dl_ps[2];
+static void (*dl_io)(void);
 static int32_t dl_semis, dl_deg, dl_pc;     /* scale walk: degree, samples into this pass */
 static int32_t dl_tk, dl_thp, dl_tl, dl_tr, dl_hpl, dl_hpr;   /* tilt: coef, high-pass?, states */
 static int32_t dl_frz, dl_duckq, dl_env, dl_envrel;
 static uint32_t dl_rc, dl_rinv;             /* reverse: position in the block, 2^24 / block */
 
-static int32_t dl_scale_pos(int sc, int32_t i)
+FX_COLD static int32_t dl_scale_pos(int sc, int32_t i)
 {
     int32_t n = dl_sc_n[sc], o = 0;
     while (i < 0) { i += n; o -= 12; }
@@ -103,7 +104,7 @@ static void dl_pass(void)
     ps_set(&dl_ps[1], s);
 }
 
-static void dl_update(void)
+FX_COLD static void dl_update(void)
 {
     int32_t d, t;
     dl_md = dl_par[DL_TYPE];
@@ -115,7 +116,7 @@ static void dl_update(void)
     }
     dl_wow8 = dl_md == DLT_TAPE ? (int32_t)((ms_samples(3, dl_dv) * (uint32_t)pctq(dl_par[DL_WOW])) >> 7) : 0;
     dl_cho8 = (int32_t)((ms_samples(2, dl_dv) * (uint32_t)pctq(dl_par[DL_CHORUS])) >> 7);
-    if (d < 2) d = 2;
+    if (d < 2 + ((dl_wow8 + dl_cho8) >> 8) + 1) d = 2 + ((dl_wow8 + dl_cho8) >> 8) + 1;   /* (the read never ahead of the write) */
     if (d + ((dl_wow8 + dl_cho8) >> 8) + 2 > (int32_t)dl_len - 1) d = (int32_t)dl_len - 3 - ((dl_wow8 + dl_cho8) >> 8);
     if (dl_md == DLT_REVERSE && 2 * d + 4 > (int32_t)dl_len) d = ((int32_t)dl_len - 4) >> 1;
     dl_d8 = d << 8;
@@ -142,10 +143,11 @@ static void dl_update(void)
 }
 
 /* the line takes what is left (bytes = h->avail()) */
-static int dl_init(const struct fx_host *h, const struct fx_param *defs)
+FX_COLD static int dl_init(const struct fx_host *h, const struct fx_param *defs)
 {
     uint32_t i, av;
     dl_dv = h->div;
+    dl_io = h->io;
     for (i = 0; i < 2; i++) {          /* pitch shifter lines (small: the smaller pool first) */
         dl_ps[i].b = (int16_t *)h->alloc(PS_N * 2);
         if (!dl_ps[i].b) return -1;
@@ -163,7 +165,7 @@ static int dl_init(const struct fx_host *h, const struct fx_param *defs)
     return 0;
 }
 
-static void dl_set(uint32_t id, int32_t v)
+FX_COLD static void dl_set(uint32_t id, int32_t v)
 {
     if (id >= DL_NP) return;
     dl_par[id] = v;
@@ -289,5 +291,21 @@ static inline void dl_run(int32_t inl, int32_t inr, int32_t *outl, int32_t *outr
         }
         *outl = mq15(dl, g);
         *outr = mq15(dr, g);
+    }
+}
+
+/* a block (kernel 1.58, FXH_BLOCK): its frames in order (the echo may be shorter than the block), a look at the link
+ * every 8 (the costliest frame, the pitch shifter's, ~500 cycles); o may be in */
+static void dl_block(const int32_t *in, int32_t *o, uint32_t n)
+{
+    while (n) {
+        uint32_t m = n < 8 ? n : 8;
+        n -= m;
+        do {
+            dl_run(in[0], in[1], &o[0], &o[1]);
+            in += 2;
+            o += 2;
+        } while (--m);
+        dl_io();
     }
 }

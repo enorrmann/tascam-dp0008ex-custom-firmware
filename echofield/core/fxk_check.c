@@ -1,22 +1,35 @@
 /* SPDX-License-Identifier: MIT
  * ECHOFIELD DP-008EX: a set of the per-sample loops (core/fxk.h's
- * fxk_fns) against their C models, on the unit at boot (ef_emac_select:
- * qemu cannot check the EMAC loops, so the chip does, before they are
- * used).  Random blocks of each stage inside the ranges the engine gives
+ * fxk_fns) against their C models, on the unit at boot in a CHECK=1 build
+ * (ef_emac_check: qemu's EMAC differs, the chip tells; a mismatch stops the
+ * app), and under qemu on the EMAC model (tools/bench/bootcheck.sh).  Random blocks of each stage inside the ranges the engine gives
  * them (and their edges), as tools/bench/fx_check.c and grain_check.c.
- * Boot only: its buffers are in SDRAM.
+ * Boot only: its buffers are in SDRAM.  The tape line is filled once and
+ * then kept (what in writes, 64 random words a block): it is compared where
+ * in wrote each block, and whole every 32 blocks and at the end (a stray
+ * write stays until then).  Was 5.9 s of the boot, refilled and compared
+ * whole each block with a divide a word (OPTIMIZATIONS.md §2b).
  */
 #include <stdint.h>
 #include "fxk.h"
 
 static uint32_t ck_s = 12345;
-static uint32_t rnd(void) { ck_s ^= ck_s << 13; ck_s ^= ck_s >> 17; ck_s ^= ck_s << 5; return ck_s; }
-static int32_t rr(int32_t lo, int32_t hi)              /* lo .. hi, the ends more often */
+#define CK_INL static inline __attribute__((always_inline))   /* (a call: ~200 cycles, the state in the SDRAM) */
+CK_INL uint32_t rnd(void) { uint32_t x = ck_s; x ^= x << 13; x ^= x >> 17; x ^= x << 5; ck_s = x; return x; }
+CK_INL uint32_t below(uint32_t n)                      /* 0 .. n - 1 with no divide (divu.l: 35 cycles) */
 {
-    uint32_t k = rnd() % 16u;
+    uint32_t m = n - 1, v;
+    if (!n) return rnd();
+    m |= m >> 1; m |= m >> 2; m |= m >> 4; m |= m >> 8; m |= m >> 16;
+    do v = rnd() & m; while (v >= n);                  /* < 2 tries on average */
+    return v;
+}
+CK_INL int32_t rr(int32_t lo, int32_t hi)              /* lo .. hi, the ends more often */
+{
+    uint32_t k = rnd() & 15u;
     if (k == 0) return lo;
     if (k == 1) return hi;
-    return lo + (int32_t)(rnd() % (uint32_t)(hi - lo + 1));
+    return lo + (int32_t)below((uint32_t)(hi - lo) + 1u);
 }
 static int32_t L1[64], R1[64], L2[64], R2[64], tb1[2048], tb2[2048], rp[64], agv[64], t1[128], lr1[128], lr2[128],
                sd1[128], sd2[128];
@@ -61,11 +74,27 @@ void fxk_check(const struct fxk_fns *f, uint32_t blocks, uint32_t bad[6])
         a.dcx[0] = rr(-131071, 131071); a.dcx[1] = rr(-131071, 131071);
         a.dcy[0] = rr(-(1 << 27), 1 << 27); a.dcy[1] = rr(-(1 << 27), 1 << 27);
         a.tw = rnd() & FXK_TAPE_MASK8;
-        for (k = 0; k < 2048; k++) tb1[k] = tb2[k] = rr(-(1 << 18), 1 << 18);
+        if (!t)
+            for (k = 0; k < 2048; k++) tb1[k] = tb2[k] = rr(-(1 << 18), 1 << 18);
+        else
+            for (k = 0; k < 64; k++) { uint32_t i = rnd() & 2047u; tb1[i] = tb2[i] = rr(-(1 << 18), 1 << 18); }
         b = a;
         a.L = L1; a.R = R1; a.tb = tb1; b.L = L2; b.R = R2; b.tb = tb2;
         f->in(&a); fxk_in_c(&b);
-        if (!same(L1, L2, 64) || !same(R1, R2, 64) || !same(tb1, tb2, 2048) || !same_state(&a, &b)) bad[0]++;
+        {
+            uint32_t w = b.tw, ok = same(L1, L2, 64) && same(R1, R2, 64) && same_state(&a, &b);
+            if ((t & 31u) == 31u || t + 1 == blocks)
+                ok = ok && same(tb1, tb2, 2048);
+            else
+                for (k = 0; k < m && ok; k++) {        /* the frames in wrote, back from its end */
+                    w = (w - 8u) & FXK_TAPE_MASK8;
+                    ok = tb1[w >> 2] == tb2[w >> 2] && tb1[(w >> 2) + 1] == tb2[(w >> 2) + 1];
+                }
+            if (!ok) {
+                bad[0]++;
+                for (k = 0; k < 2048; k++) tb1[k] = tb2[k];
+            }
+        }
         /* tape (from equal inputs, whatever in gave) */
         for (k = 0; k < 64; k++) rp[k] = (int32_t)rnd(), agv[k] = rr(1, 32768);
         bus(1 << 18);
@@ -127,20 +156,20 @@ void fxk_check(const struct fxk_fns *f, uint32_t blocks, uint32_t bad[6])
         /* grains: ten runs of a random kind */
         for (k = 0; k < 10; k++) {
             struct grun ga, gb;
-            int tone = (int)(rnd() % 3u), rev = (int)(rnd() & 1u);
+            int tone = (int)(below(3u)), rev = (int)(rnd() & 1u);
             uint32_t q;
-            for (q = 0; q < 258; q++) gc[q] = (int16_t)rnd();
+            for (q = 0; q < 258; q += 2) { uint32_t v = rnd(); gc[q] = (int16_t)v; gc[q + 1] = (int16_t)(v >> 16); }
             ga.m = 1 + rnd() % 8u;
             ga.inc = (int32_t)(rnd() % (8u << 16)) + 1;   /* STEP_MAX at 22.05 kHz: 8.0 */
             if (rev) {
-                ga.p = (ga.m - 1u) * (uint32_t)ga.inc + rnd() % ((256u << 16) - (ga.m - 1u) * (uint32_t)ga.inc);
+                ga.p = (ga.m - 1u) * (uint32_t)ga.inc + below((256u << 16) - (ga.m - 1u) * (uint32_t)ga.inc);
                 ga.inc = -ga.inc;
             } else
-                ga.p = rnd() % ((256u << 16) - (ga.m - 1u) * (uint32_t)ga.inc);
-            ga.gl = (int32_t)(rnd() % 31131u); ga.gr = (int32_t)(rnd() % 31131u);
-            ga.dgl = ((int32_t)(rnd() % 31131u) - ga.gl) / (int32_t)ga.m;
-            ga.dgr = ((int32_t)(rnd() % 31131u) - ga.gr) / (int32_t)ga.m;
-            ga.z = (int32_t)(rnd() % 65536u) - 32768; ga.ta = (int32_t)(rnd() % 16385u);
+                ga.p = below((256u << 16) - (ga.m - 1u) * (uint32_t)ga.inc);
+            ga.gl = (int32_t)(below(31131u)); ga.gr = (int32_t)(below(31131u));
+            ga.dgl = ((int32_t)(below(31131u)) - ga.gl) / (int32_t)ga.m;
+            ga.dgr = ((int32_t)(below(31131u)) - ga.gr) / (int32_t)ga.m;
+            ga.z = (int32_t)(rnd() % 65536u) - 32768; ga.ta = (int32_t)(below(16385u));
             for (q = 0; q < 8; q++) L1[q] = L2[q] = (int32_t)rnd() >> 12, R1[q] = R2[q] = (int32_t)rnd() >> 12;
             gb = ga;
             ga.c = gb.c = gc; ga.L = L1; ga.R = R1; gb.L = L2; gb.R = R2;

@@ -2,6 +2,15 @@
 #include <string.h>
 #include <stdint.h>
 
+/* SDRAM has no cache and bursts only a 16-byte line a movem.l covers whole: 4 longs in 36 cycles against 4 x 24
+ * one by one (usbprobe EMUCAL movem_sdram*, PORTING.md rule 25). The copies below move whole lines by movem once
+ * the source is on a line; SRAM gains too (movem 5 cycles for 4 longs). */
+static inline void line_cp(uint8_t *d, const uint8_t *s)
+{
+    __asm volatile ("movem.l (%1),%%d0-%%d1/%%a0-%%a1\n\tmovem.l %%d0-%%d1/%%a0-%%a1,(%0)"
+                    : : "a"(d), "a"(s) : "d0", "d1", "a0", "a1", "memory");
+}
+
 void *memset(void *d, int c, size_t n)
 {
     uint8_t *p = d;
@@ -9,10 +18,14 @@ void *memset(void *d, int c, size_t n)
     v |= v << 8;
     v |= v << 16;
     while (n && ((uintptr_t)p & 3)) { *p++ = (uint8_t)c; n--; }
-    while (n >= 16) {
-        ((uint32_t *)p)[0] = v; ((uint32_t *)p)[1] = v;
-        ((uint32_t *)p)[2] = v; ((uint32_t *)p)[3] = v;
-        p += 16; n -= 16;
+    while (n >= 4 && ((uintptr_t)p & 15)) { *(uint32_t *)p = v; p += 4; n -= 4; }
+    if (n >= 16) {
+        register uint32_t r0 __asm("d0") = v, r1 __asm("d1") = v;
+        register uint32_t r2 __asm("a0") = v, r3 __asm("a1") = v;
+        do {
+            __asm volatile ("movem.l %%d0-%%d1/%%a0-%%a1,(%0)" : : "a"(p), "d"(r0), "d"(r1), "a"(r2), "a"(r3) : "memory");
+            p += 16; n -= 16;
+        } while (n >= 16);
     }
     while (n >= 4) { *(uint32_t *)p = v; p += 4; n -= 4; }
     while (n--) *p++ = (uint8_t)c;
@@ -23,15 +36,14 @@ void *memcpy(void *d, const void *s, size_t n)
 {
     uint8_t *dp = d;
     const uint8_t *sp = s;
-    if ((((uintptr_t)dp | (uintptr_t)sp) & 3) == 0) {
-        while (n >= 16) {
-            ((uint32_t *)dp)[0] = ((const uint32_t *)sp)[0];
-            ((uint32_t *)dp)[1] = ((const uint32_t *)sp)[1];
-            ((uint32_t *)dp)[2] = ((const uint32_t *)sp)[2];
-            ((uint32_t *)dp)[3] = ((const uint32_t *)sp)[3];
-            dp += 16; sp += 16; n -= 16;
-        }
+    if ((((uintptr_t)dp ^ (uintptr_t)sp) & 3) == 0) {     /* the same alignment: bytes to a long, longs to a line */
+        while (n && ((uintptr_t)sp & 3)) { *dp++ = *sp++; n--; }
+        while (n >= 4 && ((uintptr_t)sp & 15)) { *(uint32_t *)dp = *(const uint32_t *)sp; dp += 4; sp += 4; n -= 4; }
+        while (n >= 16) { line_cp(dp, sp); dp += 16; sp += 16; n -= 16; }
         while (n >= 4) { *(uint32_t *)dp = *(const uint32_t *)sp; dp += 4; sp += 4; n -= 4; }
+    } else if ((((uintptr_t)dp ^ (uintptr_t)sp) & 1) == 0) {   /* the same parity: words */
+        if (n && ((uintptr_t)sp & 1)) { *dp++ = *sp++; n--; }
+        while (n >= 2) { *(uint16_t *)dp = *(const uint16_t *)sp; dp += 2; sp += 2; n -= 2; }
     }
     while (n--) *dp++ = *sp++;
     return d;
@@ -51,6 +63,9 @@ void *memmove(void *d, const void *s, size_t n)
 int memcmp(const void *a, const void *b, size_t n)
 {
     const uint8_t *x = a, *y = b;
+    if ((((uintptr_t)x | (uintptr_t)y) & 3) == 0)          /* longs while they are equal, then the byte that differs */
+        for (; n >= 4 && *(const uint32_t *)x == *(const uint32_t *)y; n -= 4, x += 4, y += 4)
+            ;
     for (; n; n--, x++, y++)
         if (*x != *y) return *x - *y;
     return 0;

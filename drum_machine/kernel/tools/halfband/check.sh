@@ -7,7 +7,7 @@ K=$H/../..
 R=$K/../..
 O=${TMPDIR:-/tmp}/halfband.$$
 mkdir -p "$O"
-m68k-linux-gnu-gcc -mcpu=5249 -nostdlib -static -ffreestanding -fno-builtin -O2 -w -I"$K/dsplib" \
+m68k-linux-gnu-gcc -mcpu=5249 -malign-int -nostdlib -static -ffreestanding -fno-builtin -O2 -w -I"$K/dsplib" \
     -Wa,-I"$K/dsplib" -Wa,--defsym,EMAC_SIM=1 -o "$O/c" "$R/jt4000/tools/bench/rt.c" "$H/check.c" \
     "$K/tools/emacsim/emac_sim.c" -lgcc
 qemu-m68k -cpu cfv4e "$O/c"

@@ -20,7 +20,7 @@ B       := build
 INC := -Iinclude/libc -Iinclude -Iconfig -Iport \
        -Ithird_party/freertos/include -Ithird_party/fatfs
 
-CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc \
+CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc \
           -isystem $(GCCINC) $(INC) \
           -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
           -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \

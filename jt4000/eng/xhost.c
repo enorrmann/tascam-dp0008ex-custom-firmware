@@ -25,7 +25,8 @@ static int32_t oz[4] XD_DATA;                /* the output's state, Q24 */
 #define ANA_SMOOTH C31(0.474412)             /* the SDK's 0.01 a sample: 1 - 0.99^64 a block */
 static int32_t master = 32767;               /* Q15 */
 static volatile int32_t s_on, s_rev, s_dly, s_mode = 3;   /* the sends: see xh_send */
-static volatile int32_t f_rev, f_dly;                        /* xh_fx_send, Q15 */
+static volatile int32_t f_rev, f_dly, f_aux;                 /* xh_fx_send, xh_fx_aux, Q15 */
+int32_t *volatile xh_auxp;
 static volatile uint8_t s_b;                                 /* xh_send_b */
 static int32_t bfb[64], bx[3];                               /* send_b: the block, the last three samples, Q24 */
 volatile uint8_t xh_own_fx;
@@ -125,6 +126,7 @@ void xh_fx_send(int32_t rev_q24, int32_t dly_q24)
     f_rev = xclamp(rev_q24, 0, X1) >> 9;
     f_dly = xclamp(dly_q24, 0, X1) >> 9;
 }
+void xh_fx_aux(int32_t q24) { f_aux = xclamp(q24, 0, X1) >> 9; }
 
 static int mode_keyed(void) { return S->keyed && s_mode == 3; }
 
@@ -181,6 +183,13 @@ XD_CODE void xh_render(int32_t *lr, int32_t *send, uint32_t frames)
         }
     }
     xd_macsr_put(old);
+    if (xh_auxp) {                                           /* the third send: the output before the sends' modes */
+        int32_t g = xh_own_fx ? f_aux : 0, *p = xh_auxp;
+        if (g > 32767) g = 32767;
+        if (g)
+            for (i = 0; i < frames; i++) p[i] = dsp_mulq15(lr[2 * i], g);
+        xh_auxp = p + frames;
+    }
     if (send) sends(lr, send, frames, aux != 0, sb != 0);
 }
 
@@ -188,7 +197,7 @@ void xh_start(const struct xsdk *s)
 {
     S = s;
     s_on = 0;
-    f_rev = f_dly = 0;
+    f_rev = f_dly = f_aux = 0;
     xh_ctl = 0;
     s_mode = 1;
     xh_own_filter = 0;

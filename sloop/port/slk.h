@@ -62,9 +62,9 @@ typedef struct {
 
 extern slk_fns_t slk;
 extern const slk_fns_t slk_models, slk_ints, slk_emac;
-extern const char *slk_status;   /* "emac", "int (emac: n bad)" */
+extern const char *slk_status;   /* "emac"; CHECK=1 builds: the check's line (the chip's probes) */
 
-void slk_select(void);                                            /* boot: check the EMAC forms, pick */
+void slk_select(void);                                            /* boot: the EMAC forms; CHECK=1: checked */
 void slk_check(const slk_fns_t *f, uint32_t runs, uint32_t bad[5]);   /* against the models (after slk_tables) */
 void slk_tables(const int16_t *sine, const int16_t *steps, const int8_t *idxt, const int16_t *tanh);   /* the core's */
 

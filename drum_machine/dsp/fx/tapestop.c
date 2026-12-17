@@ -21,7 +21,7 @@ static const char curves[] = "linear|smooth";
 
 __attribute__((section(".fxhdr"), used))
 const struct fx_module fx_module = {
-    FX_MAGIC, FX_API, "tapestop", (uint32_t)_image_end, (uint32_t)_bss_end, NP, FXH_INSERT, 1,
+    FX_MAGIC, FX_API, "tapestop", FX_ADDR(_image_end), FX_ADDR(_bss_end), NP, FXH_INSERT | FXH_BLOCK, 1,
     {
         { "Stop",   0, 1, 0, FXU_LIST, 0, onoff },
         { "Brake",  50, 2000, 600, FXU_MS, 0, 0 },
@@ -35,6 +35,8 @@ const struct fx_module fx_module = {
 static int16_t *buf;                   /* L R pairs */
 static uint32_t len, wp, dv, st, rp, xf, xfn;   /* rp = read point, Q16 frames */
 static int32_t par[NP], sp, dsb, dss, gain;     /* speed Q16, steps */
+static uint32_t xq, xr, xq1, xr1;      /* the crossfade's gain xf 2^15 / xfn, stepped: quotient, remainder, their steps */
+static void (*io)(void);
 
 static uint32_t steps(int32_t ms)
 {
@@ -51,6 +53,9 @@ static int init(const struct fx_host *h)
     buf = (int16_t *)h->alloc(len * 4);
     if (!buf) return -1;
     xfn = ms_samples(20, dv);
+    xq1 = udiv(32768u, xfn);
+    xr1 = 32768u - xq1 * xfn;
+    io = h->io;
     for (i = 0; i < NP; i++) par[i] = fx_module.p[i].def;
     for (i = 0; i < NP; i++) set_param(i, par[i]);
     st = S_RUN;
@@ -66,7 +71,7 @@ static void set_param(uint32_t id, int32_t v)
             sp = 65536;
             st = S_BRAKE;
         } else if (st != S_RUN) {
-            if (par[P_START] <= 0) { st = S_XFADE; xf = 0; sp = 65536; rp = wp << 16; }
+            if (par[P_START] <= 0) { st = S_XFADE; xf = xq = xr = 0; sp = 65536; rp = wp << 16; }
             else { rp = (wp >= 2 ? wp - 2 : wp + len - 2) << 16; sp = 0; st = S_START; }
         }
     }
@@ -85,8 +90,28 @@ static inline void rd(uint32_t p16, int32_t *l, int32_t *r)
     *r = buf[2 * i + 1] + (((buf[2 * j + 1] - buf[2 * i + 1]) * (int32_t)fr) >> 8);
 }
 
+/* a block (FXH_BLOCK): the tape's write and the gain while it plays straight, else a frame at a time; a look at the
+ * link every 16 frames (~200 cycles each) */
 static void process(const int32_t *in, int32_t *out, uint32_t n)
 {
+    uint32_t k = 0;
+    while (st == S_RUN && n) {
+        uint32_t m = n < 16 ? n : 16, w = wp;
+        int16_t *b = buf;
+        n -= m;
+        do {
+            int32_t l = in[0], r = in[1];
+            b[2 * w] = (int16_t)sat16(l);
+            b[2 * w + 1] = (int16_t)sat16(r);
+            if (++w >= len) w = 0;
+            out[0] = mq15(l, gain);
+            out[1] = mq15(r, gain);
+            in += 2;
+            out += 2;
+        } while (--m);
+        wp = w;
+        io();
+    }
     while (n--) {
         int32_t l = in[0], r = in[1], tl, tr, v;
         buf[2 * wp] = (int16_t)sat16(l);
@@ -107,14 +132,17 @@ static void process(const int32_t *in, int32_t *out, uint32_t n)
                 if (sp <= 0) { sp = 0; st = S_STOPPED; }
             } else {
                 sp += dss;
-                if (sp >= 65536) { sp = 65536; st = S_XFADE; xf = 0; }
+                if (sp >= 65536) { sp = 65536; st = S_XFADE; xf = xq = xr = 0; }
             }
             break;
         case S_STOPPED:
             l = r = 0;
             break;
         case S_XFADE: {                    /* back to the live mix */
-            int32_t g = (int32_t)udiv(xf << 15, xfn);
+            int32_t g = (int32_t)xq;            /* = xf 2^15 / xfn */
+            xr += xr1;
+            xq += xq1;
+            if (xr >= xfn) { xr -= xfn; xq++; }
             rd(rp, &tl, &tr);
             rp += 65536;
             if ((rp >> 16) >= len) rp -= len << 16;
@@ -130,5 +158,6 @@ static void process(const int32_t *in, int32_t *out, uint32_t n)
         out[1] = mq15(r, gain);
         in += 2;
         out += 2;
+        if ((++k & 15) == 0) io();
     }
 }

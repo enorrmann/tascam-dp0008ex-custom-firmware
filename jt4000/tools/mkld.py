@@ -24,13 +24,13 @@ goes with its code into the SRAM0 overlay, back to its initial values when
 the engine starts (as at power on); the JT engine's stays in the SDRAM."""
 import sys
 
-OVL = ["bioswarm", "choir", "drone", "gatehouse", "groove", "override", "rungler",
+OVL = ["acid2", "bioswarm", "choir", "drone", "gatehouse", "groove", "override", "rungler",
        "soundbox", "speak", "spore", "strum", "zapbox", "wavetable"]
 SHARED = ["xdsp", "xhost"]
 OVL_AT, OVL_TOP = 0xA0012200, 0xA0017000      # above the DMA buffers, below the loader's trace word
 SH_AT, SH_TOP = 0xA001A200, 0xA001D000        # above the voice prefetch buffers (.sram1hi)
 
-CODE_ALL = ["acid", "wavetable", "drone", "soundbox", "gatehouse", "choir", "speak", "groove",
+CODE_ALL = ["acid", "acid2", "wavetable", "drone", "soundbox", "gatehouse", "choir", "speak", "groove",
             "strum", "rungler", "spore"]
 CODE_HOT = {"jt": "*core/synth.o", "trance": "*eng/trance*.o", "zapbox": "*eng/zapbox.o",
             "bioswarm": "*eng/bioswarm.o", "override": "*eng/override.o"}

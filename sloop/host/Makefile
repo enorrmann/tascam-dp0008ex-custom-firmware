@@ -6,12 +6,17 @@ TOP   := ../..
 FXD   := $(TOP)/drum_machine/dsp/fx
 FM1   ?= $(TOP)/../sloop-fm1
 GEN   := ../build/gen
+DSPLIB := $(TOP)/drum_machine/kernel/dsplib
 RGEN  := out/refgen
 
-all: sltest out/hostsim
+all: sltest chotest out/hostsim
 
 sltest: sltest.c ../port/*.c ../port/*.h ../core/*.c ../core/*.h ../dspfx/sloopfx.c $(GEN)/felucca_tables.h
 	$(CC) -O2 -g -w -DFX_HOST -I../port -I../core -I../../drum_machine/kernel/dsplib -I$(GEN) -I$(FXD) -o $@ sltest.c ../dspfx/sloopfx.c -lm
+
+# the chorus on the DSP against the one that ran on the main CPU before kernel 1.58, word for word
+chotest: chotest.c ../dspfx/sloopfx.c $(FXD)/fxapi.h $(GEN)/felucca_tables.h
+	$(CC) -O2 -g -w -DFX_HOST -I../../drum_machine/kernel/dsplib -I$(GEN) -I$(FXD) -o $@ chotest.c ../dspfx/sloopfx.c
 
 # the sequencer's data through a project file and back (seqtest.c)
 seqtest: seqtest.c ../port/*.c ../port/*.h ../core/*.c ../core/*.h $(GEN)/felucca_tables.h
@@ -55,13 +60,13 @@ out/hostsim: out/hostsim.c $(RGEN)/felucca_tables.h
 # unit benches of one rate-dependent block (README.md): the PHYS string at both rates, the DSP reverb against SLOOP's
 out/strt44: strt.c ../core/phys_dsp.c
 	@mkdir -p out
-	$(CC) -O2 -w -DFS=44100u -I../core -o $@ strt.c -lm
+	$(CC) -O2 -w -DFS=44100u -I../port -I../core -I$(DSPLIB) -o $@ strt.c -lm
 out/strt22: strt.c ../core/phys_dsp.c
 	@mkdir -p out
-	$(CC) -O2 -w -DFS=22050u -I../core -o $@ strt.c -lm
+	$(CC) -O2 -w -DFS=22050u -I../port -I../core -I$(DSPLIB) -o $@ strt.c -lm
 out/revt: revt.c ../dspfx/sloopfx.c
 	@mkdir -p out
-	$(CC) -O2 -w -I$(FXD) -I../dspfx -o $@ revt.c -lm
+	$(CC) -O2 -w -DFX_HOST -I$(FXD) -I../dspfx -I$(DSPLIB) -I$(GEN) -o $@ revt.c -lm
 benches: out/strt44 out/strt22 out/revt
 
 run: all

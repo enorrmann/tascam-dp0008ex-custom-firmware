@@ -40,7 +40,7 @@ typedef unsigned long    UBaseType_t;
     #error configTICK_TYPE_WIDTH_IN_BITS set to unsupported tick type width.
 #endif
 
-#define portBYTE_ALIGNMENT    4
+#define portBYTE_ALIGNMENT    16   /* a malloc on a 16-byte SDRAM line: movem bursts lines (PORTING.md rule 25) */
 #define portSTACK_GROWTH      ( -1 )
 #define portTICK_PERIOD_MS    ( ( TickType_t ) 1000 / configTICK_RATE_HZ )
 

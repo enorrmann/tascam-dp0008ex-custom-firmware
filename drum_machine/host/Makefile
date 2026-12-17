@@ -23,7 +23,7 @@ cf: test_mixspan_cf
 	qemu-m68k -cpu cfv4e ./test_mixspan_cf
 
 test_mixspan_cf: test_mixspan.c $(CORE)/mixspan_cf.S $(CORE)/mixspan_check.c $(CORE)/mixspan.h
-	$(CFCC) -mcpu=5249 -O2 -static -nostdlib -ffreestanding -fno-pic -I$(CORE) \
+	$(CFCC) -mcpu=5249 -malign-int -O2 -static -nostdlib -ffreestanding -fno-pic -I$(CORE) \
 	    -o $@ test_mixspan.c $(CORE)/mixspan_check.c $(CORE)/mixspan_cf.S
 
 .PHONY: cf

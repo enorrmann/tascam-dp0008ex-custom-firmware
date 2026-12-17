@@ -1,21 +1,18 @@
 /* the DSP module alone at 22 050 Hz: a sine burst in, the return out (WAV at 22 050 Hz)
  *   modtest <out.wav> <hz> [id=value ...]  (ids: the module's parameter numbers) */
 #include "common.h"
-#include "fxapi.h"
+#include "fxsim.h"
 char _image_end[4], _bss_end[4];
 extern const struct fx_module fx_module;
-static uint32_t ua, ub;
-static void *al(uint32_t n) { n = (n + 3) & ~3u; if (ub + n <= 17408) { ub += n; return calloc(1, n); } if (ua + n <= 73728) { ua += n; return calloc(1, n); } return 0; }
-static uint32_t av(void) { return 73728 - ua; }
+static struct fx_sim sim;                  /* the DSP runtime's host (fxsim.h) */
 int main(int argc, char **argv)
 {
-    struct fx_host h = {0};
     uint32_t i, N = 22050 * 4;
     int16_t *o = calloc(N, 4);
     double hz = atof(argv[2]), ph = 0;
     int k;
-    h.fs = 22050; h.div = 2; h.alloc = al; h.avail = av;
-    if (fx_module.init(&h)) return 1;
+    fx_sim_init(&sim, 2);
+    if (fx_module.init(&sim.h)) return 1;
     for (k = 3; k < argc; k++) fx_module.set_param((uint32_t)atoi(argv[k]), atoi(strchr(argv[k], '=') + 1));
     for (i = 0; i < N; i++) {
         int32_t io[2];

@@ -2,15 +2,11 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Effects: per-track DIST insert, then sends into three shared buses (chorus, tempo delay, reverb).
  * Stereo dry mix; the chorus and the reverb come back in stereo, the delay in the middle. */
-/* DP-008EX: the delay and the reverb run on the effects DSP (dspfx/sloopfx.c: fx_buses' code, its lines there), fed
- * by the send link (L: the reverb send, R: the delay send); the chorus stays here (a short line, in SRAM). */
+/* DP-008EX: the three buses run on the effects DSP (dspfx/sloopfx.c: fx_buses' code, its lines there), fed by the
+ * send link (L: the reverb send, R: the delay send) and its third send (the chorus, kernel 1.58 FXH_MUX; it ran here
+ * before: PORTING.md rule 26). */
 #define DLY_LEN 32768u           /* 1.49 s at 22.05 kHz (the DSP's line): 1/4 down to 41 BPM .. (clamped below) */
-#define CHO_LEN 1024u            /* 46 ms at 22.05 kHz */
 #define FX_H (FS * 2 == 44100)   /* (DP-008EX: 22.05 kHz, a per-sample one-pole's shift one less: the same Hz) */
-static int16_t cho_buf[CHO_LEN] SL_S1;   /* (DP-008EX: SRAM1, zeroed by sl_init: SRAM0 for the hot tables) */
-static struct {
-    uint32_t cho_w, cho_ph;
-} fx SL_S0;
 static volatile uint8_t rev_frz;         /* punch-in FREEZE (punch.c): the DSP's reverb holds (fx_dsp_params) */
 
 /* DIST: low cut -> drive (1x..8x, exponential) -> asymmetric soft clip
@@ -58,6 +54,8 @@ typedef struct {
     int32_t env;                        /* the peak the gain fits under LIM_T (LIM_T: none) */
     int32_t g;                          /* the gain at the end of the last block, Q15 (32768: 1) */
     uint32_t hold;                      /* blocks before the release starts (LIM_HOLD after a peak near env) */
+    int32_t pk_last;                    /* (DP-008EX) the peak of the last block in, when it filled the delay (pk_ok) */
+    uint32_t pk_ok;
 } lim_t;
 /* (2.6, a whistle on loud basses) the release waits LIM_HOLD blocks after the last peak near the envelope: a held bass
  * (down to ~29 Hz, a period under 35 ms) keeps one gain, instead of the gain dipping and creeping back at every cycle
@@ -70,16 +68,21 @@ static lim_t lim_dac SL_S1H, lim_usb = {.env = LIM_T, .g = 32768};   /* (DP-008E
 static void lim_block(lim_t *s, int32_t *l, int32_t *r, uint32_t n)
 {
     uint32_t i, w = s->w;
-    int32_t pk = 0, a, g0 = s->g, g1, dg, e = s->env;
-    for (i = 0; i < CTL; i++) {                         /* the samples going out now and the ones after them (the
+    int32_t pk = 0, pn = 0, a, g0 = s->g, g1, dg, e = s->env;
+    if (s->pk_ok)                                       /* (DP-008EX) the delay is the last block: its peak, kept */
+        pk = s->pk_last;
+    else
+        for (i = 0; i < CTL; i++) {                     /* the samples going out now and the ones after them (the
                                                          * rest of the delay, then this block): CTL ahead */
-        a = s->dl[i] < 0 ? -s->dl[i] : s->dl[i], pk = a > pk ? a : pk;
-        a = s->dr[i] < 0 ? -s->dr[i] : s->dr[i], pk = a > pk ? a : pk;
-    }
+            a = s->dl[i] < 0 ? -s->dl[i] : s->dl[i], pk = a > pk ? a : pk;
+            a = s->dr[i] < 0 ? -s->dr[i] : s->dr[i], pk = a > pk ? a : pk;
+        }
     for (i = 0; i < n; i++) {
-        a = l[i] < 0 ? -l[i] : l[i], pk = a > pk ? a : pk;
-        a = r[i] < 0 ? -r[i] : r[i], pk = a > pk ? a : pk;
+        a = l[i] < 0 ? -l[i] : l[i], pn = a > pn ? a : pn;
+        a = r[i] < 0 ? -r[i] : r[i], pn = a > pn ? a : pn;
     }
+    s->pk_last = pn, s->pk_ok = n == CTL;
+    pk = pn > pk ? pn : pk;
     if (sl_sge(pk, 17, e, 16))                          /* a peak within ~0.5 dB of the envelope: the hold again
                                                          * (DP-008EX: port/plat.h, no __muldi3 here and below) */
         s->hold = LIM_HOLD;
@@ -194,37 +197,7 @@ static uint32_t delay_samples(void)
     return s < 16u ? 16u : s >= DLY_LEN ? DLY_LEN - 1u : s;
 }
 
-/* the chorus for one block: its send in, wet out (stereo). Two modulated short delays, 5..15 ms (at 44.1 kHz: 400
- * samples + depth; here half the samples), the LFO half a turn apart: left and right move apart. The LFO is computed
- * per block and ramped: no sine per sample */
 #define HALF0(v) ((v) >= 0 ? (v) >> 1 : -(-(v) >> 1))   /* v / 2 towards zero */
-#define CHO_BASE ((uint32_t)400u * FS / 44100u)
-static SL_HOT void cho_bus(const int32_t *cho_in, int32_t *wet_l, int32_t *wet_r, uint32_t n)
-{
-    uint32_t i;
-    int32_t cdepth = song.g[G_CDEPTH] * 6 * (int32_t)FS / 44100;
-    int32_t ca0, ca1, cb0, cb1, dca, dcb;
-    {
-        int32_t s0 = osc_sine(fx.cho_ph), s1;
-        fx.cho_ph += LFO_INC[song.g[G_CRATE] & 127];
-        s1 = osc_sine(fx.cho_ph);
-        ca0 = (CHO_BASE << 8) + ((s0 + 32768) * cdepth >> 8), ca1 = (CHO_BASE << 8) + ((s1 + 32768) * cdepth >> 8);
-        cb0 = (CHO_BASE << 8) + ((32767 - s0) * cdepth >> 8), cb1 = (CHO_BASE << 8) + ((32767 - s1) * cdepth >> 8);
-        dca = (ca1 - ca0) >> CTL_LOG2, dcb = (cb1 - cb0) >> CTL_LOG2;
-    }
-    for (i = 0; i < n; i++) {
-        cho_buf[fx.cho_w & (CHO_LEN - 1u)] = (int16_t)clamp(cho_in[i] >> 1, -32768, 32767);
-        {
-            int32_t r0 = ca0 + dca * (int32_t)i, r1 = cb0 + dcb * (int32_t)i;
-            uint32_t i0 = (uint32_t)r0 >> 8, i1 = (uint32_t)r1 >> 8;
-            int32_t c0 = cho_buf[(fx.cho_w - i0) & (CHO_LEN - 1u)], c1 = cho_buf[(fx.cho_w - i0 - 1u) & (CHO_LEN - 1u)];
-            int32_t d0 = cho_buf[(fx.cho_w - i1) & (CHO_LEN - 1u)], d1 = cho_buf[(fx.cho_w - i1 - 1u) & (CHO_LEN - 1u)];
-            wet_l[i] = (c0 + (((c1 - c0) * (r0 & 255)) >> 8)) << 1;
-            wet_r[i] = (d0 + (((d1 - d0) * (r1 & 255)) >> 8)) << 1;
-        }
-        fx.cho_w++;
-    }
-}
 
 /* a one-pole coefficient set for 44.1 kHz (Q15) at FS: 1 - (1 - a)^(44100 / FS) (FS 22050: squared) */
 static int32_t pole_fs(int32_t a)
@@ -236,7 +209,7 @@ static int32_t pole_fs(int32_t a)
 }
 /* the DSP module's parameters (dspfx/sloopfx.c P_*) as fx_buses computed them: delay time (samples, less the send /
  * return latency lat), feedback (ECHO THROW: at least 70 %), color, mix; the reverb's loop gain, damping; FREEZE */
-enum { FXP_DTIME, FXP_DFB, FXP_DCOL, FXP_DMIX, FXP_RG, FXP_RLPK, FXP_FRZ, FXP_FGAIN, FXP_N };
+enum { FXP_DTIME, FXP_DFB, FXP_DCOL, FXP_DMIX, FXP_RG, FXP_RLPK, FXP_FRZ, FXP_FGAIN, FXP_CRATE, FXP_CDEPTH, FXP_N };
 static void fx_dsp_params(int32_t *v, int32_t lat)
 {
     int32_t dl = (int32_t)delay_samples() - lat, fb = song.g[G_DFDBK] * 230;
@@ -250,6 +223,8 @@ static void fx_dsp_params(int32_t *v, int32_t lat)
     v[FXP_RLPK] = pole_fs(32767 - song.g[G_RDAMP] * 200);
     v[FXP_FRZ] = rev_frz;
     v[FXP_FGAIN] = 4096;                                /* (the held reverb x 4 on its halved lines: as loud as before) */
+    v[FXP_CRATE] = song.g[G_CRATE] & 127;               /* the chorus: its LFO (LFO_INC's index), its depth */
+    v[FXP_CDEPTH] = song.g[G_CDEPTH] * 6 * (int32_t)FS / 44100;
 }
 
 /* one block of the whole mix (shared with tests/hostsim.c): events -> each part
@@ -1115,13 +1090,13 @@ static void texture_mix(int32_t *l, int32_t *r, uint32_t n)
 }
 
 /* DP-008EX: SLOOP's mix_block in two halves around the effects DSP (the kernel at 22.05 kHz, port/plat.h):
- *   mix_render  events -> each part -> the drums -> TEXTURE, FREEZE's feed, the chorus: the dry mix out at half level
- *               (24-bit scale: Q15 << 7), the sends to the DSP (L: reverb, R: delay; 16-bit << 8)
+ *   mix_render  events -> each part -> the drums -> TEXTURE, FREEZE's feed: the dry mix out at half level
+ *               (24-bit scale: Q15 << 7), the sends to the DSP (L: reverb, R: delay; 16-bit << 8; aux: the chorus, as
+ *               its line takes it, << 8)
  *   (kernel)    + the DSP's return (the delay and the reverb at half level)
  *   mix_post    the sum doubled -> DUST -> the punch-ins -> the DJ filter -> MASTER -> DC / low cut -> limiter -> knee
  * n <= CTL frames, interleaved L R. */
-static int32_t wet_l[CTL] SL_S1H, wet_r[CTL] SL_S1H;
-static void mix_render(int32_t *lr, int32_t *send, uint32_t n)
+static void mix_render(int32_t *lr, int32_t *send, int32_t *aux, uint32_t n)
 {
     uint32_t i;
     int32_t *mix_l = acc[0].l, *mix_r = acc[0].r;
@@ -1142,19 +1117,21 @@ static void mix_render(int32_t *lr, int32_t *send, uint32_t n)
     texture_mix(mix_l, mix_r, n);
     SLP_MARK(SLP_TX);
     punch_freeze_feed(acc[0].sr, mix_l, mix_r, n);     /* punch-in FREEZE: the whole dry mix into the held reverb */
-    cho_bus(acc[0].sc, wet_l, wet_r, n);
-    if (rev_frz) {                                      /* FREEZE: the dry mix fades out under the held reverb */
+    if (rev_frz) {                                      /* FREEZE: the dry mix (and the chorus) fade out under the held reverb */
         int32_t c = punch.t < PX_FRZ_CAP ? (int32_t)(punch.t << 2) : 32767;
         int32_t k = 32767 - c;
         for (i = 0; i < n; i++) {
-            mix_l[i] = ((mix_l[i] + wet_l[i]) >> 3) * (k >> 3) >> 9;
-            mix_r[i] = ((mix_r[i] + wet_r[i]) >> 3) * (k >> 3) >> 9;
-            wet_l[i] = wet_r[i] = 0;
+            mix_l[i] = (mix_l[i] >> 3) * (k >> 3) >> 9;
+            mix_r[i] = (mix_r[i] >> 3) * (k >> 3) >> 9;
+            acc[0].sc[i] = (acc[0].sc[i] >> 3) * (k >> 3) >> 9;
         }
     }
+    if (aux)
+        for (i = 0; i < n; i++)
+            aux[i] = clamp(acc[0].sc[i] >> 1, -32768, 32767) << 8;   /* (as the chorus' line takes it) */
     for (i = 0; i < n; i++) {
-        lr[2u * i] = (mix_l[i] + wet_l[i]) << 7;
-        lr[2u * i + 1u] = (mix_r[i] + wet_r[i]) << 7;
+        lr[2u * i] = mix_l[i] << 7;
+        lr[2u * i + 1u] = mix_r[i] << 7;
         send[2u * i] = clamp(mulq15(acc[0].sr[i], 13000), -32768, 32767) << 8;
         send[2u * i + 1u] = clamp(acc[0].sd[i] >> 1, -32768, 32767) << 8;
     }

@@ -7,6 +7,8 @@
 #   make host       PC tests (host/: the core at 22.05 kHz, the DSP module against SLOOP's own buses)
 #   make clean
 #   LOG=1           kernel log (/KERNEL.LOG, /AUDIO.LOG, Log in the system menu) and /SLOOP/CPU.LOG (ui/cpulog.c)
+#                   and the boot checks (CHECK=1: the emulator's smoke test reads their "slk:" line)
+#   CHECK=1         the boot checks of the EMAC forms (kernel.h BOOTCHECK): a mismatch stops the app
 #
 # Needs: binutils-m68k-linux-gnu gcc-m68k-linux-gnu python3 (numpy for the sample sets).
 
@@ -32,7 +34,7 @@ INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/port \
        -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs -I$(K)/dsplib \
        -I$(FXD) -Iport -Icore -Iui -I$(GEN)
 
-CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
+CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
           -isystem $(GCCINC) $(INC) \
           -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
           -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \
@@ -44,10 +46,15 @@ ifneq ($(LOG),1)
 CFLAGS += -DDM_NOLOG
 else
 CFLAGS += -DSL_CPULOG -DDM_RTSTATS       # /SLOOP/CPU.LOG, a line a second (ui/cpulog.c), with each task's time
+CHECK := 1
+endif
+ifeq ($(CHECK),1)
+CFLAGS += -DDM_BOOTCHECK
+DSPFX_DEF += -DFX_BOOTCHECK
 endif
 
 # ---- kernel (shared with the drum machine) ----
-KERNEL_C := main.c cpu.c log.c printf.c libc.c panic.c qspi.c lcd.c gfx.c panel.c \
+KERNEL_C := main.c cpu.c log.c printf.c libc.c dmacopy.c panic.c qspi.c lcd.c gfx.c panel.c \
             sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspfx.c uikit.c sys.c \
             dsplib_init.c kfile.c ctl.c fxui.c
 DSPLIB_C := fltemac.c flttab.c dsptab.c dsputil.c
@@ -112,13 +119,13 @@ $(GEN)/felucca_fm6.h: tools/gen_fm6_patches.py
 	python3 $< $@
 
 # ---- DSP blobs: the kernel's prebuilt ones (kernel/blobs) + the effects runtime, built here ----
-DSPP_CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdlib -fno-pic \
+DSPP_CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdlib -fno-pic \
                -fomit-frame-pointer -fno-asynchronous-unwind-tables -Wall -Wextra
 DSPFX_CFLAGS := $(DSPP_CFLAGS) -O2 -I$(FXD) -I$(K)/dsplib -fno-tree-loop-distribute-patterns -fno-common
 $(B)/dsp/dsp_fxrt.bin: $(FXD)/rt_start.S $(FXD)/rt.c $(FXD)/rt.ld $(FXD)/fxapi.h
 	@mkdir -p $(B)/dsp
 	$(CC) $(DSPFX_CFLAGS) -c $(FXD)/rt_start.S -o $(B)/dsp/fxrt_start.o
-	$(CC) $(DSPFX_CFLAGS) -c $(FXD)/rt.c -o $(B)/dsp/fxrt.o
+	$(CC) $(DSPFX_CFLAGS) $(DSPFX_DEF) -c $(FXD)/rt.c -o $(B)/dsp/fxrt.o
 	$(LD) -T $(FXD)/rt.ld -o $(B)/dsp/fxrt.elf $(B)/dsp/fxrt_start.o $(B)/dsp/fxrt.o
 	$(OBJCOPY) -O binary $(B)/dsp/fxrt.elf $@
 
@@ -127,9 +134,9 @@ $(B)/k/src/dsp_blobs.o: $(K)/src/dsp_blobs.S $(B)/dsp/dsp_fxrt.bin $(wildcard $(
 	$(CC) $(ASFLAGS) -Wa,-I$(DM) -c $< -o $@
 
 # the send effects (the delay, the FDN reverb, FREEZE): a module on the effects DSP
-$(B)/dsp/efx_sloopfx.bin: dspfx/sloopfx.c $(FXD)/mod.ld $(FXD)/fxapi.h $(FXD)/fxlib.h
+$(B)/dsp/efx_sloopfx.bin: dspfx/sloopfx.c $(FXD)/mod.ld $(FXD)/fxapi.h $(FXD)/fxlib.h $(K)/dsplib/cfint.h $(B)/gen/felucca_tables.h
 	@mkdir -p $(B)/dsp
-	$(CC) $(DSPFX_CFLAGS) -c $< -o $(B)/dsp/efx_sloopfx.o
+	$(CC) $(DSPFX_CFLAGS) -I$(B)/gen -c $< -o $(B)/dsp/efx_sloopfx.o
 	$(LD) -T $(FXD)/mod.ld -o $(B)/dsp/efx_sloopfx.elf $(B)/dsp/efx_sloopfx.o
 	$(OBJCOPY) -O binary -j .text $(B)/dsp/efx_sloopfx.elf $@
 	@! $(CROSS)objdump -d $(B)/dsp/efx_sloopfx.elf | grep -E '\s(div|rem)[su]' || (echo "divide in DSP module"; false)
@@ -158,10 +165,16 @@ $(B)/hot.txt: $(B)/sl0.elf tools/hotdata.py Makefile
 $(B)/port/sloop_hot.o: $(B)/port/sloop.o $(B)/hot.txt
 	$(OBJCOPY) @$(B)/hot.txt $< $@
 
-$(B)/sl.elf: $(OBJ) $(K)/kernel.ld
-	$(LD) -T $(K)/kernel.ld --gc-sections -nostdlib -Map $(B)/sl.map -o $@ $(OBJ)
+# the engines' per-sample functions copied to SRAM at run time (core/engines.c eng_code, PORTING.md rule 24): their
+# sizes from the first link, each checked position independent (tools/ovl.py)
+$(B)/ovl.txt: $(B)/sl0.elf tools/ovl.py
+	python3 tools/ovl.py $< $(B)/port/sloop.o > $@
+
+$(B)/sl.elf: $(OBJ) $(K)/kernel.ld $(B)/ovl.txt
+	$(LD) -T $(K)/kernel.ld --gc-sections -nostdlib -Map $(B)/sl.map @$(B)/ovl.txt -o $@ $(OBJ)
 	$(SIZE) $@
 	@python3 tools/sramsize.py $@
+	@python3 tools/ovl.py --check $@
 
 $(B)/sl.bin: $(B)/sl.elf
 	$(OBJCOPY) -O binary $< $@

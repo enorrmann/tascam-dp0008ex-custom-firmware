@@ -30,14 +30,19 @@
 #include <string.h>
 #include "xeng.h"
 #include "dsplib.h"
+#include "cfint.h"
 #include "trance_riffs.h"
 
 #if defined(__mcoldfire__)
 #define TR_CODE __attribute__((section(".ovl.text"), noinline, optimize("O2", "no-tree-loop-distribute-patterns")))   /* SRAM0 while TRANCE plays (tools/mkld.py); -O2: -Os spills the loops' registers */
 #define TR_DATA __attribute__((section(".ovl.data"), aligned(4)))
-#define COLD    __attribute__((noinline))                /* once per block: stays in SDRAM */
+#define COLD    __attribute__((noinline))                /* rarely: stays in SDRAM */
+#define WARM    __attribute__((section(".ovl.text"), noinline))   /* once per block: in the SRAM0 overlay too, at -Os
+                                                         * (from SDRAM every block refilled its I-cache lines: code in SRAM
+                                                         * is worth 10-25 % on the chip, PORTING.md rule 23) */
 #else
 #define COLD
+#define WARM
 #define TR_CODE
 #define TR_DATA
 #endif
@@ -145,13 +150,16 @@ static const struct xeng_page PAGES[] = {
 
 /* ---------------------------------------------------------------- */
 /* integer maths for the setup (no FPU) */
-static int32_t mul_sh(int32_t a, int32_t b, int sh)    /* (a * b) >> sh, 1 <= sh <= 32, towards 0 */
+COLD static int32_t mul_sh(int32_t a, int32_t b, int sh)    /* (a * b) >> sh, 1 <= sh <= 32, towards 0 */
 {
     uint32_t ua = a < 0 ? 0u - (uint32_t)a : (uint32_t)a, ub = b < 0 ? 0u - (uint32_t)b : (uint32_t)b;
     uint32_t hi = dsp_umulh(ua, ub), lo = ua * ub;
     uint32_t r = sh == 32 ? hi : (hi << (32 - sh)) | (lo >> sh);
     return (a ^ b) < 0 ? -(int32_t)r : (int32_t)r;
 }
+
+/* the same on the EMAC (fractional mode: EMAC_FRAC), for the block's control (svf_coefs, saw_incs) */
+#define mul_she(a, b, sh) cf_esmulshz((a), (b), (sh))
 
 static uint32_t exp2_q(int32_t x_q16, int q)        /* 2^(x / 65536) in Q q (saturates) */
 {
@@ -213,27 +221,25 @@ static int32_t coef_step(int32_t c)
     return ONE30 - k;
 }
 
-/* (x * c) >> 30, c in 0..2^30 */
+/* (x * c) >> 30 towards zero, c in 0..2^30: on the EMAC (kernel cfint.h's cf_esmulshz, word for word
+ * dsp_umulh's form: one mac.l and one muls.l for its four muls.l; 6 a sample in fx and reverb_next).
+ * mulq30, mulq30r and mul_she need the EMAC's fractional mode: tr_render and tr_trk_note set it (EMAC_FRAC)
+ * for their whole run, the only ways in (the init's coef_* use mul_sh, in C). On the PC: the C models. */
+#define EMAC_FRAC(call) do { uint32_t m_ = cf_emac_frac(); call; cf_emac_restore(m_); } while (0)
 static inline int32_t mulq30(int32_t x, int32_t c)
 {
-    uint32_t ux;
-    int32_t r;
     if (c >= ONE30) return x;
-    ux = x < 0 ? 0u - (uint32_t)x : (uint32_t)x;
-    r = (int32_t)dsp_umulh(ux, (uint32_t)c << 2);
-    return x < 0 ? -r : r;
+    return cf_esmulshz(x, c, 30);
 }
 
 /* the same, rounded: for the envelopes and glides, whose steps get down to a
  * few units and would otherwise lag the float original's */
-static inline int32_t mulq30r(int32_t x, int32_t c)
+static inline int32_t mulq30r(int32_t x, int32_t c)   /* |x| < 2^31: round(|x| c / 2^30) with x's sign */
 {
-    uint32_t ux, cc;
-    int32_t r;
+    int32_t ux, r;
     if (c >= ONE30) return x;
-    ux = x < 0 ? 0u - (uint32_t)x : (uint32_t)x;
-    cc = (uint32_t)c << 2;
-    r = (int32_t)(dsp_umulh(ux, cc) + ((ux * cc) >> 31));
+    ux = x < 0 ? -x : x;
+    r = cf_esmulsh(ux, c, 30) + (int32_t)((uint32_t)ux * (uint32_t)c >> 29 & 1u);   /* + the half: bit 29 */
     return x < 0 ? -r : r;
 }
 
@@ -426,7 +432,7 @@ void tr_vca_c(const int32_t *t, int32_t *mx, uint32_t n, int32_t g, int32_t dg, 
 void tr_svf_vca_c(int32_t *t, int32_t *mx, uint32_t n, int32_t *st, const struct flt_svf *k,
                   int32_t g, int32_t dg, uint32_t left, const int32_t *edg)
 {
-    (flt_svf ? flt_svf : flt_svf_c)(t, n, st, k, FSVF_LPF);
+    flt_svf(t, n, st, k, FSVF_LPF);
     tr_vca_c(t, mx, n, g, dg, left, edg);
 }
 
@@ -439,8 +445,13 @@ void tr_svf_vca_emac(int32_t *t, int32_t *mx, uint32_t n, int32_t *st, const str
                      int32_t g, int32_t dg, uint32_t left, const int32_t *edg);
 _Static_assert(ESTEP == 8, "trance_cf.S: tr_svf_vca_emac's step is 8 frames");
 #endif
-static tr_super_fn tr_super TR_DATA = tr_super_c;   /* in use: the EMAC ones once checked (tr_init) */
+#if defined(__mcoldfire__) && !defined(CF_NO_EMAC) && !defined(XBENCH)   /* (XBENCH: the C models, trance_bench_emac) */
+static tr_super_fn tr_super TR_DATA = tr_super_emac;   /* the EMAC loops: checked on the chip (OPTIMIZATIONS.md §2c) */
+static tr_svf_vca_fn tr_svf_vca TR_DATA = tr_svf_vca_emac;
+#else
+static tr_super_fn tr_super TR_DATA = tr_super_c;
 static tr_svf_vca_fn tr_svf_vca TR_DATA = tr_svf_vca_c;
+#endif
 
 static inline int32_t square20(uint32_t p, uint32_t inc, uint32_t d)
 {
@@ -815,7 +826,7 @@ COLD static void drain(void)
     }
 }
 
-COLD static void svf_coefs(struct voice *x, int32_t cut_q16)
+WARM static void svf_coefs(struct voice *x, int32_t cut_q16)
 {
     uint32_t inc = dsp_pitch_inc(cut_q16), xq, g24;
     int32_t x2, p, g30, g12, kg, h;
@@ -823,10 +834,10 @@ COLD static void svf_coefs(struct voice *x, int32_t cut_q16)
     if (xq > 1288490189u) xq = 1288490189u;                      /* 1.2 */
     if (xq < 536871u) xq = 536871u;                              /* 0.0005 */
     x2 = mulq30((int32_t)xq, (int32_t)xq);                       /* <= 1.44 */
-    p = 143165577 + mul_sh(x2, 57947370, 30);                    /* 2/15 + x2 c3 */
-    p = 357913941 + mul_sh(x2, p, 30);                           /* 1/3 + ... */
-    p = (ONE30 >> 1) + (mul_sh(x2, p, 30) >> 1);                 /* (1 + ...) / 2, Q30 */
-    g30 = mul_sh((int32_t)xq, p, 31);                            /* tan(x), Q28 (<= 2.4) */
+    p = 143165577 + mul_she(x2, 57947370, 30);                    /* 2/15 + x2 c3 */
+    p = 357913941 + mul_she(x2, p, 30);                           /* 1/3 + ... */
+    p = (ONE30 >> 1) + (mul_she(x2, p, 30) >> 1);                 /* (1 + ...) / 2, Q30 */
+    g30 = mul_she((int32_t)xq, p, 31);                            /* tan(x), Q28 (<= 2.4) */
     g24 = (uint32_t)g30 >> 4;
     g12 = (int32_t)(g24 >> 12);
     kg = P.k12 + g12;
@@ -844,12 +855,12 @@ COLD static void saw_incs(uint32_t *inc, uint32_t inc0)   /* the 7 saws' increme
 {
     int k;
     for (k = 0; k < SAWS; k++) {
-        int32_t f = mul_sh(SPREADS_Q15[k], P.detune, 15);       /* Q31 */
-        inc[k] = inc0 + (uint32_t)mul_sh((int32_t)(inc0 >> 1), f, 30);
+        int32_t f = mul_she(SPREADS_Q15[k], P.detune, 15);       /* Q31 */
+        inc[k] = inc0 + (uint32_t)mul_she((int32_t)(inc0 >> 1), f, 30);
     }
 }
 
-COLD static void voice_block(struct voice *x)
+WARM static void voice_block(struct voice *x)
 {
     uint32_t inc0 = dsp_pitch_inc(x->note + P.octave);
     int j, det = P.detune != x->det;
@@ -866,7 +877,7 @@ COLD static void voice_block(struct voice *x)
 
 /* this block's pitch and filter of a voice */
 static int32_t lfo_mod;                                          /* Q15 */
-COLD static void voice_ctl(struct voice *x)
+WARM static void voice_ctl(struct voice *x)
 {
     voice_block(x);
     svf_coefs(x, P.cut_note + mulq30(P.env_amount, x->fenv.level) + dsp_mulq15(P.lfo_cut, lfo_mod)
@@ -1066,7 +1077,9 @@ static int tr_trk(void) { return V[PLAY] == PLAY_TRACKER; }
  * paraphonic; other notes get their own (polyphonic) */
 #define TRK_TRACKS_MAX 8
 static struct { int8_t v; uint32_t age, blk; } trk_last[TRK_TRACKS_MAX];
-static void tr_trk_note(int note, int vel, int track, int chord)
+static void trk_note(int note, int vel, int track, int chord);
+static void tr_trk_note(int note, int vel, int track, int chord) { EMAC_FRAC(trk_note(note, vel, track, chord)); }
+static void trk_note(int note, int vel, int track, int chord)
 {
     int v;
     if (note < 0 || note > 127) return;
@@ -1095,8 +1108,9 @@ static void tr_trk_tempo(int bpm, int restart)
     }
 }
 
-static void tr_render(int32_t *lr, int32_t *send, uint32_t frames)
+COLD static void tr_render(int32_t *lr, int32_t *send, uint32_t frames)
 {
+    uint32_t emac = cf_emac_frac();                              /* mulq30 & co. (EMAC_FRAC) */
     while (frames) {
         uint32_t m = frames > BLOCK ? BLOCK : frames;
         render_block(lr, send, m);
@@ -1104,6 +1118,7 @@ static void tr_render(int32_t *lr, int32_t *send, uint32_t frames)
         if (send) send += 2 * m;
         frames -= m;
     }
+    cf_emac_restore(emac);
 }
 
 /* ---------------------------------------------------------------- */
@@ -1118,6 +1133,15 @@ static void tr_apply(void)
     n.detune = d * d * 75162;                                    /* d^2 x 0.35, Q31 */
     n.centre = n.mode == OSC_SUPER ? 32767 - s * 18022 / 100 : 32767;   /* 1 - 0.55 s */
     n.side = n.mode == OSC_SUPER ? s * 13763 / 100 : 0;         /* 0.42 s */
+    if (n.side > 0) {   /* the SDK's gains at constant power (the saws' fundamentals beat: their powers add), as one
+                         * saw's: c^2 + 6 s^2 was 0.62 at spread 25, 0.79 at 50, 1.26 at 100 (-2 .. +1 dB) */
+        uint32_t p = (uint32_t)(n.centre * n.centre) + 6u * (uint32_t)(n.side * n.side), r = 0, b = 1u << 30;   /* Q30 */
+        while (b > p) b >>= 2;                                   /* r = sqrt(p), Q15 */
+        for (; b; b >>= 2)
+            if (p >= r + b) { p -= r + b; r = (r >> 1) + b; } else r >>= 1;
+        n.centre = (int32_t)(((uint32_t)n.centre << 15) / r);
+        n.side = (int32_t)(((uint32_t)n.side << 15) / r);
+    }
     n.sub = V[SUB] * 32767 / 100;
     n.noise = V[NOISE] * 19661 / 100;                            /* 0.6 V */
     n.octave = 12 * V[OCTAVE] * 65536;
@@ -1201,10 +1225,9 @@ static void tr_draw(int y0, int y1)
 #define TR_UI 0, 0
 #endif
 
-#if defined(__mcoldfire__)
-/* the EMAC loops against their C models, on random cases (as dsplib_init
- * the kernel's filters: qemu's EMAC differs, only the unit can tell):
- * the mismatching cases, 0 = bit-identical */
+#if defined(__mcoldfire__) && (defined(DM_BOOTCHECK) || defined(XBENCH))
+/* the EMAC loops against their C models, on random cases (CHECK=1 builds, at boot: qemu's EMAC differs, the unit
+ * tells): the mismatching cases, 0 = bit-identical */
 static int32_t ck_a[2 * BLOCK], ck_b[2 * BLOCK], ck_m[2 * BLOCK], ck_e[BLOCK / ESTEP + 1];
 COLD static uint32_t tr_emac_check(uint32_t cases)
 {
@@ -1257,15 +1280,8 @@ static void tr_init(uint32_t rate)
     int i, j, k;
     sr = rate;
     fxr = rate / 2;
-#if defined(__mcoldfire__)
-    {
-        uint32_t bad = tr_emac_check(300);
-        if (!bad) { tr_super = tr_super_emac; tr_svf_vca = tr_svf_vca_emac; }
-        else { tr_super = tr_super_c; tr_svf_vca = tr_svf_vca_c; }   /* bit-exact but slow: the CPU guard will cut voices */
-#if !defined(XBENCH)
-        klog("trance: EMAC saw/svf %s (%u bad)", bad ? "OFF, C models" : "on", (unsigned)bad);
-#endif
-    }
+#if defined(__mcoldfire__) && defined(DM_BOOTCHECK) && !defined(XBENCH)
+    BOOTCHECK("trance emac", tr_emac_check(300));          /* a mismatch stops the app: no C fallback */
 #endif
     k_rev = k_dly = 0;
     dsp_pitch_init(rate);

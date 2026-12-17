@@ -14,15 +14,28 @@
 
 /* ---- audio (the audio task) */
 void sl_init(void);
-void sl_render(int32_t *lr, int32_t *send, uint32_t frames);   /* dry at half level, sends L reverb R delay */
+/* dry at half level, sends L reverb R delay, aux (0 = none) the chorus send (the link's third, kernel 1.58) */
+void sl_render(int32_t *lr, int32_t *send, int32_t *aux, uint32_t frames);
 void sl_post(int32_t *lr, uint32_t frames);                    /* after the DSP's return: the master chain */
 void sl_poll(void);                  /* main loop, each pass: FM6's patch loads (PTCH turned; a sound changed under a
                                       * sounding note: its new notes wait for this, eng_fm6.c fm6_poll) */
 void sl_shed(uint32_t voices);       /* CPU guard: voices sounding at most (0 = no limit) */
+/* (DP-008EX) the CPU guard by cycles (core/voice.c voice_cost_cap): the voices may take cycles a block of 32 frames
+ * (0 = no limit), each at its engine's cost; a note that does not fit gives up a voice at its note-on */
+void sl_vcap(uint32_t cycles);
+uint32_t sl_vcost_now(void);         /* the voices sounding, at their engines' costs (cycles a block) */
+uint32_t sl_vcost(int engine);       /* an engine's voice, cycles a block */
+uint32_t sl_vcost_update(void);      /* the costs from the chip's profile since the last call; the engines' cycles */
 /* the render's time per section (us since boot): sequencer, parts 1-3, drums, texture, buses (chorus, sends),
  * punch-in / dust / dj filter, output (master, limiter); the CPU log (ui/app.c) */
 enum { SL_PR_EV, SL_PR_P1, SL_PR_P2, SL_PR_P3, SL_PR_DR, SL_PR_TX, SL_PR_BUS, SL_PR_PFX, SL_PR_OUT, SL_PR_N };
 void sl_prof(uint32_t *us);          /* SL_PR_N values */
+/* (DP-008EX) the engines' time (port/plat.h sl_ep): t[16] prof_t ticks (16 cycles) and n[16] voice-blocks by
+ * engine, ph[SL_EP_N] PHYS's phases (ticks) and its modes' cache hits / misses; all since boot */
+enum { SL_EP_BLK, SL_EP_RUN, SL_EP_OUT, SL_EP_HIT, SL_EP_MISS, SL_EP_N };
+void sl_eprof(uint32_t *t, uint32_t *n, uint32_t *ph);
+const char *sl_engine_name_i(int e);
+uint16_t sl_pt(void);
 int  sl_voices(int trk);             /* voices sounding (the drums: drum voices) */
 void sl_master(int v127);            /* the MASTER fader: the output level (a square law, as the FM-1's knob) */
 
@@ -137,10 +150,18 @@ void *sl_arr_data(void);
 void sl_arr_fix(void);                /* after a read: a bad song back to its defaults */
 
 /* ---- the DSP's parameters (dspfx/sloopfx.c P_*), lat: the send / return latency in render frames */
-#define SL_FXP_N 8
+#define SL_FXP_N 10
 void sl_fx_params(int16_t *v, int32_t lat);
 
 /* ---- samples (/SLOOP/SAMPLES.BIN, loaded by the UI) */
 uint32_t sl_samples_len(void);
 void sl_samples_set(const uint8_t *data);
+/* (DP-008EX) GRAIN's decoded samples: after the samples are read, sl_pcm_len() bytes (16-aligned, SDRAM) to
+ * sl_pcm_build, which decodes every built-in zone into it (~0.3 s). Until then GRAIN starts no grain */
+uint32_t sl_pcm_len(void);
+void sl_pcm_build(void *buf);
+/* (DP-008EX) GRAIN's load cap, Q16 source samples an output sample (the CPU guard); sl_grain_cap_max() the most */
+void sl_grain_cap(uint32_t q16);
+uint32_t sl_grain_cap_get(void);
+uint32_t sl_grain_cap_max(void);
 #endif

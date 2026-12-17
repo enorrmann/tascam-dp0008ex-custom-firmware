@@ -22,7 +22,7 @@ static const char onoff[] = "off|on";
 
 __attribute__((section(".fxhdr"), used))
 const struct fx_module fx_module = {
-    FX_MAGIC, FX_API, "granular", (uint32_t)_image_end, (uint32_t)_bss_end, NP, FXH_SEND_A, 1,
+    FX_MAGIC, FX_API, "granular", FX_ADDR(_image_end), FX_ADDR(_bss_end), NP, FXH_SEND_A | FXH_BLOCK, 1,
     {
         { "Size",    10, 500, 90, FXU_MS, 0, 0 },
         { "Density", 1, 50, 14, FXU_NONE, 0, 0 },
@@ -39,11 +39,12 @@ const struct fx_module fx_module = {
     init, set_param, process,
 };
 
-struct grain { uint32_t pos; int32_t step; uint32_t n, t, inv; int32_t gl, gr; int on; };
+struct grain { uint32_t pos; int32_t step; uint32_t n, t, inv, ti; int32_t gl, gr; int on; };   /* ti = t inv */
 static struct grain g[NG];
 static int16_t *buf;
 static uint32_t fs, mask, wp, dv, rng = 0x9e3779b9u, len_s, spread_s, interval, cnt;
 static int32_t par[NP], fbq, gain, lastm;
+static void (*io)(void);
 
 static void update(void)
 {
@@ -62,6 +63,7 @@ static int init(const struct fx_host *h)
     uint32_t sz = 1, av = h->avail() / 2, i;
     dv = h->div;
     fs = h->fs;
+    io = h->io;
     while (sz * 2 <= av && sz < 32768) sz *= 2;  /* power of two: 32768 = 0.74 s at 44.1 kHz */
     if (sz < 4096) return -1;
     buf = (int16_t *)h->alloc(sz * 2);
@@ -109,6 +111,7 @@ static void spawn(void)
         q->n = len_s;
         q->t = 0;
         q->inv = udiv(1u << 24, q->n);
+        q->ti = 0;
         if (!rev && st > 65536) {          /* faster than the writer: start further back */
             need = ((uint32_t)(st - 65536) >> 8) * (q->n >> 8) + 4;
             back += need;
@@ -123,8 +126,11 @@ static void spawn(void)
     }
 }
 
+/* a block (FXH_BLOCK): a frame at a time (the feedback writes the output back to the tape), a look at the link
+ * every 8 frames (~500 cycles each with the 8 grains) */
 static void process(const int32_t *in, int32_t *out, uint32_t n)
 {
+    uint32_t k = 0;
     while (n--) {
         int32_t x = (in[0] + in[1]) >> 1, ol = 0, orr = 0, i;
         if (!par[P_FREEZE]) {
@@ -144,12 +150,13 @@ static void process(const int32_t *in, int32_t *out, uint32_t n)
             fr = (q->pos >> 8) & 255;
             a = buf[ip]; b = buf[(ip + 1) & mask];
             y = a + (((b - a) * (int32_t)fr) >> 8);
-            xq = (q->t * q->inv) >> 8;     /* t / n, Q16 */
+            xq = q->ti >> 8;               /* t / n, Q16 (t inv, stepped) */
             w = (int32_t)(((xq >> 1) * ((65536 - xq) >> 1)) >> 13);   /* 4x(1-x), Q15 */
             y = mq15(y, w);
             ol += mq15(y, q->gl);
             orr += mq15(y, q->gr);
             q->pos += (uint32_t)q->step;
+            q->ti += q->inv;
             if (++q->t >= q->n) q->on = 0;
         }
         lastm = (ol + orr) >> 1;
@@ -157,5 +164,6 @@ static void process(const int32_t *in, int32_t *out, uint32_t n)
         out[1] = mq15(sat16(orr), gain);
         in += 2;
         out += 2;
+        if ((++k & 7) == 0) io();
     }
 }

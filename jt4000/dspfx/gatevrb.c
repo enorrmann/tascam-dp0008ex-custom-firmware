@@ -22,7 +22,7 @@ static const char shapes[] = "flat|nonlin|reverse";
 
 __attribute__((section(".fxhdr"), used))
 const struct fx_module fx_module = {
-    FX_MAGIC, FX_API, "gatevrb", (uint32_t)_image_end, (uint32_t)_bss_end, NP, FXH_SEND_A | FXH_SEND_B, 1,
+    FX_MAGIC, FX_API, "gatevrb", FX_ADDR(_image_end), FX_ADDR(_bss_end), NP, FXH_SEND_A | FXH_SEND_B | FXH_BLOCK, 1,
     {
         { "Decay", 0, 100, 60, FXU_PCT, 0, 0 },
         { "Damp", 0, 100, 40, FXU_PCT, 0, 0 },
@@ -48,6 +48,7 @@ static uint32_t lfo, lfo_inc;
 static int32_t c8, a8;                     /* the wobble: centre, depth (samples Q8) */
 static int32_t g, keep, mixq, depth, hold, step8, fallk, envc, shape;
 static int32_t env, el, timer;             /* env Q24 */
+static void (*io)(void);
 
 static uint32_t scaled(uint32_t n16)       /* 16 kHz samples -> this rate */
 {
@@ -80,6 +81,7 @@ static int init(const struct fx_host *h)
 {
     uint32_t i;
     dv = h->div;
+    io = h->io;
     for (i = 0; i < 4; i++) {
         len[i] = scaled(LINE16[i]);
         ln[i] = (int16_t *)h->alloc(len[i] * 2);
@@ -111,16 +113,19 @@ static inline int32_t allpass(int k, int32_t x)
     int32_t z = ap[k][aw[k]], v = x + mq15(z, 19661);
     ap[k][aw[k]] = (int16_t)sat16(v);
     if (++aw[k] >= alen[k]) aw[k] = 0;
-    return z - mulq(v, 19661);
+    return z - mulqe(v, 19661);
 }
 
+/* a block (FXH_BLOCK): a frame at a time (~1000 cycles), a look at the link every 4; the products by gains under
+ * 2^15 on the EMAC (mulqe), the others (the sine, gg, mixq: up to 2^15 and past) as before */
 static void process(const int32_t *in, int32_t *out, uint32_t n)
 {
+    uint32_t m = cf_emac_frac(), k = 0;
     while (n--) {
         int32_t x = in[0] * 8, o[4], sum, wob, pre, gg, y;
         int i;
         if (in[1] > 4096) { timer = hold; el = 0; }               /* the key: (re)open */
-        x = allpass(0, mulq(x, 9830));                             /* x 0.3 */
+        x = allpass(0, mulqe(x, 9830));                             /* x 0.3 */
         x = allpass(1, x);
         lfo += lfo_inc;
         wob = c8 + mulq(a8, sin15(lfo));
@@ -137,25 +142,27 @@ static void process(const int32_t *in, int32_t *out, uint32_t n)
         }
         sum = (o[0] + o[1] + o[2] + o[3]) >> 1;
         for (i = 0; i < 4; i++) {
-            lp[i] += mulq(o[i] - sum - lp[i], keep);
-            ln[i][w[i]] = (int16_t)sat16(x + mulq(lp[i], g));
+            lp[i] += mulqe(o[i] - sum - lp[i], keep);
+            ln[i][w[i]] = (int16_t)sat16(x + mulqe(lp[i], g));
             if (++w[i] >= len[i]) w[i] = 0;
         }
         pre = (o[0] - o[1] + o[2] - o[3]) >> 1;
         if (timer > 0) {                                           /* the gate (jt_gate) */
-            int32_t u = (el * step8) >> 8, t;
+            int32_t u = el >= hold ? 32768 : (el * step8) >> 8, t;   /* (el past a Hold shortened while open: no overflow) */
             if (u > 32768) u = 32768;
             if (shape == SH_NONLIN) t = 32768 - mq15(22938, u);
             else if (shape == SH_REVERSE) t = 4915 + mq15(27853, mq15(u, u));
             else t = 32768;
             timer--;
             el++;
-            env += mulq((t << 9) - env, envc);
-        } else env -= mulq(env, fallk);
+            env += mulqe((t << 9) - env, envc);
+        } else env -= mulqe(env, fallk);
         gg = 32768 - mq15(depth, 32768 - (env >> 9));
         y = mulq(mulq(pre, gg), mixq);
         out[0] = out[1] = y;
         in += 2;
         out += 2;
+        if ((++k & 3) == 0) io();
     }
+    cf_emac_restore(m);
 }

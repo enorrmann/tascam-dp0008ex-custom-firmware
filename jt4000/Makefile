@@ -27,7 +27,7 @@ INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/port \
        -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs -I$(K)/dsplib \
        -I$(DM)/dsp/fx -Icore -Iui -Ieng -I$(TOP)/tracker
 
-CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
+CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
           -isystem $(GCCINC) $(INC) \
           -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
           -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \
@@ -37,13 +37,20 @@ ASFLAGS := -mcpu=5249 $(INC) -MMD -MP
 ifneq ($(LOG),1)
 CFLAGS += -DDM_NOLOG
 endif
+# CHECK=1: the boot checks of the EMAC loops (kernel.h BOOTCHECK): after a change to a loop or to the compiler flags,
+# once on the unit; a mismatch stops the app.  "make clean" after switching.
+CFLAGS += -DAUDIO_AUX_SRAM1M      # the kernel's third send (audio.c): SRAM1's high area is full here, its middle free
+ifeq ($(CHECK),1)
+CFLAGS += -DDM_BOOTCHECK
+DSPFX_DEF += -DFX_BOOTCHECK
+endif
 ifeq ($(TEST),1)
 CFLAGS += -DDM_TEST
-DSPFX_DEF := -DFX_STATS
+DSPFX_DEF += -DFX_STATS
 endif
 
 # ---- kernel (shared with the drum machine) ----
-KERNEL_C := main.c cpu.c log.c printf.c libc.c panic.c qspi.c lcd.c gfx.c panel.c \
+KERNEL_C := main.c cpu.c log.c printf.c libc.c dmacopy.c panic.c qspi.c lcd.c gfx.c panel.c \
             sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspfx.c uikit.c sys.c \
             dsplib_init.c kfile.c ctl.c fxui.c
 ifeq ($(TEST),1)
@@ -60,9 +67,9 @@ KSRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S $(K)/dsplib/
 # ---- application ----
 # the ported engines in the build (the JT-4000 engine always is); the rest
 # stay in eng/, out of the image.  All of them:
-#   trance acid wavetable drone soundbox gatehouse choir speak groove strum
+#   trance acid acid2 wavetable drone soundbox gatehouse choir speak groove strum
 #   rungler spore zapbox bioswarm override
-ENGINES ?= trance acid wavetable soundbox
+ENGINES ?= trance acid acid2 wavetable soundbox
 ENG_UP  := $(shell echo $(ENGINES) | tr a-z A-Z)
 CFLAGS  += $(addprefix -DENG_,$(ENG_UP))
 ENG_STAMP := $(B)/engines.txt                # rebuilt when the list changes
@@ -110,9 +117,9 @@ $(B)/eng/%.o: eng/%.S
 
 # DSP blobs: the prebuilt ones of the kernel (kernel/blobs, paths relative
 # to the drum machine folder) + the effects runtime, built here
-DSPP_CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdlib -fno-pic \
+DSPP_CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdlib -fno-pic \
                -fomit-frame-pointer -fno-asynchronous-unwind-tables -Wall -Wextra
-DSPFX_CFLAGS := $(DSPP_CFLAGS) -O2 -I$(DM)/dsp/fx -fno-tree-loop-distribute-patterns -fno-common
+DSPFX_CFLAGS := $(DSPP_CFLAGS) -O2 -I$(DM)/dsp/fx -I$(K)/dsplib -fno-tree-loop-distribute-patterns -fno-common
 FXD := $(DM)/dsp/fx
 $(B)/dsp/dsp_fxrt.bin: $(FXD)/rt_start.S $(FXD)/rt.c $(FXD)/rt.ld $(FXD)/fxapi.h
 	@mkdir -p $(B)/dsp
@@ -126,8 +133,8 @@ $(B)/k/src/dsp_blobs.o: $(K)/src/dsp_blobs.S $(B)/dsp/dsp_fxrt.bin $(wildcard $(
 	$(CC) $(ASFLAGS) -Wa,-I$(DM) -c $< -o $@
 
 # the engines' own DSP effect modules (dspfx/, built as the kernel's dsp/fx ones)
-JFX := gatevrb spiral
-$(B)/dsp/jfx_%.bin: dspfx/%.c dspfx/jtfx.h $(FXD)/mod.ld $(FXD)/fxapi.h $(FXD)/fxlib.h
+JFX := gatevrb spiral sbgrains
+$(B)/dsp/jfx_%.bin: dspfx/%.c dspfx/jtfx.h $(FXD)/mod.ld $(FXD)/fxapi.h $(FXD)/fxlib.h $(FXD)/rev_core.h $(FXD)/dly_core.h $(K)/dsplib/cfint.h
 	@mkdir -p $(B)/dsp
 	$(CC) $(DSPFX_CFLAGS) -c $< -o $(B)/dsp/jfx_$*.o
 	$(LD) -T $(FXD)/mod.ld -o $(B)/dsp/jfx_$*.elf $(B)/dsp/jfx_$*.o

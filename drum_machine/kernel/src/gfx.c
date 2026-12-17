@@ -54,32 +54,84 @@ void gfx_pixel(int x, int y, int on)
         lcd_fb[y >> 3][x] &= (uint8_t)~(1 << (y & 7));
 }
 
+/* rows y..y+h-1 clipped, columns x..x+w-1 clipped: for each page touched, the byte mask of its rows, then
+ * op on every column (2.0: a byte per column and page, not a call per pixel) */
+enum { OP_CLR, OP_SET, OP_XOR };
+static void span(int x, int y, int w, int h, int op)
+{
+    int p, p0, p1, x1 = x + w, y1 = y + h;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x1 > LCD_W) x1 = LCD_W;
+    if (y1 > LCD_H) y1 = LCD_H;
+    if (x >= x1 || y >= y1)
+        return;
+    p0 = y >> 3, p1 = (y1 - 1) >> 3;
+    for (p = p0; p <= p1; p++) {
+        uint8_t m = 0xff, *d = &lcd_fb[p][x], *e = &lcd_fb[p][x1];
+        if (p == p0) m &= (uint8_t)(0xff << (y & 7));
+        if (p == p1) m &= (uint8_t)(0xff >> (7 - ((y1 - 1) & 7)));
+        if (m == 0xff && op != OP_XOR) {
+            memset(d, op == OP_SET ? 0xff : 0, (size_t)(e - d));
+            continue;
+        }
+        if (op == OP_SET)
+            for (; d < e; d++) *d |= m;
+        else if (op == OP_CLR)
+            for (m = (uint8_t)~m; d < e; d++) *d &= m;
+        else
+            for (; d < e; d++) *d ^= m;
+    }
+}
+
 void gfx_fill(int x, int y, int w, int h, int on)
 {
-    int i, j;
-    if (!(y & 7) && !(h & 7) && x >= 0 && w > 0 && x + w <= LCD_W && y >= 0 && y + h <= LCD_H) {
-        for (j = y >> 3; j < (y + h) >> 3; j++)          /* whole pages: bytes */
-            memset(&lcd_fb[j][x], on ? 0xff : 0, (size_t)w);
-        return;
-    }
-    for (j = y; j < y + h; j++)
-        for (i = x; i < x + w; i++)
-            gfx_pixel(i, j, on);
+    span(x, y, w, h, on ? OP_SET : OP_CLR);
 }
 
 void gfx_invert(int x, int y, int w, int h)
 {
-    int i, j;
-    if (!(y & 7) && !(h & 7) && x >= 0 && w > 0 && x + w <= LCD_W && y >= 0 && y + h <= LCD_H) {
-        for (j = y >> 3; j < (y + h) >> 3; j++)          /* whole pages: bytes */
-            for (i = x; i < x + w; i++)
-                lcd_fb[j][i] ^= 0xff;
-        return;
+    span(x, y, w, h, OP_XOR);
+}
+
+void gfx_vline(int x, int y, int h)
+{
+    span(x, y, 1, h, OP_SET);
+}
+
+/* a bitmap in the LCD's layout (column bytes, bit 0 = top; ceil(h / 8) rows of w bytes) at any x, y, clipped:
+ * GFX_COPY replaces the w x h box, GFX_OR sets, GFX_XOR inverts (sprites, animations) */
+void gfx_blit(int x, int y, int w, int h, const uint8_t *src, int mode)
+{
+    int rows = (h + 7) >> 3, r, i, sh = y & 7, pg = y >> 3;
+    if (y < 0) { sh = ((y % 8) + 8) % 8; pg = (y - sh) / 8; }
+    for (r = 0; r < rows; r++) {
+        int hb = h - 8 * r;                          /* the rows of this source byte that exist */
+        uint8_t vm = (uint8_t)(hb >= 8 ? 0xff : (1u << hb) - 1u);
+        const uint8_t *sr = src + r * w;
+        int p = pg + r;
+        for (i = 0; i < w; i++) {
+            int cx = x + i;
+            uint16_t b, m;
+            if ((unsigned)cx >= LCD_W)
+                continue;
+            b = (uint16_t)((sr[i] & vm) << sh);
+            m = (uint16_t)(vm << sh);
+            if ((unsigned)p < LCD_H / 8) {
+                uint8_t *d = &lcd_fb[p][cx];
+                if (mode == GFX_COPY) *d = (uint8_t)((*d & ~m) | b);
+                else if (mode == GFX_OR) *d |= (uint8_t)b;
+                else *d ^= (uint8_t)b;
+            }
+            if (sh && (unsigned)(p + 1) < LCD_H / 8) {
+                uint8_t *d = &lcd_fb[p + 1][cx];
+                b >>= 8, m >>= 8;
+                if (mode == GFX_COPY) *d = (uint8_t)((*d & ~m) | b);
+                else if (mode == GFX_OR) *d |= (uint8_t)b;
+                else *d ^= (uint8_t)b;
+            }
+        }
     }
-    for (j = y; j < y + h; j++)
-        for (i = x; i < x + w; i++)
-            if ((unsigned)i < LCD_W && (unsigned)j < LCD_H)
-                lcd_fb[j >> 3][i] ^= (uint8_t)(1 << (j & 7));
 }
 
 void gfx_hline(int x, int y, int w)
@@ -103,7 +155,6 @@ static const uint8_t extra5x7[2][5] = {
 
 static void glyph(int x, int y, char c)
 {
-    int i, j;
     uint8_t ch = (uint8_t)c;
     const uint8_t *g;
     if (ch == 1 || ch == 2) {
@@ -118,11 +169,10 @@ static void glyph(int x, int y, char c)
         d[0] = g[0]; d[1] = g[1]; d[2] = g[2]; d[3] = g[3]; d[4] = g[4]; d[5] = 0;
         return;
     }
-    for (i = 0; i < 5; i++)
-        for (j = 0; j < 8; j++)
-            gfx_pixel(x + i, y + j, (g[i] >> j) & 1);
-    for (j = 0; j < 8; j++)
-        gfx_pixel(x + 5, y + j, 0);
+    {                                                /* any other place: the 6 x 8 cell, opaque, clipped */
+        uint8_t cell[6] = { g[0], g[1], g[2], g[3], g[4], 0 };
+        gfx_blit(x, y, 6, 8, cell, GFX_COPY);
+    }
 }
 
 int gfx_text(int x, int y, const char *s)

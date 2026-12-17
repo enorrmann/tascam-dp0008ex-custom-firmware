@@ -30,6 +30,16 @@ static void wav(const char *path, const int16_t *s, int n, int rate)
 static int16_t ref[32000 * SEC], mine[44100 * SEC];
 static int32_t lr[2 * 64];
 
+/* the port's supersaw at constant power (eng/trance.c tr_apply): the same on the SDK's gains */
+static void sdk_power(void)
+{
+    if (P.side > 0.0f) {
+        float g = 1.0f / sqrtf(P.centre * P.centre + 6.0f * P.side * P.side);
+        P.centre *= g;
+        P.side *= g;
+    }
+}
+
 static void sdk_run(int pre, int key, int play_off)
 {
     int i, b;
@@ -42,6 +52,7 @@ static void sdk_run(int pre, int key, int play_off)
     jt_tape_init(&tape, tape_buf, TAPE);
     load_preset(pre);
     if (play_off) { V[PLAY] = PLAY_OFF; apply(); }
+    sdk_power();
     for (b = 0; b < 32000 * SEC / 64; b++) {
         if (b == 0) key_down(key, 100);
         if (b == 500 * 2) key_up(key);              /* 2 s */

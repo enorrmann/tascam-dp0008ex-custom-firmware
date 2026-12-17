@@ -284,7 +284,7 @@ void jt_voices_kill(void)
 
 /* ---------------------------------------------------------------- */
 /* envelopes: attack linear, decay / release exponential (-60 dB in the time) */
-static void env_step(struct env *e, int a, int d, int s, int r, int n)
+JT_FAST_CODE static void env_step(struct env *e, int a, int d, int s, int r, int n)
 {
     int32_t t;
     if (a > 99) a = 0;
@@ -338,7 +338,7 @@ JT_INLINE int32_t blepc(uint32_t dist, uint32_t d)     /* (1 - dist / dt)^2 x A,
  * these add the rest there, visiting each edge once (one divide to find
  * it).  p = the phase relative to the edge, g x the polyBLEP (Q15) is
  * added after it and subtracted before it, as the per-sample tests did. */
-static void blep_edges(int32_t *o, int n, uint32_t p, uint32_t inc, uint32_t d, int32_t g)
+JT_FAST_CODE static void blep_edges(int32_t *o, int n, uint32_t p, uint32_t inc, uint32_t d, int32_t g)
 {
     int i = 0;
     uint32_t j;
@@ -369,7 +369,7 @@ static void blep_edges(int32_t *o, int n, uint32_t p, uint32_t inc, uint32_t d, 
 /* polyBLAMP at a corner of the triangle (slope change 2 A_FS / 2^31 per
  * phase unit): (1 - |t|)^3 / 6 x the slope change per sample, either side;
  * sign +1 at the bottom (the band-limited corner is rounder: higher) */
-static void blamp_corners(int32_t *o, int n, uint32_t p, uint32_t inc, uint32_t d, int sign)
+JT_FAST_CODE static void blamp_corners(int32_t *o, int n, uint32_t p, uint32_t inc, uint32_t d, int sign)
 {
     int i = 0;
     uint32_t j, dist;
@@ -750,7 +750,7 @@ static void guard(uint32_t us, uint32_t frames)
     }
 }
 
-void jt_engine_render(int32_t *lr, int32_t *send, uint32_t frames)
+JT_FAST_CODE void jt_engine_render(int32_t *lr, int32_t *send, uint32_t frames)
 {
     uint32_t pos = 0;
     if (!S.p) {

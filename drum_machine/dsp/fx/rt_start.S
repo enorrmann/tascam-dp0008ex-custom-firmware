@@ -12,13 +12,17 @@ _start:
         movec   %d0,%vbr
         lea     0x700000,%a0
         lea     exc_catch,%a1
-        moveq   #2,%d0                  /* vectors 2..63 */
+        moveq   #2,%d0                  /* vectors 2..255 (rt_main sets 24 and the link's) */
 1:      move.l  %a1,(%a0,%d0.l*4)
         addq.l  #1,%d0
-        cmpi.l  #64,%d0
+        cmpi.l  #256,%d0
         bne.s   1b
         jsr     rt_main
 2:      bra.s   2b
+
+        .global spur_isr
+spur_isr:                               /* a spurious interrupt: nothing to do */
+        rte
 
         .global exc_catch, exc_fmt, exc_pc
 exc_catch:

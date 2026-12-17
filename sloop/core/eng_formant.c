@@ -136,11 +136,13 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     /* SHIFT (semitones) and FOLOW (key tracking around C4, fixed), one ratio for all four */
     ratio = fmt_ratio(p[P_E3] * 16 + ((FMT_FOLOW * (v->pitch_cur - 60 * 16) * 516) >> 16));   /* FOLOW / 127 */
     bws = fmt_ratio((64 - p[P_E6]) * 4);                /* Q: bandwidth x2.5 .. x0.4 */
-    f0 = (uint32_t)(((uint64_t)inc * ((uint32_t)FS * 16u)) >> 32);   /* F0 in Hz * 16 */
+    f0 = cf_umulh(inc, (uint32_t)FS * 16u);            /* F0 in Hz * 16 (DP-008EX: the products below in cfint.h, the
+                                                         * same bits: no __muldi3, PORTING.md rule 12) */
     for (j = 0; j < 3; j++) {
         int32_t f = fa[j] + (((fb[j] - fa[j]) * k) >> 15), b = ba[j] + (((bb[j] - ba[j]) * k) >> 15);
-        f = (int32_t)(((int64_t)f * ratio) >> 16);
-        b = (int32_t)(((((int64_t)b * ratio) >> 16) * bws) >> 16);
+        f = cf_esmulsh(f, (int32_t)ratio, 16);
+        b = cf_esmulsh(cf_esmulsh(b, (int32_t)ratio, 16), (int32_t)bws, 16);   /* (b ratio >> 16 < 2^31: a band
+                                                         * under 2^15, ratio under 2^16 x 16) */
         if (j == 0 && (uint32_t)f < f0 + (f0 >> 4) && f > 0) {   /* sung high: F1 follows F0 (sopranos do), */
             b = (int32_t)(((int64_t)b * (int32_t)(f0 + (f0 >> 4))) / f);   /* same Q: no boom on the fundamental */
             f = (int32_t)(f0 + (f0 >> 4));
@@ -151,8 +153,8 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     fres_coef(&r1, (uint32_t)fa[0], (uint32_t)ba[0]);
     fres_coef(&r2, (uint32_t)fa[1], (uint32_t)ba[1]);
     fres_coef(&r3, (uint32_t)fa[2], (uint32_t)ba[2]);
-    fres_coef(&r4, (uint32_t)clamp((int32_t)((3300u * 16u * (uint64_t)ratio) >> 16), 60 * 16, 7000 * 16),
-              (uint32_t)clamp((int32_t)((((250u * 16u * (uint64_t)ratio) >> 16) * bws) >> 16), 20 * 16, 1500 * 16));
+    fres_coef(&r4, (uint32_t)clamp((int32_t)cf_umulsh(3300u * 16u, ratio, 16), 60 * 16, 7000 * 16),
+              (uint32_t)clamp((int32_t)cf_umulsh(cf_umulsh(250u * 16u, ratio, 16), bws, 16), 20 * 16, 1500 * 16));
 
     /* source: BUZZ (+ SHP modulation, + velocity) -> open quotient and tilt */
     buzz = clamp((p[P_E4] << 8) + m->shape - (64 << 8) + (v->vel - 96) * 40, 0, 127 << 8);
@@ -167,7 +169,7 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     gv = 32767 - p[P_E5] * p[P_E5] * 2;                 /* BREATH: voicing fades at the top */
     gn = p[P_E5] * 258;                                 /* noise: Q15, up to 1.0 */
     og = 13000 - ((p[P_E6] - 64) * 50);                 /* output: narrower bands ring louder */
-    og = (int32_t)(((int64_t)og * fmt_ratio((60 * 16 - v->pitch_cur) / 4)) >> 16);   /* 1.5 dB / oct: low notes are sparse pulses */
+    og = cf_esmulsh(og, (int32_t)fmt_ratio((60 * 16 - v->pitch_cur) / 4), 16);   /* 1.5 dB / oct: low notes are sparse pulses */
     ogk = ((og >> 2) * (4 + (buzz >> 10))) >> (FS * 2 == 44100);   /* presence k = 1 .. 4.9 (a difference: x 2 per
                                                          * sample at 22.05 kHz) */
 

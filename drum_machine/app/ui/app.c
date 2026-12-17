@@ -1110,6 +1110,7 @@ void app_main(void)
     engine_set_clock(cpu_us);                  /* CPU guard: never more than real time */
     engine_set_kit(&A.kit);
     tracker_init();
+    prefetch_select();                         /* voice prefetch by DMA (lines): always on; CHECK=1 tests it */
     bg_init();
     strm_task_start();
     cpulog_start();

@@ -1,13 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * SLOOP on the DP-008EX: port/slk.h's loops against their models (port/slk_c.c), on random blocks inside the
- * ranges the core gives them (and their ends).  At boot on the chip (slk_select: the EMAC forms used only if every
- * run agrees, else the integer forms), and under qemu with the EMAC model (tools/emac/check.sh).
+ * ranges the core gives them (and their ends).  Under qemu with the EMAC model (tools/emac/check.sh), and on the chip
+ * in a CHECK=1 / LOG=1 build (slk_select; a mismatch stops the app).  The EMAC forms are in use with no choice: they
+ * gave the models' words on the chip (OPTIMIZATIONS.md §2c).
  */
 #include <stdint.h>
 #include "slk.h"
 
 slk_fns_t slk = {0, 0, 0, 0, 0};
-const char *slk_status = "int";
+const char *slk_status = "emac";
 
 static uint32_t ck_s = 12345;
 static uint32_t rnd(void) { ck_s ^= ck_s << 13; ck_s ^= ck_s >> 17; ck_s ^= ck_s << 5; return ck_s; }
@@ -120,17 +121,21 @@ void slk_check(const slk_fns_t *f, uint32_t runs, uint32_t bad[5])
 }
 
 #ifndef SLK_NO_SELECT
+#include "kernel.h"
 #include "cfint.h"
-void klog(const char *fmt, ...);
+#include "cftime.h"
 void slk_select(void)
 {
-    static char st[128];
+    slk = slk_emac;
+    slk_status = "emac";
+#ifdef DM_BOOTCHECK
+    {   /* the check, the chip's probes for the emulator (emu/README.md), the "slk:" log line */
+    static char st[256];
     static const char *const gn[CF_G_N] = {CF_G_NAMES};
     uint32_t bad[5], n, k = 0, i, g[CF_G_N];
     uint32_t cfb = cf_check_g(300, g);
     slk_check(&slk_emac, 300, bad);
     n = bad[0] + bad[1] + bad[2] + bad[3] + bad[4];
-    slk = n ? slk_ints : slk_emac;
     if (n) {
         const char *h = "int (emac bad ";
         for (i = 0; h[i]; i++) st[k++] = h[i];
@@ -152,24 +157,58 @@ void slk_select(void)
             for (j = 0; gn[i][j]; j++) st[k++] = gn[i][j];
             for (; d; d /= 10) if (x >= d || d == 1) st[k++] = (char)('0' + x / d % 10);
         }
-        {                                               /* the probe: the chip's fractional mac with << (cfint.h
-                                                         * cf_q30sf) on 2^28 2^28, 2^30 2^30, -3 2^28, 0x1234567 0x7654321;
-                                                         * the model's floor(a b / 2^30): 4000000 40000000 ffffffff 21a872 */
+        {   /* the probes (kernel cfint.h cf_q30sf, emac.inc's scale factor; cftime.h): what the chip does, for the model */
             static const int32_t pa[4] = {1 << 28, 1 << 30, -3, 0x1234567}, pb[4] = {1 << 28, 1 << 30, 1 << 28, 0x7654321};
-            uint32_t m = cf_emac_frac();
-            st[k++] = ' ', st[k++] = 's', st[k++] = 'f';
-            for (i = 0; i < 4; i++) {
-                uint32_t x = (uint32_t)cf_q30sf(pa[i], pb[i]);
-                int sh;
-                st[k++] = ' ';
-                for (sh = 28; sh >= 0; sh -= 4) st[k++] = "0123456789abcdef"[(x >> sh) & 15u];
+            static const int32_t ia[2] = {-3, 0x8000}, ib[2] = {5, 0x8000};
+            static const char *const tn[CF_T_N] = {CF_T_NAMES};
+            static uint32_t sdw = 0x12345678u;      /* (.data: SDRAM) */
+            static uint32_t srw __attribute__((section(".sram1.bss"), aligned(4)));            /* (SRAM1) */
+            uint16_t cy[CF_T_N];
+            uint32_t m = cf_emac_frac(), x[10];
+            /* fractional <<: 2^28 2^28, 2^30 2^30, -3 2^28, 0x1234567 0x7654321 (measured: floor(a b / 2^31), no
+             * shift); fractional >>: 2^28 2^28, -3 2^28 (manual: 01000000 ffffffff); integer <<, >>: -3 5,
+             * 2^15 2^15 (manual: ffffffe2 80000000, fffffff8 20000000) */
+            for (i = 0; i < 4; i++)
+                x[i] = (uint32_t)cf_q30sf(pa[i], pb[i]);
+            for (i = 0; i < 2; i++) {
+                int32_t y;
+                __asm__ volatile(CF_EMAC_INC "EM_MAC %1, %2, 0, sr\n\tEM_MOVCLR 0, %0" : "=d"(y) : "d"(pa[i * 2]), "d"(pb[i * 2]));
+                x[4 + i] = (uint32_t)y;
             }
+            cf_emac_int();
+            for (i = 0; i < 2; i++) {
+                int32_t y, z;
+                __asm__ volatile(CF_EMAC_INC "EM_MAC %2, %3, 0, sl\n\tEM_MAC %2, %3, 2, sr\n\tEM_MOVCLR 0, %0\n\tEM_MOVCLR 2, %1"
+                                 : "=&d"(y), "=&d"(z) : "d"(ia[i]), "d"(ib[i]));
+                x[6 + i] = (uint32_t)y, x[8 + i] = (uint32_t)z;
+            }
+            cf_time_probe(cy, &srw, &sdw);
             cf_emac_restore(m);
+            for (i = 0; i < 10; i++) {
+                int sh;
+                if (!i || i == 4 || i == 6 || i == 8) {
+                    const char *t = !i ? " sf" : i == 4 ? " sr" : i == 6 ? " isl" : " isr";
+                    for (sh = 0; t[sh]; sh++) st[k++] = t[sh];
+                }
+                st[k++] = ' ';
+                for (sh = 28; sh >= 0; sh -= 4) st[k++] = "0123456789abcdef"[(x[i] >> sh) & 15u];
+            }
+            st[k++] = ';', st[k++] = ' ', st[k++] = 'c', st[k++] = 'y', st[k++] = 'c', st[k++] = '/', st[k++] = '1', st[k++] = '0';
+            for (i = 0; i < CF_T_N; i++) {          /* tenths of a cycle an operation */
+                uint32_t v = cy[i] > 9999u ? 9999u : cy[i], d = 1000, j;
+                st[k++] = ' ';
+                for (j = 0; tn[i][j]; j++) st[k++] = tn[i][j];
+                for (; d; d /= 10) if (v >= d || d == 1) st[k++] = (char)('0' + v / d % 10);
+            }
         }
         st[k] = 0;
         slk_status = st;
     }
     klog("slk: %s (op %u op0 %u fb %u vout %u smp %u bad; cfint %u)", slk_status, (unsigned)bad[0], (unsigned)bad[1],
          (unsigned)bad[2], (unsigned)bad[3], (unsigned)bad[4], (unsigned)cfb);
+    BOOTCHECK("slk emac", n);
+    BOOTCHECK("cfint emac", cfb);
+    }
+#endif
 }
 #endif

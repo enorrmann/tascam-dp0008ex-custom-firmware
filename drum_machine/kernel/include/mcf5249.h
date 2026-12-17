@@ -88,6 +88,7 @@
 #define DCR_EEXT   (1UL << 30)                      /* peripheral request enabled */
 #define DCR_CS     (1UL << 29)                      /* one transfer per request */
 #define DCR_AA     (1UL << 28)
+#define DCR_BWC(x) ((uint32_t)(x) << 25)          /* 0: the DMA has priority over the core; 1-5: yields (UM 14-19) */
 #define DCR_SINC   (1UL << 22)
 #define DCR_SSIZE(x) ((uint32_t)(x) << 20)          /* 0 long, 1 byte, 2 word, 3 line (16 B) */
 #define DCR_DINC   (1UL << 19)

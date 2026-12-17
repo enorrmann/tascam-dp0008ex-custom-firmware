@@ -2,7 +2,7 @@
 
 A port of [ECHOFIELD FM-1](https://github.com/Philip-Bos/echofield-fm1)
 (Philip Bos, MIT), a granular sampler, to the DP-008EX on our kernel
-(`../drum_machine/kernel`, 1.54+).
+(`../drum_machine/kernel`, 1.59+).
 
     make image      out/echofield.101
     make host       PC tests against the FM-1's engine (host/README.md)
@@ -32,10 +32,10 @@ stage). Each has its C model (`core/fxk.h`), the PC build's code and the
 reference both versions must match word for word, and an integer version
 (`grain_cf.S`, `fx_cf.S`). `make bench` checks both against the models in
 qemu, the EMAC one on the EMAC model (`../drum_machine/kernel/tools/emacsim`:
-qemu's own EMAC is wrong). At boot the unit checks the EMAC loops against
-the models again (`core/fxk_check.c`, `ef_emac_select`; log line
-`emac fallas in . tape . hiss . out . post . grain .`) and uses each
-one only if it is exact, the integer one otherwise. The rest of the
+qemu's own EMAC is wrong). They gave the models' words on the unit, so
+the firmware uses the EMAC ones with no check and no fallback; `make
+CHECK=1` checks them again at boot (`core/fxk_check.c`, `ef_emac_check`;
+a mismatch stops the app with `check fx ... emac: n bad`). The rest of the
 per-sample code is compiled at -O2 into SRAM0 (`EF_HOT`); the state lives
 in SRAM (`EF_FASTD`, `EF_S1`, `EF_S1H`). The window and the pan are linear
 ramps over 8 to 32 samples. The SVF filter is dsplib's EMAC one, updated
@@ -55,7 +55,10 @@ in `core/fxk.h` use the same). The PC build at 44.1 kHz:
 Checked on PC (`host/`): every factory preset is within ~1 dB RMS and 0.35
 octave of spectral centroid of the FM-1's float engine (at 22.05 kHz
 against the reference cut at 10 kHz: `REF_LP=10000 ./allpresets.py`). The DSP module
-matches the FM-1's `half_rate` within 0.5 dB down to -70 dB.
+matches the FM-1's `half_rate` within 0.5 dB down to -70 dB. It runs by
+stages over 24-frame blocks, its products on the DSP's EMAC (kernel 1.58);
+`host/blktest` compares it word by word with the frame by frame version
+(`host/echofx_ref.c`).
 
 ## Panel
 
@@ -68,13 +71,13 @@ matches the FM-1's `half_rate` within 0.5 dB down to -70 dB.
 | HOME | preset screen: jog picks a preset (it loads when the jog stops), <<\| / \|>> = mode. HOME again opens the preset menu (store, rename, delete, init, random name, random patch: RANDOM everything but the locked rows, factory reset: erases the 16 user presets and the locks, loads F01; the samples on the card stay) |
 | F1-F4 | SOUND, GRAIN, COLOUR (filter, tape), KEYS (attack, release, gate/latch, octave, grains) |
 | METRO | ORACLE |
-| TRACK EDIT | SAMPLE (start, end, listen; jog on "sample" opens the browser: folders and WAVs anywhere on the card, FACTORY in /ECHOFLD/SAMPLES; F1 up, F4 / PLAY pick. A WAV from outside SAMPLES is copied there first, unless a file of the same name and size is there) |
+| TRACK EDIT | SAMPLE (start, end, listen, rec from; jog on "sample" opens the browser: folders and WAVs anywhere on the card, FACTORY in /ECHOFLD/SAMPLES; F1 up, F4 / PLAY pick. A WAV from outside SAMPLES is copied there first, unless a file of the same name and size is there) |
 | EQ | SPACE (reverb, echo, shimmer, width) |
 | on pages | <<\| / \|>> picks the row, jog changes the value |
 | REC 1-8 | notes: the scale degrees of ORACLE's root and scale |
 | PLAY | drone on / off |
 | STOP | all off |
-| REC | RESAMPLE: start or stop (30 s max, saved as SAMPLES/RSnnn.WAV and used as the source) |
+| REC | record a new source: start or stop (30 s max, 22.05 kHz mono, saved in SAMPLES and used as the source). What it records is SAMPLE's "rec from": `resample` (the output as heard, before MASTER: RSnnn.WAV), `input low / mid / hi` (the INPUT A / B jacks: INnnn.WAV) or `mic low / high` (the built-in mics: MCnnn.WAV); the levels are the stock INPUT SETTING's |
 | REPEAT | FREEZE |
 | UN/REDO | undo the last preset, RANDOM or undo |
 | ASSIGN | tap: RANDOM on the page (on HOME: everything); hold: RANDOM everything; held + PAN k: lock or unlock row k |
@@ -82,6 +85,21 @@ matches the FM-1's `half_rate` within 0.5 dB down to -70 dB.
 | REVERB held + <<\| / \|>> / REPEAT | punch: TAPESTOP, SWEEP, THROW |
 | REVERB alone | SPACE |
 | MENU | system menu (and "Grains max") |
+
+Recording from the input (kernel 1.59 `audio_input_*`, `../drum_machine/ARCHITECTURE.md`
+§5.7): the input is a stereo pair (the two built-in mics, or the jacks
+A / B; A = left, B = right), each channel with its own gain knob; on
+the jacks the hardware LINE / MIC switch comes first, and `low / mid / hi`
+is the codec's gain after it. The
+take mixes them to mono (L + R) / 2 (the source is mono; turn a knob down
+to record one channel only), no DC (one pole at ~14 Hz), and the take brought up to
+-1 dBFS at the end (+24 dB at most: one jack alone, or a quiet source,
+comes out at full level). The gain knobs A / B act as on the stock
+firmware. While SAMPLE is open with an input chosen, and while a take
+records, row 6 shows the input's level, L (A) and R (B) side by side
+(the letter turns to `!` when that channel reaches the ADC's top): set
+each knob there. The input is not heard (no monitoring), and it costs CPU only
+then (the kernel's interrupt, ~14,700 a second, and its decimator).
 
 Files go in `/ECHOFLD`: `SESSION.BIN` (what plays, saved 2 s after a change
 and at power off), `PRESETS.BIN` (16 user presets), and `SAMPLES/`. WAV

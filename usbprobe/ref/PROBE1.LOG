@@ -1,0 +1,131 @@
+usbprobe capture 1 (USBPROBE 1.0)
+cable USB (GPIO_READ bit 12): connected
+pins before: GPIO_FUNCTION d09f79f7 GPIO_ENABLE df03efa9 GPIO_OUT c0000320
+             GPIO1_FUNCTION 823f70f2 GPIO1_ENABLE 034e52f0 GPIO1_OUT 00805080 PLLCR 92dbcc71
+lines start             GPIO_READ e9f812b8 GPIO1_READ 05d154f4  CLK 0 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+lines bit 6 = 1         GPIO_READ f9f812b8 GPIO1_READ 05d154f6  CLK 0 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+lines before bit 7 = 0  GPIO_READ e9f812b8 GPIO1_READ 05d154f4  CLK 0 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+lines after bit 7 = 0   GPIO_READ f9f812b8 GPIO1_READ 05d154f4  CLK 0 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+lines end               GPIO_READ e9f892ba GPIO1_READ 05d154f6  CLK 1 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+lines remounted         GPIO_READ f9f812ba GPIO1_READ 05d154f6  CLK 0 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+bits that moved during the capture: GPIO_READ 10008202 GPIO1_READ 09400006 (SD: CLK yes CMD yes D0 yes D1 yes D3 yes)
+
+capture: 2097148 records, 2096900 clock edges seen, 19336192 loop passes, 4980 ms, 3882 passes/ms (one sample every 257 ns)
+  158400 us  -- GPIO1 bit 6 = 1 (stock USB ON, first step)
+  348059 us  -- GPIO1 bit 7 = 0 (the card handed to the USB chip)
+ 2843894 us   143 kHz  ->  CMD0  arg 00000000  GO_IDLE_STATE
+ 2845597 us   138 kHz  ->  CMD8  arg 000001aa  SEND_IF_COND
+ 2849035 us   138 kHz  ->  CMD55 arg 00000000  APP_CMD
+ 2849417 us   138 kHz      <- R1/R6 00000120
+ 2851143 us   138 kHz  -> ACMD41 arg 40fc0000  SD_SEND_OP_COND
+ 2851517 us   138 kHz      <- R3 OCR 40ff8000
+ 2853255 us   138 kHz  ->  CMD55 arg 00000000  APP_CMD
+ 2855377 us   143 kHz  -> ACMD41 arg 40fc0000  SD_SEND_OP_COND
+ 2855751 us   138 kHz      <- R3 OCR 40ff8000
+ 2857490 us   143 kHz  ->  CMD55 arg 00000000  APP_CMD
+ 2857880 us   143 kHz      <- R1/R6 00000120
+ 2859619 us   143 kHz  -> ACMD41 arg 40fc0000  SD_SEND_OP_COND
+ 2859992 us   143 kHz      <- R3 OCR 40ff8000
+ 2861727 us   143 kHz  ->  CMD55 arg 00000000  APP_CMD
+ 2862115 us   143 kHz      <- R1/R6 00000120
+ 2863846 us   143 kHz  -> ACMD41 arg 40fc0000  SD_SEND_OP_COND
+ 2864220 us   143 kHz      <- R3 OCR 40ff8000
+ 2865953 us   143 kHz  ->  CMD55 arg 00000000  APP_CMD
+ 2866349 us   143 kHz      <- R1/R6 00000120
+ 2868081 us   143 kHz  -> ACMD41 arg 40fc0000  SD_SEND_OP_COND
+ 2868454 us   143 kHz      <- R3 OCR c0ff8000
+ 2870187 us   143 kHz  ->  CMD2  arg 00000000  ALL_SEND_CID
+ 2870560 us   143 kHz      <- R2 03534453 53333247 804c2314 4a00fc4d (CID: manufacturer, OEM, name, rev, serial, date)
+ 2872896 us   143 kHz  ->  CMD3  arg 00000000  SEND_RELATIVE_ADDR
+ 2873287 us   138 kHz      <- R1/R6 aaaa0520
+ 2875018 us   138 kHz  ->  CMD9  arg aaaa0000  SEND_CSD
+ 2875435 us   143 kHz      <- R2 400e0032 5b590000 edc87f80 0a4040c3 (CSD)
+ 2877796 us   143 kHz  ->  CMD7  arg aaaa0000  SELECT_CARD
+ 2878198 us   143 kHz      <- R1/R6 00000700
+ 2879929 us   143 kHz  ->  CMD13 arg aaaa0000  SEND_STATUS
+ 2880346 us   143 kHz      <- R1/R6 00000900
+ 2882077 us   143 kHz  ->  CMD55 arg aaaa0000  APP_CMD
+ 2882487 us   138 kHz      <- R1/R6 00000920
+ 2882883 us   138 kHz  -> ACMD51 arg 00000000  SEND_SCR
+ 2883337 us   143 kHz      <- R1/R6 00000920
+ 2917290 us   143 kHz  ->  CMD6  arg 00fffff1  SWITCH_FUNC
+ 2917726 us   138 kHz      <- R1/R6 00000900
+ 2953691 us   143 kHz  ->  CMD6  arg 80fffff1  SWITCH_FUNC
+ 2954088 us   143 kHz      <- R1/R6 00000900
+ 2993572 us   117 kHz      <- R3 OCR ffffffff
+ 2994815 us  1294 kHz      <- R3 OCR ffffffff
+ 2995425 us   184 kHz      <- R3 OCR ffbfffff
+ 3019913 us  1294 kHz      <- R3 OCR ffbfffff
+ 3026144 us   970 kHz      <- R3 OCR ff7fffff
+ 3030064 us    86 kHz      <- R3 OCR ff9ffff7
+ 3031680 us   554 kHz      <- R3 OCR ffbffff7
+ 3032430 us    94 kHz      <- R3 OCR ffbfffe7
+ 3033188 us    90 kHz      <- R3 OCR ffbfffdf
+ 3033773 us   138 kHz      <- R3 OCR fffffffd
+ 3034384 us   129 kHz      <- R3 OCR ffffffff
+ 3035069 us   110 kHz      <- R3 OCR ffdffff3
+ 3035770 us   107 kHz      <- R3 OCR ffdffffb
+ 3036564 us    97 kHz      <- R3 OCR ff3fffff
+ 3037492 us   554 kHz      <- R3 OCR ffdffff7
+ 3038806 us   104 kHz      <- R3 OCR ffbfffff
+ 3039691 us   554 kHz      <- R3 OCR ffdffffb
+ 3041074 us   647 kHz      <- R3 OCR ffbfffff
+ 3042027 us    77 kHz      <- R3 OCR ffffffdf
+ 3043741 us   104 kHz      <- R3 OCR ffdfffef
+ 3044382 us   117 kHz      <- R3 OCR ff9fffff
+ 3045010 us   117 kHz      <- R3 OCR ffbffff9
+ 3045647 us   114 kHz      <- R3 OCR fffffff3
+ 3046232 us   133 kHz      <- R3 OCR ffbffff9
+ 3046935 us    99 kHz      <- R3 OCR ffbffffb
+ 3047738 us    86 kHz      <- R3 OCR ff9ffff7
+ 3048942 us   133 kHz      <- R3 OCR ffcffff9
+ 3050114 us   155 kHz      <- R3 OCR ff9fffe7
+ 3051278 us   554 kHz      <- R3 OCR fe7fffff
+ 3052487 us   125 kHz      <- R3 OCR fffffffb
+ 3055215 us   554 kHz      <- R3 OCR ffbfffdf
+ 3060980 us   647 kHz      <- R3 OCR ffbfffe7
+ 3065696 us   554 kHz      <- R3 OCR fffffff7
+ 3066371 us   133 kHz      <- R3 OCR ffdffff3
+ 3067135 us   138 kHz      <- R3 OCR ffdfffff
+ 3068523 us   647 kHz      <- R3 OCR ff9fffff
+ 3072541 us   554 kHz      <- R3 OCR ff3fffef
+ 3085181 us  1294 kHz      <- R3 OCR ffffffff
+ 3086277 us  1294 kHz      <- R3 OCR ffffffff
+ 3086800 us   647 kHz      <- R3 OCR fff9ffff
+ 3090023 us    90 kHz      <- R3 OCR ffdffffb
+ 3094413 us   554 kHz      <- R3 OCR feffff9f
+ 3095220 us   114 kHz      <- R3 OCR ffbffff9
+ 3096183 us    94 kHz      <- R3 OCR ffbfffef
+ 3097746 us   110 kHz      <- R3 OCR ff9fffff
+ 3098604 us   125 kHz      <- R3 OCR ffffffdf
+ 3099425 us   138 kHz      <- R3 OCR ffffff9f
+ 3100158 us   129 kHz      <- R3 OCR ffffffff
+ 3100960 us   138 kHz      <- R3 OCR ffdfffff
+ 3102165 us   138 kHz      <- R3 OCR ffbfffff
+ 3102818 us   125 kHz      <- R3 OCR ffbffffb
+ 3103423 us   138 kHz      <- R3 OCR ffbfffff
+ 3105259 us   647 kHz      <- R3 OCR ffe7ffff
+ 3106912 us    88 kHz      <- R3 OCR ff9fffcf
+ 3107545 us   117 kHz      <- R3 OCR ffbfffff
+ 3108142 us   143 kHz      <- R3 OCR ff9fffff
+ 3109318 us   143 kHz      <- R3 OCR ff7fffe7
+ 3110011 us   138 kHz      <- R3 OCR ffbffff7
+ 3111158 us   149 kHz      <- R3 OCR fe7fffcf
+ 3119756 us   647 kHz      <- R3 OCR ffbffff7
+ 3124108 us   647 kHz      <- R3 OCR ffdffffb
+ 3128939 us   647 kHz      <- R3 OCR ffcfffff
+ 3133798 us  1294 kHz      <- R3 OCR ffdfffff
+ 3135392 us   970 kHz      <- R3 OCR ffffffff
+frames: 103 with a good CRC, 34 bad (137 total)
+commands in order: 0 8 55 A41 55 A41 55 A41 55 A41 55 A41 2 3 9 7 13 55 A51 6 6
+first clock edge at 2749385 us; 0 edges before the card was handed, 2096900 after
+clock periods < 100 kHz                                251
+clock periods 100-200 kHz                              32299
+clock periods 200-300 kHz                              1554
+clock periods 300-450 kHz                              170
+clock periods 450 kHz-1 MHz                            1574228
+clock periods 1-2 MHz                                  488225
+DAT0 start bits (high -> low at an edge): 3659, the first at 2888199 us
+
+CAPn.BIN: this header (sddec.h cap_hdr_t, big endian) then the 16-bit records; usbprobe/host/sddump decodes it on the PC (every frame)
+CAP1.BIN: 4194372 bytes written in 1320 ms

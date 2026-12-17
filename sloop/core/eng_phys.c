@@ -82,30 +82,37 @@ static const int8_t PHYS_DETUNE[PX_NSYMP] = {1, -1, 0};   /* 1/16 semitone (6 ce
  * change under a note always did. SYMP plays two voices (phys_poly), the others three. */
 #define PHYS_SLOT_BIG ((sizeof(phys_slot_t) + 7u) & ~7u)
 #define PHYS_SLOT_SMALL ((__builtin_offsetof(phys_slot_t, u) + sizeof(px_string_t) + 7u) & ~7u)
+#define PHYS_SLOT_MODAL ((__builtin_offsetof(phys_slot_t, u) + sizeof(px_modal_t) + 7u) & ~7u)
 #define PHYS_ARENA (2u * PHYS_SLOT_BIG > 3u * PHYS_SLOT_SMALL ? 2u * PHYS_SLOT_BIG : 3u * PHYS_SLOT_SMALL)
 _Static_assert(sizeof(px_modal_t) <= sizeof(px_string_t), "a small PHYS slot holds MODAL and MEMB too");
-static uint8_t phys_lay[NPART];          /* 1 + the layout the slots are in (0 small, 1 SYMP), 0 = none yet */
+/* (DP-008EX) three layouts: 0 STRNG (three string slots), 1 SYMP (two), 2 MODAL / MEMB (three modal slots: the rest
+ * of the arena holds their per-sample code, engines.c eng_code) */
+static uint8_t phys_lay[NPART];          /* 1 + the layout the slots are in, 0 = none yet */
 static uint32_t phys_poly(const track_t *t)
 {
     return (uint32_t)t->p[P_E0] % PM_COUNT == PM_SYMP ? 2u : 3u;
 }
+static uint32_t phys_layout(uint32_t md) { return md == PM_SYMP ? 1u : md == PM_STRING ? 0u : 2u; }
+static uint32_t phys_slot_size(uint32_t lay) { return lay == 1u ? PHYS_SLOT_BIG : lay ? PHYS_SLOT_MODAL : PHYS_SLOT_SMALL; }
+static void eng_code_reset(const track_t *t);
 static phys_slot_t *phys_slot_of(track_t *t, voice_t *v)
 {
-    uint32_t i, p, big, k, sz;
+    uint32_t i, p, lay, k, sz;
     uint8_t *a;
     if (t < &trk[0] || t >= &trk[NPART])
         return 0;
     p = (uint32_t)(t - trk);
     i = (uint32_t)(v - t->v);
-    big = (uint32_t)t->p[P_E0] % PM_COUNT == PM_SYMP;
+    lay = phys_layout((uint32_t)t->p[P_E0] % PM_COUNT);
     if (i >= phys_poly(t))
         return 0;
     a = (uint8_t *)eng_arena_of(t, ENGI_PHYS);
-    sz = big ? PHYS_SLOT_BIG : PHYS_SLOT_SMALL;
-    if (phys_lay[p] != big + 1u) {                       /* the other layout: every slot starts over */
+    sz = phys_slot_size(lay);
+    if (phys_lay[p] != lay + 1u) {                       /* the other layout: every slot starts over */
+        eng_code_reset(t);                               /* (and the code past the slots: they may grow over it) */
         for (k = 0; k < phys_poly(t); k++)
             ((phys_slot_t *)(a + k * sz))->model = 0xFF;
-        phys_lay[p] = (uint8_t)(big + 1u);
+        phys_lay[p] = (uint8_t)(lay + 1u);
     }
     return (phys_slot_t *)(a + i * sz);
 }
@@ -162,6 +169,12 @@ static __attribute__((noinline)) void phys_symp_pitches(const track_t *t, const 
     }
 }
 
+/* (DP-008EX) px_modal_run's copy in SRAM, past the three modal slots (engines.c eng_code; declared there, below) */
+static __attribute__((noinline)) const void *eng_code(const track_t *t, uint32_t eng, const void *fn, uint32_t size, uint32_t used);
+extern const char ovl_sz_px_modal_run[] __attribute__((weak));
+#define PHYS_MODAL_RUN(t)                                                                                           \
+    ((__typeof__(&px_modal_run))eng_code((t), ENGI_PHYS, (const void *)&px_modal_run,                                 \
+                                         (uint32_t)(uintptr_t)ovl_sz_px_modal_run, 3u * PHYS_SLOT_MODAL))
 static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -174,8 +187,10 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     int32_t acc = clamp(p[P_E5] * v->vel * 4, 0, 65536);   /* ACC at full velocity, Q16 */
     int32_t g = PHYS_GAIN[md];
     uint32_t mcsr;
+    uint16_t pt;                                         /* (DP-008EX: sl_ep's PHYS phases, port/plat.h) */
     if (!S)
         return;
+    pt = (uint16_t)SL_PT();
     mcsr = cf_emac_frac();                               /* (DP-008EX) the EMAC's fractional mode for all of PHYS:
                                                           * px_m (phys_dsp.c) is cf_esmulsh */
     if (n > CTL)
@@ -186,18 +201,21 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     case PM_MODAL: {
         px_modal_blk_t B;
         px_modal_block(&B, &S->u.m, f0, strc, brit, damp, acc, pos * 129, bow);   /* pos 0..1/4 */
-        px_modal_run(&B, &S->u.m, y, ax, n);
+        SLE_MARK(SLE_BLK, pt);
+        PHYS_MODAL_RUN(t)(&B, &S->u.m, y, ax, n);
         break;
     }
     case PM_MEMB: {
         px_modal_blk_t B;
         px_memb_block(&B, &S->u.m, f0, strc, brit, damp, acc, pos * 516, p[P_E6] * 6192);   /* BEND 0..12 st */
-        px_modal_run(&B, &S->u.m, y, ax, n);
+        SLE_MARK(SLE_BLK, pt);
+        PHYS_MODAL_RUN(t)(&B, &S->u.m, y, ax, n);
         break;
     }
     case PM_STRING: {
         px_string_blk_t B;
         px_string_block(&B, &S->u.s, f0, strc, brit, damp, acc, bow, pos * 516);   /* 0..1/2 period */
+        SLE_MARK(SLE_BLK, pt);
         px_string_excite(&B, &S->u.s, ax, n);
         px_string_run(&B, &S->u.s, ax, y, n);
         break;
@@ -207,13 +225,17 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         uint32_t f[PX_NSYMP];
         phys_symp_pitches(t, m, f);
         px_string_block(&B, &S->u.y.s, f0, 16384 - p[P_E6] * 129, brit, damp, acc, 0, 0);   /* BUZZ: STRC 0.25 .. 0 */
+        SLE_MARK(SLE_BLK, pt);
         px_string_excite(&B, &S->u.y.s, ax, n);
         px_string_run(&B, &S->u.y.s, ax, y, n);
+        SLE_MARK(SLE_RUN, pt);
         px_symp_block(&S->u.y, f, brit, damp, pos * 516);
+        SLE_MARK(SLE_BLK, pt);
         px_symp_run(&S->u.y, y, y, n);
         break;
     }
     }
+    SLE_MARK(SLE_RUN, pt);
     amp_ramp_t vamp;                                    /* (DP-008EX) the level ramp, a running sum (dsp.c) */
     amp_ramp_init(&vamp, m);
     for (i = 0; i < n; i++) {
@@ -224,6 +246,7 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         }
         out[i] += voice_amp_r(s, &vamp) << 1;
     }
+    SLE_MARK(SLE_OUT, pt);
     cf_emac_restore(mcsr);
 }
 

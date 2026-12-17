@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""count.py <elf> <qemu exec log> <blocks> [function]: the instructions run between the two bench_mark() calls,
-per function, per block of 32 samples (22.05 kHz).  With a function: its hottest addresses too.
+"""count.py <elf> <qemu exec log> <blocks> [function]: the instructions run between the first and the last
+bench_mark() call, per function, per block of 32 samples (22.05 kHz).  With a function: its hottest addresses too.
+sl_bench marks every block: the worst block is shown apart, with its functions (a dropout is one late block,
+PORTING.md rule 8: a note-on, a sound change, a per-block cache miss).
 The log is qemu-m68k -one-insn-per-tb -d exec,nochain (one line per instruction).
 An EMAC instruction built for the model (emac.inc with EMAC_SIM: a 13-instruction wrapper around a call to
 emac_sim_op) counts as the one instruction it stands for: the wrapper's jsr is counted, the rest of the wrapper and
@@ -30,6 +32,7 @@ for k, (a, op, arg) in enumerate(ins):
 mark = next(a for a, n in syms if n == "bench_mark")
 pc_re = re.compile(r"\[[0-9a-f]+/([0-9a-f]+)/")
 inside, hits, per, pcs = False, 0, collections.Counter(), collections.Counter()
+blk, blk_fn, worst, worst_fn, worst_i = 0, collections.Counter(), -1, None, 0
 skip_to = None
 with open(log) as f:
     for line in f:
@@ -38,8 +41,11 @@ with open(log) as f:
             continue
         pc = int(m.group(1), 16) & 0xffffffff
         if pc == mark:
+            if inside and blk > worst:
+                worst, worst_fn, worst_i = blk, blk_fn, hits - 1
+            blk, blk_fn = 0, collections.Counter()
             hits += 1
-            inside = hits == 1
+            inside = 1 <= hits <= blocks
             continue
         if skip_to is not None:                          # inside the EMAC model
             if pc != skip_to:
@@ -52,6 +58,8 @@ with open(log) as f:
         if inside:
             name = syms[bisect.bisect_right(addrs, pc) - 1][1]
             per[name] += 1
+            blk += 1
+            blk_fn[name] += 1
             if name == focus or not focus:
                 pcs[pc] += 1
 total = sum(per.values())
@@ -61,6 +69,9 @@ if lines is not None:   # the code the blocks run, in 16-byte I-cache lines: pas
     fn_l = collections.Counter(syms[bisect.bisect_right(addrs, l << 4) - 1][1] for l in lines)   # refills every block
     print(f"code run: {len(lines) * 16} bytes ({len(lines)} lines of 16; I-cache 8192)")
     print("  by function: " + ", ".join(f"{k} {v * 16}" for k, v in fn_l.most_common(12)))
+if worst_fn is not None and hits > 2:
+    print(f"worst block: #{worst_i} of {blocks}, {worst} instr ({worst / (total / blocks):.2f} x the mean)")
+    print("  " + ", ".join(f"{k} {v}" for k, v in worst_fn.most_common(8)))
 for name, n in per.most_common(25):
     print(f"  {n / blocks:9.0f} /block  {100 * n / total:5.1f}%  {name}")
 if focus:

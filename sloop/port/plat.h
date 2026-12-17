@@ -23,6 +23,8 @@
 #define SL_HOT    __attribute__((section(".sram.text"), noinline))          /* SRAM0 code, -O2 (port/Makefile) */
 uint32_t cpu_us(void);                                                       /* (kernel.h) */
 #define SL_T()    cpu_us()
+uint16_t sl_pt(void);                                                        /* (port/api.c: kernel.h prof_t) */
+#define SL_PT()   sl_pt()
 #define SL_S0     __attribute__((section(".sram.data"), aligned(4)))         /* SRAM0 data (copied at boot) */
 #define SL_S0R    __attribute__((section(".sram.data.ro"), aligned(4)))      /* SRAM0, constant tables (copied at boot) */
 #define SL_S1     __attribute__((section(".sram1.bss"), aligned(4)))         /* SRAM1, NOLOAD: zeroed by sl_init */
@@ -33,6 +35,7 @@ uint32_t cpu_us(void);                                                       /* 
 #else
 #define SL_HOT
 #define SL_T()    0u
+#define SL_PT()   0u
 #define SL_S0
 #define SL_S0R
 #define SL_S1
@@ -86,5 +89,15 @@ enum { SLP_EV, SLP_P1, SLP_P2, SLP_P3, SLP_DR, SLP_TX, SLP_BUS, SLP_PFX, SLP_OUT
 static uint32_t sl_prof_us[SLP_N], slp_t;
 #define SLP_START() (slp_t = SL_T())
 #define SLP_MARK(k) do { uint32_t t_ = SL_T(); sl_prof_us[k] += t_ - slp_t; slp_t = t_; } while (0)
+
+/* (DP-008EX) the engines' time on the chip (ui/cpulog.c "eng" / "phys"): t[] the profiling clock's ticks (kernel.h
+ * prof_t: 16 core cycles) each engine took (render and its per-part block), n[] the voice-blocks it rendered;
+ * ph[] PHYS by phase (ticks: the per-block coefficients, the per-sample model, the output loop) and its modes'
+ * cache (eng_phys.c phys_render, phys_dsp.c px_modal_block).  To set against the bench's instructions
+ * (tools/bench): cycles / instruction says what qemu's count misses (stalls, SDRAM code and data) */
+enum { SLE_BLK, SLE_RUN, SLE_OUT, SLE_HIT, SLE_MISS, SLE_N };
+typedef struct { uint32_t t[16], n[16], ph[SLE_N]; } sl_eprof_t;
+static sl_eprof_t sl_ep SL_S0;
+#define SLE_MARK(k, t0) do { uint16_t t_ = (uint16_t)SL_PT(); sl_ep.ph[k] += (uint16_t)(t_ - (t0)); (t0) = t_; } while (0)
 
 #endif

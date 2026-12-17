@@ -31,6 +31,9 @@
  *   instruction for a Q31 product. Inside cf_emac_frac() .. cf_emac_restore():
  *     uint32_t m = cf_emac_frac();   (the mode for the block; m: the old MACSR)
  *     y = cf_q31(a, b);              floor(a b / 2^31)
+ *     cf_q31p(a, b, c, d, &y0, &y1)  y0 = cf_q31(a, b), y1 = cf_q31(c, d) on ACC0 and ACC2: two independent
+ *                                    chains (two filters, two modes) side by side, the second MAC issued before
+ *                                    the first read waits
  *     y = cf_q31x2(a, b, c, d);      (a b + c d) / 2^31: each product floored at 2^-8 of the result's
  *                                    LSB, then the sum floored (the chip's way: 1 below the exact floor
  *                                    at most, cf_q31x2_c is that)
@@ -41,11 +44,20 @@
  *                                    NOT the scale factor (mac.l ..,<<,..): on the MCF5249 the fractional
  *                                    mac with << disagrees with emacsim's model (CPU.LOG "cfint BAD q30370",
  *                                    kernel 1.56's form); cf_q30sf keeps it for the boot log's probe only
+ *
+ *   SDRAM blocks by lines (kernel 1.57): the SDRAM bursts a 16-byte line a movem.l covers whole, both ways (a long
+ *   read alone 24 cycles; 4 by movem 36, stored 30; across a line 92 and 73: usbprobe EMUCAL, PORTING.md rule 25).
+ *   An engine brings its window of a sample, loop or delay line into SRAM, works there, and puts it back:
+ *     cf_lines(dst, src, n16)        copy n16 lines of 16 bytes; dst and src 16-aligned (SRAM or SDRAM), inline in
+ *                                    the hot code (memcpy is a call, its code in SDRAM)
  *   and the 64-bit products, exact, in ~5 instructions (kernel 1.56): the EMAC gives floor(a b / 2^31), mul.l
  *   the low word; any a, b but a = b = -2^31:
  *     cf_esmul64(a, b, &hi, &lo)     = cf_smul64
  *     cf_esmulsh(a, b, s)            = cf_smulsh, s 0..63 (a constant: one shift)
  *     cf_esmulh(a, b)                = cf_smulh
+ *     cf_esmulshz(a, b, s)           = cf_smulshz: (a b) >> s rounded towards zero (C's / 2^s), s 1..32: the
+ *                                    floor plus one when the product is negative and its low s bits not 0
+ *                                    (mul.l's low word, the one cf_esmulsh reads anyway)
  *     cf_esmac64(a, b, &h, &l)       = cf_smac64
  *     cf_esdot2(a, b, c, d, k, s)    (int32_t)(((int64_t)a * b + (int64_t)c * d + k) >> s)
  *     (cf_esdot3 and cf_esdot_*: below)
@@ -61,6 +73,8 @@
  *                                    four MAC (1 cycle each) and two reads, for four muls.l (~5 each)
  *     cf_imac2s(a, x, b, y, c, &y0, &y1)   y0 = a x + b y, y1 = b x + c y: the same with the operands an SVF
  *                                    shares (Simper's: a1 ic1 + a2 v3, a2 ic1 + a3 v3), in fewer registers
+ *     cf_imul2(a, b, c, d, &y0, &y1)        y0 = a b, y1 = c d (int32, wrapping): two independent products (two
+ *                                    channels' feedback), ACC0 / ACC1: the second issued before the first read waits
  *     cf_imulx2(x, g0, g1, &y0, &y1)        y_k = x g_k (int32, wrapping): one signal by several gains (a
  *     cf_imulx3(x, g0, g1, g2, &y0, &y1, &y2)   pan, the sends), each on its own accumulator: the MACs issue
  *                                    back to back, the reads wait once
@@ -153,6 +167,13 @@ CF_INLINE int32_t cf_usmulsh(uint32_t a, int32_t b, unsigned s)
     hi -= b < 0 ? a : 0u;
     return (int32_t)cf_shr64_(hi, lo, s, 1);
 }
+/* floor (a b / 2^s) -> towards zero, s 1..32: + 1 when a b < 0 and its low s bits are not all 0 */
+CF_INLINE int32_t cf_tz_(int32_t r, int32_t a, int32_t b, unsigned s)
+{
+    uint32_t lo = (uint32_t)a * (uint32_t)b;
+    return r + (int32_t)((a ^ b) < 0 && (s >= 32u ? lo : lo << (32u - s)) != 0u);
+}
+CF_INLINE int32_t cf_smulshz(int32_t a, int32_t b, unsigned s) { return cf_tz_(cf_smulsh(a, b, s), a, b, s); }
 CF_INLINE int cf_sge(int32_t a, int32_t b, int32_t c, int32_t d)
 {
     int32_t h1, h2;
@@ -298,6 +319,13 @@ CF_INLINE void cf_imac2s(int32_t a, int32_t x, int32_t b, int32_t y, int32_t c, 
                      : "=&d"(r0), "=&d"(r1) : "r"(a), "r"(x), "r"(b), "r"(y), "r"(c));
     *y0 = r0, *y1 = r1;
 }
+CF_INLINE void cf_imul2(int32_t a, int32_t b, int32_t c, int32_t d, int32_t *y0, int32_t *y1)
+{
+    int32_t r0, r1;
+    __asm__ volatile(CF_EMAC_INC "EM_MAC %2, %3, 0\n\tEM_MAC %4, %5, 1\n\tEM_MOVCLR 0, %0\n\tEM_MOVCLR 1, %1"
+                     : "=&d"(r0), "=&d"(r1) : "r"(a), "r"(b), "r"(c), "r"(d));
+    *y0 = r0, *y1 = r1;
+}
 CF_INLINE void cf_imulx2(int32_t x, int32_t g0, int32_t g1, int32_t *y0, int32_t *y1)
 {
     int32_t r0, r1;
@@ -317,11 +345,26 @@ CF_INLINE void cf_emac_restore(uint32_t m)
 {
     __asm__ volatile(CF_EMAC_INC "EM_MACSR %0" : : "d"(m));
 }
+/* the four accumulators to 0. Every form above takes its accumulator as 0 (each read is a MOVCLR); at reset they
+ * hold anything: a core that starts on its own (the effects DSP's runtime) clears them before the first product */
+CF_INLINE void cf_emac_clear(void)
+{
+    int32_t t;
+    __asm__ volatile(CF_EMAC_INC "EM_MOVCLR 0, %0\n\tEM_MOVCLR 1, %0\n\tEM_MOVCLR 2, %0\n\tEM_MOVCLR 3, %0" : "=d"(t));
+    (void)t;
+}
 CF_INLINE int32_t cf_q31(int32_t a, int32_t b)
 {
     int32_t y;
     __asm__ volatile(CF_EMAC_INC "EM_MAC %1, %2, 0\n\tEM_MOVCLR 0, %0" : "=d"(y) : "d"(a), "d"(b));
     return y;
+}
+CF_INLINE void cf_q31p(int32_t a, int32_t b, int32_t c, int32_t d, int32_t *y0, int32_t *y1)
+{
+    int32_t r0, r1;
+    __asm__ volatile(CF_EMAC_INC "EM_MAC %2, %3, 0\n\tEM_MAC %4, %5, 2\n\tEM_MOVCLR 0, %0\n\tEM_MOVCLR 2, %1"
+                     : "=&d"(r0), "=&d"(r1) : "r"(a), "r"(b), "r"(c), "r"(d));
+    *y0 = r0, *y1 = r1;
 }
 CF_INLINE int32_t cf_q31x2(int32_t a, int32_t b, int32_t c, int32_t d)
 {
@@ -400,6 +443,7 @@ CF_INLINE int32_t cf_esmulsh(int32_t a, int32_t b, unsigned s)
 #else
 CF_INLINE uint32_t cf_emac_frac(void) { return 0; }
 CF_INLINE void cf_emac_restore(uint32_t m) { (void)m; }
+CF_INLINE void cf_emac_clear(void) {}
 CF_INLINE uint32_t cf_emac_int(void) { return 0; }
 CF_INLINE void cf_imac2x2(int32_t a, int32_t b, int32_t c, int32_t d, int32_t e, int32_t f, int32_t g, int32_t h,
                           int32_t *y0, int32_t *y1)
@@ -410,6 +454,10 @@ CF_INLINE void cf_imac2x2(int32_t a, int32_t b, int32_t c, int32_t d, int32_t e,
 CF_INLINE void cf_imac2s(int32_t a, int32_t x, int32_t b, int32_t y, int32_t c, int32_t *y0, int32_t *y1)
 {
     cf_imac2x2(a, x, b, y, b, x, c, y, y0, y1);
+}
+CF_INLINE void cf_imul2(int32_t a, int32_t b, int32_t c, int32_t d, int32_t *y0, int32_t *y1)
+{
+    *y0 = (int32_t)((uint32_t)a * (uint32_t)b), *y1 = (int32_t)((uint32_t)c * (uint32_t)d);
 }
 CF_INLINE void cf_imulx2(int32_t x, int32_t g0, int32_t g1, int32_t *y0, int32_t *y1)
 {
@@ -422,6 +470,10 @@ CF_INLINE void cf_imulx3(int32_t x, int32_t g0, int32_t g1, int32_t g2, int32_t 
 }
 CF_INLINE int32_t cf_q31(int32_t a, int32_t b) { return cf_q31_c(a, b); }
 CF_INLINE int32_t cf_q31x2(int32_t a, int32_t b, int32_t c, int32_t d) { return cf_q31x2_c(a, b, c, d); }
+CF_INLINE void cf_q31p(int32_t a, int32_t b, int32_t c, int32_t d, int32_t *y0, int32_t *y1)
+{
+    *y0 = cf_q31_c(a, b), *y1 = cf_q31_c(c, d);
+}
 CF_INLINE int32_t cf_q15(int32_t x, int32_t g) { return cf_q15_c(x, g); }
 CF_INLINE int32_t cf_q30(int32_t a, int32_t b) { return cf_q30_c(a, b); }
 CF_INLINE int32_t cf_q30sf(int32_t a, int32_t b) { return cf_q30_c(a, b); }
@@ -441,6 +493,7 @@ CF_INLINE int32_t cf_esdot_end(const cf_esdot_t *d, uint32_t k, unsigned s)
 }
 #endif
 CF_INLINE int32_t cf_esmulh(int32_t a, int32_t b) { return cf_esmulsh(a, b, 32); }
+CF_INLINE int32_t cf_esmulshz(int32_t a, int32_t b, unsigned s) { return cf_tz_(cf_esmulsh(a, b, s), a, b, s); }
 
 CF_INLINE void cf_esmac64(int32_t a, int32_t b, int32_t *h, uint32_t *l)
 {
@@ -479,6 +532,8 @@ CF_INLINE void cf_echeck(int32_t a, int32_t b, uint32_t s, uint32_t *g)
     g[CF_G_E64] += cf_esmulsh(a, b, 31) != cf_smulsh(a, b, 31);
     g[CF_G_E64] += cf_esmulh(a, b) != cf_smulh(a, b);
     g[CF_G_E64] += cf_esmulsh(a, b, 40) != cf_smulsh(a, b, 40);
+    g[CF_G_E64] += cf_esmulshz(a, b, 16) != cf_smulshz(a, b, 16);
+    g[CF_G_E64] += cf_esmulshz(a, b, 1u + s % 32u) != cf_smulshz(a, b, 1u + s % 32u);
     h1 = h2 = (int32_t)s - 31, l1 = l2 = (uint32_t)a ^ (uint32_t)b;
     cf_esmac64(a, b, &h1, &l1), cf_esmac64(b, (int32_t)(l2 >> 1), &h1, &l1);   /* (>> 1: not -2^31 twice) */
     cf_smac64(a, b, &h2, &l2), cf_smac64(b, (int32_t)(((uint32_t)a ^ (uint32_t)b) >> 1), &h2, &l2);
@@ -536,6 +591,11 @@ CF_INLINE uint32_t cf_check_g(uint32_t runs, uint32_t *g)
             a >>= s & 31u, d >>= (s >> 5) & 31u;
         g[CF_G_Q31] += cf_q31(a, b) != cf_q31_c(a, b);
         g[CF_G_Q31] += cf_q31x2(a, b, c, d) != cf_q31x2_c(a, b, c, d);
+        {
+            int32_t y0, y1;
+            cf_q31p(a, b, c, d, &y0, &y1);
+            g[CF_G_Q31] += y0 != cf_q31_c(a, b) || y1 != cf_q31_c(c, d);
+        }
         g[CF_G_Q31] += cf_q15(a, (int16_t)c == -32768 ? 0 : (int16_t)c) != cf_q15_c(a, (int16_t)c == -32768 ? 0 : (int16_t)c);
         g[CF_G_Q30] += cf_q30(c >> 2, d) != cf_q30_c(c >> 2, d);
         cf_echeck(a, b, s >> 26, g);
@@ -560,6 +620,8 @@ CF_INLINE uint32_t cf_check_g(uint32_t runs, uint32_t *g)
                            y2 != (int32_t)((uint32_t)a * (uint32_t)d);
             cf_imulx2(d, a, c, &y0, &y1);
             g[CF_G_INT] += y0 != (int32_t)((uint32_t)d * (uint32_t)a) || y1 != (int32_t)((uint32_t)d * (uint32_t)c);
+            cf_imul2(b, c, a, d, &y0, &y1);
+            g[CF_G_INT] += y0 != (int32_t)((uint32_t)b * (uint32_t)c) || y1 != (int32_t)((uint32_t)a * (uint32_t)d);
         }
     }
     cf_emac_restore(m);
@@ -571,6 +633,28 @@ CF_INLINE uint32_t cf_check(uint32_t runs)
 {
     uint32_t g[CF_G_N];
     return cf_check_g(runs, g);
+}
+
+/* n16 lines of 16 bytes, dst and src 16-aligned (the C model: memcpy) */
+CF_INLINE void cf_lines(void *dst, const void *src, uint32_t n16)
+{
+#if defined(__mcoldfire__)
+    if (n16)
+        __asm volatile ("1:\n\t"
+                        "movem.l (%1),%%d0-%%d3\n\t"
+                        "movem.l %%d0-%%d3,(%0)\n\t"
+                        "lea 16(%1),%1\n\t"
+                        "lea 16(%0),%0\n\t"
+                        "subq.l #1,%2\n\t"
+                        "bne.s 1b"
+                        : "+a"(dst), "+a"(src), "+d"(n16) : : "d0", "d1", "d2", "d3", "cc", "memory");
+#else
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    uint32_t k;
+    for (k = 0; k < 16u * n16; k++)
+        d[k] = s[k];
+#endif
 }
 
 #endif

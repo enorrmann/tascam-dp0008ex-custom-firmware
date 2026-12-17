@@ -5,8 +5,9 @@
  * A module is plain C linked at FX_SLOT (dsp/fx/mod.ld) and starts with a
  * struct fx_module.  The main CPU sends the binary image (FX_SLOT ..
  * image_end) to the runtime (dsp/fx/rt.c), which zeroes the bss up to
- * bss_end, calls init() and then process() for every frame at the
- * processing rate (44100 / div).  Parameter descriptions live in the
+ * bss_end, calls init() and then process() at the processing rate
+ * (44100 / div): a frame a call, or with FXH_BLOCK a block of
+ * FX_BLOCK / div frames a call.  Parameter descriptions live in the
  * header, so the main CPU builds the FX menu from the image alone.
  *
  * Rules for module code: no libc (memset etc. from fxlib.h), no division
@@ -18,7 +19,14 @@
 #include <stdint.h>
 
 #define FX_MAGIC      0x44465831UL        /* "DFX1" */
-#define FX_API        5                   /* 2: list; 3: hflags, min_div, avail; 4: 20 params; 5: 32, insert, sync */
+/* a module header's image_end / bss_end: their addresses on the DSP, 0 in the PC tests (FX_HOST: 64-bit pointers) */
+#ifdef FX_HOST
+#define FX_ADDR(x) 0
+#else
+#define FX_ADDR(x) ((uint32_t)(x))
+#endif
+#define FX_API        6                   /* 2: list; 3: hflags, min_div, avail; 4: 20 params; 5: 32, insert, sync;
+                                           * 6 (k1.58): io, aux, work: a module and a runtime of the same */
 #define FX_SLOT       0x700400UL          /* module image + bss (DSP SRAM0) */
 #define FX_SLOT_END   0x703C00UL          /* 14 KB (1.52; 8 until 1.50, 10 in 1.51) */
 #define FX_NPARAM     32
@@ -51,7 +59,13 @@ struct fx_host {
     uint32_t (*avail)(void);              /* largest block alloc() can still give */
     uint32_t pool_a;                      /* bytes of the largest pool (contiguous) */
     uint32_t pool_b;                      /* bytes of the second pool */
+    void   (*io)(void);                   /* FXH_BLOCK: to call between the stages of process(), at most FX_IO_CYCLES apart */
+    const int32_t *aux;                   /* FXH_MUX: the third send, one value a frame of process()'s block (0 when the
+                                           * link does not carry it); the runtime fills it before each call */
+    int32_t *work;                        /* (k1.58) FX_WORK words of scratch for a block's stages: the runtime's, one
+                                           * cycle, nothing kept in it between two calls (the pools stay the lines') */
 };
+#define FX_WORK       256                 /* (rt.c: at 0x708000, below the loaders) */
 
 struct fx_module {
     uint32_t magic, api;
@@ -62,8 +76,8 @@ struct fx_module {
     uint32_t min_div;                     /* lowest rate divider it fits in (1 = any) */
     struct fx_param p[FX_NPARAM];
     int  (*init)(const struct fx_host *h);            /* 0 = ok; params at their defaults */
-    void (*set_param)(uint32_t id, int32_t v);
-    /* n frames, interleaved L R, 16-bit range in int32; out may be in */
+    void (*set_param)(uint32_t id, int32_t v);        /* between blocks; FX_IO_CYCLES holds here too (host->io()) */
+    /* n frames (1; FXH_BLOCK: up to FX_BLOCK / min_div), interleaved L R, 16-bit range in int32; out may be in */
     void (*process)(const int32_t *in, int32_t *out, uint32_t n);
 };
 
@@ -74,6 +88,16 @@ struct fx_module {
 #define FXH_SEND_A    1
 #define FXH_SEND_B    2
 #define FXH_INSERT    4                   /* the whole mix goes through it, the dry output is muted */
+#define FXH_BLOCK     8                   /* process() takes a block: by stages over the block, host->io() between them */
+/* FXH_MUX (k1.58): a third mono send.  At rate divider 2 the half-rate kernel sends each frame twice; with a
+ * FXH_MUX module loaded it sends the second one as (third send, FX_MUX_TAG) instead, and the runtime splits the
+ * pairs by the tag (host->aux).  A 44.1 kHz kernel sends each pair's mean send, then its mean third send, tagged.
+ * Only with FXH_BLOCK and min_div 2. */
+#define FXH_MUX       16
+#define FX_MUX_TAG    0x5aa5u             /* the R of each pair's second frame */
+#define FX_BLOCK      48                  /* link frames (44.1 kHz) a block: 48 / 24 / 16 / 12 at div 1..4 */
+#define FX_IO_CYCLES  2700                /* (1.59) host->io() drains the UARTs only: the audio link is the runtime's
+                                           * interrupt (rt.c link_isr).  2700 cycles = 23 us, under a byte at 364 kbaud */
 
 /* x / div for div 1..4, x < 2^16 * 3 (no divide instruction) */
 #define FX_DIVD(x, d) ((d) == 1 ? (uint32_t)(x) : (d) == 2 ? (uint32_t)(x) >> 1 : (d) == 4 ? (uint32_t)(x) >> 2 \
@@ -84,9 +108,13 @@ struct fx_module {
 enum { FXC_LOAD = 1, FXC_PARAM, FXC_RATE, FXC_MODE };
 enum { FXM_RUN, FXM_MUTE, FXM_THRU };     /* FXC_MODE: effect, silence, input straight back */
 
-/* runtime -> main CPU, about once a second: 'D' 'S' 16 words (BE) sum8 */
-#define FXS_WORDS 16
+/* runtime -> main CPU, about once a second: 'D' 'S' 20 words (BE) sum8.  (1.59) FXS_IOFR the frames read from the
+ * link that second (44,100), FXS_HELD the reads held back (RD_SPACE) | the phase of the second's first TX
+ * under/overrun << 24, FXS_UNDIO the TX under/overruns seen at the looks, FXS_CANARY the pools' free words changed
+ * since the load (rt.c canaries) */
+#define FXS_WORDS 20
 enum { FXS_VER, FXS_STATE, FXS_FRAMES, FXS_BUSY, FXS_TICKS, FXS_MAXBUSY, FXS_OVR, FXS_UND,
-       FXS_INPK, FXS_OUTPK, FXS_CMDS, FXS_EXCFMT, FXS_EXCPC, FXS_NAME, FXS_POOL, FXS_STALL };
+       FXS_INPK, FXS_OUTPK, FXS_CMDS, FXS_EXCFMT, FXS_EXCPC, FXS_NAME, FXS_POOL, FXS_STALL, FXS_IOFR, FXS_HELD,
+       FXS_UNDIO, FXS_CANARY };
 
 #endif

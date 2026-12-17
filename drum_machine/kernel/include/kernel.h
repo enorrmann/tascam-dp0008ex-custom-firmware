@@ -8,7 +8,23 @@
 #include "board.h"
 
 #define KERNEL_NAME     "DP-008EX kernel"
-#define KERNEL_VERSION  "1.56"
+#define KERNEL_VERSION  "1.59"
+
+/* a zeroed buffer on a 16-byte SDRAM line (size a multiple of 16): movem.l bursts a line, a buffer across lines
+ * does not burst at all: 91.9 cycles for 4 longs, not 36.3 (usbprobe movem_sdram_mis). kernel.ld puts .bss.a16 first in .bss. */
+#define KBSS16 __attribute__((section(".bss.a16"), aligned(16)))
+
+/* DMA copies, channel 2, asynchronous (dmacopy.c): SDRAM and SRAM1 only, lengths and ends multiples of 4 (of 16:
+ * line bursts); anything else is copied by the CPU at once (ticket 0) */
+void     dma_copy_init(void);
+enum { DMA_SHARE, DMA_FAST, DMA_CPU };   /* BWC 001 (the core first) / BWC 000 (the DMA first) / memcpy: OPTIMIZATIONS.md 3 */
+uint32_t dma_copy(void *dst, const void *src, uint32_t n);                  /* = dma_copy_ex(.., DMA_SHARE) */
+uint32_t dma_copy_ex(void *dst, const void *src, uint32_t n, int mode);
+int      dma_copy_done(uint32_t ticket);
+int      dma_copy_wait(uint32_t ticket);
+int      dma_copy_sync(void *dst, const void *src, uint32_t n);
+uint32_t dma_copy_errors(void);
+extern uint32_t dma_copy_jobs, dma_copy_cpu;
 
 #define WAIT_FOREVER    0xffffffffUL
 
@@ -60,18 +76,37 @@ uint32_t    klog_stamp(int i);              /* ms of line i */
 
 /* ---- panic.c ---- */
 void panic(const char *fmt, ...) __attribute__((noreturn, format(printf, 1, 2)));
+/* The fast forms (EMAC loops, the DMA prefetch) are in use with no choice: they were checked on the chip (OPTIMIZATIONS.md
+ * §2c). A CHECK=1 build (-DDM_BOOTCHECK) runs the boot checks again, after a change to a loop or to the compiler flags:
+ * a mismatch stops the app (panic), there is no fallback. */
+#ifdef DM_BOOTCHECK
+#define BOOTCHECK(what, bad) do { uint32_t bc_ = (uint32_t)(bad); klog("check %s: %u", what, (unsigned)bc_); \
+                                  if (bc_) panic("check %s: %u bad", what, (unsigned)bc_); } while (0)
+#else
+#define BOOTCHECK(what, bad) ((void)0)
+#endif
 
 /* ---- qspi.c ---- */
-enum qspi_dev { QSPI_LCD_CMD, QSPI_LCD_DATA, QSPI_LED };
+enum qspi_dev { QSPI_LCD_CMD, QSPI_LCD_DATA, QSPI_LED, QSPI_CODEC };
 void qspi_init(void);
 int  qspi_lock(uint32_t timeout_ticks);     /* 1 = got it */
 void qspi_unlock(void);
-int  qspi_xfer(enum qspi_dev dev, const uint16_t *w, int n);   /* n <= 16, 0 = ok */
+int  qspi_xfer(enum qspi_dev dev, const uint16_t *w, int n);   /* n <= 16, 0 = ok (polled) */
+/* the interrupt-driven engine (2.0, one client: lcd.c): start() runs in the QSPI interrupt (or with it masked)
+ * and starts the next queue run with qspi_run / qspi_run32 (1) or has nothing to send (0) */
+void qspi_async_client(int (*start)(void));  /* 0 = stop (the run in flight ends first) */
+void qspi_async_kick(void);                  /* the client has something: start it if the engine is idle */
+int  qspi_async_busy(void);
+void qspi_run(enum qspi_dev dev, const uint16_t *w, int n);      /* n <= 16, no wait */
+void qspi_run32(enum qspi_dev dev, const uint32_t *l, int n);    /* n <= 8 longs = 2n words */
+extern volatile uint32_t qspi_irqs;
 
 /* ---- lcd.c / gfx.c ---- */
 extern uint8_t lcd_fb[LCD_H / 8][LCD_W];
 void lcd_init(void);
-void lcd_flush(void);
+void lcd_flush(void);                       /* queues what changed, returns at once (the QSPI interrupt sends it) */
+int  lcd_busy(void);                        /* something queued not yet on the glass */
+void lcd_wait(void);                        /* until it is (a whole frame ~1.2 ms) */
 void lcd_set_overlay(void (*fn)(void));   /* drawn into the frame buffer before each lcd_flush (notices over any screen) */
 void lcd_raw_init(void);                    /* no locks: panic screen */
 void lcd_raw_flush(void);
@@ -91,6 +126,10 @@ void gfx_fill(int x, int y, int w, int h, int on);
 void gfx_invert(int x, int y, int w, int h);
 void gfx_hline(int x, int y, int w);
 void gfx_rect(int x, int y, int w, int h);
+void gfx_vline(int x, int y, int h);
+enum { GFX_COPY, GFX_OR, GFX_XOR };
+/* a bitmap in the LCD's layout (column bytes, bit 0 = top, ceil(h/8) rows of w bytes) at any x, y, clipped */
+void gfx_blit(int x, int y, int w, int h, const uint8_t *src, int mode);
 int  gfx_text(int x, int y, const char *s);  /* pixel coords, returns end x */
 void gfx_printf(int col, int row, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 void gfx_line_inv(int row);                   /* invert a text row */

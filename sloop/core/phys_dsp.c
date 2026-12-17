@@ -81,7 +81,7 @@ static inline uint32_t px_mu(uint32_t a, uint32_t b, int sh) { return (uint32_t)
 /* (DP-008EX) (int32_t)((x * g) >> 30) for an int64 x (the exciter's input): 32 bits by the intrinsic when x fits */
 static inline int32_t px_m64(int64_t x, int32_t g)
 {
-    return (int64_t)(int32_t)x == x ? cf_smulsh((int32_t)x, g, 30) : (int32_t)((g * x) >> 30);
+    return (int64_t)(int32_t)x == x ? cf_esmulsh((int32_t)x, g, 30) : (int32_t)((g * x) >> 30);   /* (the EMAC: exact) */
 }
 /* (DP-008EX) (a * b) >> s for a 64-bit a (mod 2^64, as the uint64_t product), s 0..32: one cf_umul64 and a 32-bit
  * product for a's high word, no __muldi3 */
@@ -257,21 +257,35 @@ static inline void px_csvf_pass(const px_csvf_t *c, px_csvf_st_t *s, int32_t in)
 }
 
 /* ------------------------------------------------------------- Modal --- */
+typedef struct { int32_t g, rpg, gh, a; } px_mode_t;    /* px_svf_t + the mode's gain (Q28) */
+typedef struct { int32_t g8, rpg8, gh2; } px_mode_q31_t;  /* (DP-008EX) g, rpg << 3 and gh << 1: Q31 for the EMAC (cf_q31) */
+
+/* (DP-008EX) the modes' coefficients of the last block and what they came from: a held note with its knobs
+ * still (the usual case) computes them once, not every block (12 tangents, 24 divisions: ~25% of a voice on
+ * the chip, divu.l 37 cycles).  A pure function of the key: the same values */
+typedef struct {
+    uint32_t ok, f0;
+    int32_t structure, b, d, pos;
+    uint32_t n, ne, ne0;
+    px_mode_t m[PX_NMODE];
+    px_mode_q31_t q[PX_NMODE];
+    uint8_t qsh[PX_NMODE];
+} px_modes_cache_t;
+
 typedef struct {
     int32_t s[PX_NMODE][2];                              /* mode states (s1, s2), Q22 */
     int32_t e1, e2;                                      /* exciter (ResonatorSvf<1>, low-pass), Q24 */
     uint32_t rng;
     int32_t benv;                                        /* MEMB: the pitch bend after a strike, Q16 (1 at it) */
     uint8_t trig;
+    px_modes_cache_t mc;                                 /* (DP-008EX) MODAL's modes (zeroed with the slot: none) */
 } px_modal_t;
-
-typedef struct { int32_t g, rpg, gh, a; } px_mode_t;    /* px_svf_t + the mode's gain (Q28) */
-typedef struct { int32_t g8, rpg8, gh2; } px_mode_q31_t;  /* (DP-008EX) g, rpg << 3 and gh << 1: Q31 for the EMAC (cf_q31) */
 typedef struct {                                         /* per block */
     px_mode_t m[PX_NMODE];
     uint32_t n;                                          /* modes below 0.499 */
     px_mode_q31_t q[PX_NMODE];                           /* (DP-008EX) the first ne modes' coefficients as Q31 */
-    uint32_t ne;
+    uint32_t ne, ne0;                                    /* (the first ne0 unshifted: qsh 0) */
+    uint8_t qsh[PX_NMODE];                               /* (DP-008EX) the shift of the mode's states into the products */
     px_svf_t ex;                                         /* exciter low-pass */
     int32_t strike;                                      /* strike impulse, Q16 (0 = sustained) */
     uint32_t dust_thr;                                   /* Dust: hit when rand < thr (Q32) */
@@ -338,23 +352,37 @@ static uint64_t px_modal_q(int32_t structure, int32_t b, int32_t d, int32_t *ql)
 }
 
 /* (DP-008EX) the modes the EMAC runs exactly (cfint.h cf_q31): floor(gh x / 2^30) = floor((gh << 1) x / 2^31),
- * floor(c x / 2^28) = floor((c << 3) x / 2^31), when the shifted coefficients fit in 32 bits (g, r + g < 1:
- * tan(pi f) < 1, the modes below a quarter of the rate).  The modes rise in frequency: the first ne qualify, the
- * rest run in C.  (Not cf_q30's scale factor: the chip's boot check disagrees with its model, CPU.LOG
- * "cfint BAD q30") */
+ * floor(c x / 2^28) = floor((c << 3) x / 2^31) when the shifted coefficients fit in 32 bits (g, r + g < 1:
+ * tan(pi f) < 1, the modes below a quarter of the rate). Above it (g up to 8: at 22.05 kHz a bar's upper half of
+ * its modes, ~40 % of them, which ran in C at 1.5 times the cost) the state goes up instead: floor(c x / 2^28) =
+ * floor((c << (3 - k)) (x << k) / 2^31), k = 1..3 the least that fits c (qsh), exact while x << k fits 32 bits:
+ * |x| < 2^28 for k = 3, the bound px_modal_block keeps the states to at each block (+-64, far beyond any real
+ * use). The C model (cf_q31's, the PC) takes the same shifted words: the PC and the chip agree in every case.
+ * The modes rise in frequency: the first ne0 need no shift, the first ne qualify, the rest run in C (gh >= 1:
+ * none in use). (Not cf_q30's scale factor: the chip's boot check disagrees with its model, CPU.LOG "cfint
+ * BAD q30") */
 static void px_modes_q30(px_modal_blk_t *B)
 {
-    uint32_t i;
+    uint32_t i, ne0 = 0xFFu;
     for (i = 0; i < B->n; i++) {
         const px_mode_t *c = &B->m[i];
-        if (c->g >= 1 << 28 || c->g < -(1 << 28) || c->rpg >= 1 << 28 || c->rpg < -(1 << 28) ||
-            c->gh >= 1 << 30 || c->gh < -(1 << 30))
+        uint32_t k;
+        if (c->gh >= 1 << 30 || c->gh < -(1 << 30))
             break;
-        B->q[i].g8 = c->g * 8;
-        B->q[i].rpg8 = c->rpg * 8;
+        for (k = 0; k < 4u; k++)
+            if (c->g < 1 << (28 + k) && c->g >= -(1 << (28 + k)) && c->rpg < 1 << (28 + k) && c->rpg >= -(1 << (28 + k)))
+                break;
+        if (k == 4u)                                     /* (|c| = 2^31: no room at any shift) */
+            break;
+        if (k && ne0 == 0xFFu)
+            ne0 = i;
+        B->q[i].g8 = (int32_t)((uint32_t)c->g << (3u - k));
+        B->q[i].rpg8 = (int32_t)((uint32_t)c->rpg << (3u - k));
         B->q[i].gh2 = c->gh * 2;
+        B->qsh[i] = (uint8_t)k;
     }
     B->ne = i;
+    B->ne0 = ne0 < i ? ne0 : i;
 }
 
 /* ModalVoice::Process + Resonator::Process, the per-block part. f0: the note (cycles Q32);
@@ -369,6 +397,27 @@ static __attribute__((noinline)) void px_modal_block(px_modal_blk_t *B, px_modal
     uint32_t i, phs;
     uint64_t q8, harm;
     px_modal_exciter(B, M, f0 > 0x40000000u ? 0x40000000u : f0, brightness, b, d, accent, bow);
+    {                                                    /* (DP-008EX) the modes as the last block's: from the cache */
+        px_modes_cache_t *C = &M->mc;
+        if (C->ok && C->f0 == f0 && C->structure == structure && C->b == b && C->d == d && C->pos == pos) {
+            B->n = C->n;
+            B->ne = C->ne;
+            B->ne0 = C->ne0;
+            for (i = 0; i < C->n; i++)
+                B->m[i] = C->m[i];
+            for (i = 0; i < C->ne; i++)
+                B->q[i] = C->q[i], B->qsh[i] = C->qsh[i];
+            sl_ep.ph[SLE_HIT]++;
+            for (i = 0; i < B->n; i++) {                 /* (as below) */
+                M->s[i][0] = px_clamp(M->s[i][0], -(1 << 28), 1 << 28);
+                M->s[i][1] = px_clamp(M->s[i][1], -(1 << 28), 1 << 28);
+            }
+            return;
+        }
+        sl_ep.ph[SLE_MISS]++;
+        C->ok = 0;
+        C->f0 = f0, C->structure = structure, C->b = b, C->d = d, C->pos = pos;
+    }
     /* the modes */
     f0 = (uint32_t)px_mul64(f0, (uint32_t)px_div64((uint64_t)1 << 32,   /* NthHarmonicCompensation(3) */
                      (uint32_t)(65536 + stiff + px_m(stiff, stiff < 0 ? 60948 : 64225, 16))), 16);
@@ -405,6 +454,17 @@ static __attribute__((noinline)) void px_modal_block(px_modal_blk_t *B, px_modal
         M->s[i][1] = px_clamp(M->s[i][1], -(1 << 28), 1 << 28);   /* in 32 bits */
     }
     px_modes_q30(B);
+    {
+        px_modes_cache_t *C = &M->mc;
+        C->n = B->n;
+        C->ne = B->ne;
+        C->ne0 = B->ne0;
+        for (i = 0; i < B->n; i++)
+            C->m[i] = B->m[i];
+        for (i = 0; i < B->ne; i++)
+            C->q[i] = B->q[i], C->qsh[i] = B->qsh[i];
+        C->ok = 1;
+    }
 }
 
 /* ----------------------------------------------------------- Membrane --- */
@@ -509,19 +569,52 @@ static void px_modal_run(const px_modal_blk_t *B, px_modal_t *M, int32_t *out, i
         M->rng = rs;
     }
     {
-    uint32_t ne = B->ne;                                 /* (DP-008EX) the EMAC, Q30 (cfint.h; phys_render's mode) */
+    uint32_t ne = B->ne, ne0 = B->ne0;                   /* (DP-008EX) the EMAC, Q30 (cfint.h; phys_render's mode) */
     for (i = 0; i < n; i++) {                            /* the modes, band-pass */
         cf_esdot_t sum;                                  /* the 64-bit sum on ACC1 (cfint.h cf_esdot_*: exact) */
         const px_mode_t *c = B->m;
         const px_mode_q31_t *q = B->q;
+        const uint8_t *qs;
         int32_t (*st)[2] = M->s, xi = x[i];
         cf_esdot_begin(&sum);
-        for (k = 0; k < ne; k++, c++, q++, st++) {        /* the EMAC: the same values as below */
+        for (k = 0; k + 1u < ne0; k += 2u, c += 2, q += 2, st += 2) {   /* two modes side by side (cf_q31p: ACC0, ACC2):
+                                                                     * each read waits on the other's MAC, not its own */
+            int32_t s1 = st[0][0], s2 = st[0][1], r1 = st[1][0], r2 = st[1][1], t, u, v, w;
+            cf_q31p(q[0].rpg8, s1, q[1].rpg8, r1, &t, &u);
+            cf_q31p(q[0].gh2, xi - t - s2, q[1].gh2, xi - u - r2, &t, &u);
+            v = s1 + t;
+            w = r1 + u;
+            st[0][0] = v + t;
+            st[1][0] = w + u;
+            cf_q31p(q[0].g8, v, q[1].g8, w, &t, &u);
+            st[0][1] = s2 + t + t;
+            st[1][1] = r2 + u + u;
+            cf_esdot_mac(&sum, c[0].a, v);
+            cf_esdot_mac(&sum, c[1].a, w);
+        }
+        for (qs = B->qsh + k; k + 1u < ne; k += 2u, c += 2, q += 2, st += 2, qs += 2) {   /* the same, the states
+                                                                     * shifted (px_modes_q30): the modes above fs / 4 */
+            int32_t s1 = st[0][0], s2 = st[0][1], r1 = st[1][0], r2 = st[1][1], t, u, v, w;
+            uint32_t h0 = qs[0], h1 = qs[1];
+            cf_q31p(q[0].rpg8, (int32_t)((uint32_t)s1 << h0), q[1].rpg8, (int32_t)((uint32_t)r1 << h1), &t, &u);
+            cf_q31p(q[0].gh2, xi - t - s2, q[1].gh2, xi - u - r2, &t, &u);
+            v = s1 + t;
+            w = r1 + u;
+            st[0][0] = v + t;
+            st[1][0] = w + u;
+            cf_q31p(q[0].g8, (int32_t)((uint32_t)v << h0), q[1].g8, (int32_t)((uint32_t)w << h1), &t, &u);
+            st[0][1] = s2 + t + t;
+            st[1][1] = r2 + u + u;
+            cf_esdot_mac(&sum, c[0].a, v);
+            cf_esdot_mac(&sum, c[1].a, w);
+        }
+        for (; k < ne; k++, c++, q++, st++, qs++) {       /* the EMAC: the same values as below */
             int32_t s1 = st[0][0], s2 = st[0][1], t, v;
-            t = cf_q31(q->gh2, xi - cf_q31(q->rpg8, s1) - s2);
+            uint32_t h = qs[0];
+            t = cf_q31(q->gh2, xi - cf_q31(q->rpg8, (int32_t)((uint32_t)s1 << h)) - s2);
             v = s1 + t;
             st[0][0] = v + t;
-            t = cf_q31(q->g8, v);
+            t = cf_q31(q->g8, (int32_t)((uint32_t)v << h));
             st[0][1] = s2 + t + t;
             cf_esdot_mac(&sum, c->a, v);
         }
@@ -555,8 +648,12 @@ typedef struct {
     uint32_t bk, bn, bd;                                 /* burst: sample, length (a period), comb delay */
     uint32_t nz_a, nz_b;                                 /* burst noise, and the same noise bd samples later */
     uint32_t rng;
+    uint32_t ck[5];                                      /* (DP-008EX) the inputs cv was worked out for (f0 ^ PX_CK0, structure,
+                                                          * brightness, damping, accent; zeroed: none) */
+    int32_t cv[6];                                       /* src_ratio, dl, G, ap, mn, ap_gain: px_string_block's costly part */
     uint8_t trig;
 } px_string_t;
+#define PX_CK0 0xA5A5A5A5u                               /* (a zeroed key matches no f0: they stay below 2^31) */
 
 typedef struct {                                         /* per block */
     int32_t src_ratio;                                   /* Q30, 1.0 = no resampling */
@@ -583,7 +680,7 @@ static __attribute__((noinline)) void px_string_block(px_string_blk_t *B, px_str
 {
     int32_t b = brightness + px_m(accent >> 2, 65536 - brightness, 16);
     int32_t d = damping + px_m(accent >> 2, 65536 - damping, 16);
-    int32_t nl, dcut, sp;
+    int32_t nl, dcut, sp, b0;
     uint32_t f = f0 > 0x40000000u ? 0x40000000u : f0, delay, df, ratio;
     if (f < 65536u)                                      /* 0.67 Hz */
         f = 65536u;
@@ -619,6 +716,28 @@ static __attribute__((noinline)) void px_string_block(px_string_blk_t *B, px_str
     B->curved = nl < 0;
     if (nl < 0)
         nl = -nl;
+    b0 = b;                                              /* (dcut's, below: before the crossfade) */
+    if (d >= 62259)                                      /* (the crossfade to infinite decay's brightness, below) */
+        b += px_m((d - 62259) * 20, 65536 - b, 16);
+    sp = px_m(px_m(nl, 131072 - nl, 16), 14746, 16);     /* nl (2 - nl) 0.225, Q16 */
+    {
+        int32_t na = nl > 49152 ? (nl - 49152) * 4 : 0;  /* 4 (nl - 0.75) */
+        B->noise_amt = px_m(px_m(na, na, 16), 107374182, 16);   /* ^2 * 0.1, Q30 */
+        B->noise_flt = (64424509 + px_m(px_m(b, b, 16), 1009317315, 16));   /* 0.06 + 0.94 b^2 */
+        B->curving = px_m(px_m(nl, nl, 16), 10737418, 16);     /* nl^2 0.01 */
+    }
+    /* (DP-008EX) the rest (the delay, the filter, the tuning: divisions, tangents, atan2, ~16k cycles on the chip)
+     * as the last block's when its inputs are: a held note */
+    if (S->ck[0] == (f0 ^ PX_CK0) && S->ck[1] == (uint32_t)structure && S->ck[2] == (uint32_t)brightness &&
+        S->ck[3] == (uint32_t)damping && S->ck[4] == (uint32_t)accent) {
+        B->src_ratio = S->cv[0], B->dl = (uint32_t)S->cv[1], B->G = S->cv[2];
+        B->ap = (uint32_t)S->cv[3], B->mn = (uint32_t)S->cv[4], B->ap_gain = S->cv[5];
+        if (B->src_ratio == 1 << 30)
+            S->src = 1u << 30;
+        sl_ep.ph[SLE_HIT]++;
+        return;
+    }
+    sl_ep.ph[SLE_MISS]++;
     delay = px_period(f);
     if (delay > (uint32_t)(PX_LINE - 4) << 16)
         delay = (uint32_t)(PX_LINE - 4) << 16;
@@ -628,16 +747,15 @@ static __attribute__((noinline)) void px_string_block(px_string_blk_t *B, px_str
     B->src_ratio = ratio >= 1073634406u ? 1 << 30 : (int32_t)ratio;   /* >= 0.9999: none */
     if (B->src_ratio == 1 << 30)
         S->src = 1u << 30;
-    dcut = 786432 + px_m(px_m(d, d, 16), 3932160, 16) + b * 24;   /* 12 + 60 d^2 + 24 b semitones, Q16 */
+    dcut = 786432 + px_m(px_m(d, d, 16), 3932160, 16) + b0 * 24;   /* 12 + 60 d^2 + 24 b semitones, Q16 */
     if (dcut > 84 << 16)
         dcut = 84 << 16;
     {
         uint64_t x64 = px_mul64(f, px_exp2(dcut / 12), 16);
         df = x64 > 2143260078u ? 2143260078u : (uint32_t)x64;
     }
-    if (d >= 62259) {                                    /* crossfade to infinite decay */
+    if (d >= 62259) {                                    /* crossfade to infinite decay (b: above) */
         int32_t ti = (d - 62259) * 20;
-        b += px_m(ti, 65536 - b, 16);
         df += cf_umulsh(2147054347u - df, (uint32_t)ti, 16);
         dcut += px_m(ti, (128 << 16) - dcut, 16);
     }
@@ -664,14 +782,7 @@ static __attribute__((noinline)) void px_string_block(px_string_blk_t *B, px_str
         B->G = (int32_t)(((int64_t)s << 30) / (s + c));
     }
 #endif
-    sp = px_m(px_m(nl, 131072 - nl, 16), 14746, 16);     /* nl (2 - nl) 0.225, Q16 */
-    {
-        int32_t na = nl > 49152 ? (nl - 49152) * 4 : 0;  /* 4 (nl - 0.75) */
-        B->noise_amt = px_m(px_m(na, na, 16), 107374182, 16);   /* ^2 * 0.1, Q30 */
-        B->noise_flt = (64424509 + px_m(px_m(b, b, 16), 1009317315, 16));   /* 0.06 + 0.94 b^2 */
-        B->curving = px_m(px_m(nl, nl, 16), 10737418, 16);     /* nl^2 0.01 */
-        B->ap_gain = -(int32_t)(((int64_t)663568203 * nl) / (9830 + nl));   /* -0.618 nl / (0.15 + nl) */
-    }
+    B->ap_gain = -(int32_t)(((int64_t)663568203 * nl) / (9830 + nl));   /* -0.618 nl / (0.15 + nl) */
     {   /* (after 2.8.3) the loop in tune: its delays and the phase lags of its filters at the fundamental add up
          * to one period. DaisySP takes 2 atan(1 / ratio) / 2 pi of a period off for the damping filter (twice the lag
          * of its OnePole: the compensation of Rings' two-pole Svf) and shortens the line for the dispersion all-pass
@@ -701,6 +812,10 @@ static __attribute__((noinline)) void px_string_block(px_string_blk_t *B, px_str
         B->ap = ap;
         B->mn = mn;
     }
+    S->ck[0] = f0 ^ PX_CK0, S->ck[1] = (uint32_t)structure, S->ck[2] = (uint32_t)brightness;
+    S->ck[3] = (uint32_t)damping, S->ck[4] = (uint32_t)accent;
+    S->cv[0] = B->src_ratio, S->cv[1] = (int32_t)B->dl, S->cv[2] = B->G;
+    S->cv[3] = (int32_t)B->ap, S->cv[4] = (int32_t)B->mn, S->cv[5] = B->ap_gain;
 }
 
 static inline int32_t px_hermite(const int32_t *l, uint32_t wp, uint32_t delay)   /* DelayLine::ReadHermite */

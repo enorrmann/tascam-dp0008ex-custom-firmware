@@ -12,14 +12,16 @@
  *   TRACK EDIT  SAMPLE                            EQ     SPACE (the DSP's)
  *   pages: jog = value, <<| |>> = row (SAMPLE: jog on "sample" = the browser)
  *   REC1-8      the scale's degrees (ORACLE root / scale, KEYS octave)
- *   PLAY drone   STOP all off   REC RESAMPLE   REPEAT FREEZE   UN/REDO undo
+ *   PLAY drone   STOP all off   REC record (SAMPLE "rec from": RESAMPLE, the
+ *               INPUT jacks or the built-in mics)   REPEAT FREEZE   UN/REDO undo
  *   ASSIGN      tap: RANDOM (the page; HOME: all), held: RANDOM all,
  *               held + PAN k: lock row k
  *   REVERB      held + REC1-8: punch FREEZE REVERSE OCT+ OCT- STUTTER HUSH
  *               BLOOM SHIMMER, + <<| TAPESTOP, + |>> SWEEP, + REPEAT THROW;
  *               alone: SPACE
  * Files in /ECHOFLD: SESSION.BIN (what plays), PRESETS.BIN (16 user
- * presets), SAMPLES/ (WAV sources, RESAMPLE's takes).
+ * presets), SAMPLES/ (WAV sources, the takes: RSnnn RESAMPLE, INnnn the
+ * INPUT jacks, MCnnn the built-in mics).
  */
 #include <stdio.h>
 #include <stdarg.h>
@@ -35,6 +37,7 @@
 #include "ef.h"
 #include "params.h"
 #include "sounds.h"
+#include "cpulog.h"
 
 #define EF_VERSION "1.0"
 const char app_name[] = "ECHOFIELD " EF_VERSION;
@@ -59,7 +62,7 @@ typedef struct {
     int32_t p[P_COUNT];
 } preset_t;
 
-#define SESS_MAGIC 0x45465331u           /* "EFS1" */
+#define SESS_MAGIC 0x45465332u           /* "EFS2" */
 static struct {
     uint32_t magic;
     preset_t cur;                        /* what plays */
@@ -68,6 +71,7 @@ static struct {
     uint8_t max_grains;
     uint8_t locks[(P_COUNT + 7) / 8];
     uint8_t edited;
+    uint8_t rec_src;                     /* REC records: REC_RESAMPLE, or the codec's input (REC_IN_*) */
 } S;
 static preset_t user[NUSER];             /* name[0] = 0: empty */
 static preset_t undo_p;
@@ -76,7 +80,7 @@ static int undo_ok;
 enum { SCR_HOME, SCR_PAGE };
 enum { PG_SOUND, PG_GRAIN, PG_COLOUR, PG_KEYS, PG_ORACLE, PG_SAMPLE, PG_SPACE, PG_COUNT };
 /* pseudo rows of the pages */
-enum { R_OCTAVE = 100, R_SAMPLE, R_LISTEN, R_GRAINS };
+enum { R_OCTAVE = 100, R_SAMPLE, R_LISTEN, R_GRAINS, R_RECSRC };
 static const char *const PG_NAME[PG_COUNT] = { "SOUND", "GRAIN", "COLOUR", "KEYS", "ORACLE", "SAMPLE", "SPACE" };
 static const int16_t PG_ROWS[PG_COUNT][12] = {
     { P_POSITION, P_TEXTURE, P_SCATTER, P_DRIFT, P_MOTION, P_PITCH, P_HARMONY, P_LEVEL, -1 },
@@ -84,7 +88,7 @@ static const int16_t PG_ROWS[PG_COUNT][12] = {
     { P_FILTER_TYPE, P_CUTOFF, P_RESO, P_DRIVE, P_TAPE, P_TAPE_WOW, P_TAPE_FLUTTER, P_TAPE_AGE, P_TAPE_NOISE, -1 },
     { P_ATTACK, P_RELEASE, P_KEYMODE, P_VELO, R_OCTAVE, R_GRAINS, -1 },
     { P_OR_ON, P_OR_ROOT, P_OR_SCALE, P_OR_ACTIVITY, P_OR_AMBIG, P_OR_RANGE, P_OR_GLIDE, P_OR_DRONE, P_OR_HOLD, -1 },
-    { R_SAMPLE, P_START, P_END, P_POSITION, P_SCAN, R_LISTEN, -1 },
+    { R_SAMPLE, P_START, P_END, P_POSITION, P_SCAN, R_LISTEN, R_RECSRC, -1 },
     { P_SPACE, P_REV_SIZE, P_REV_DAMP, P_SHIMMER, P_DLY_MIX, P_DLY_TIME, P_DLY_FB, P_DLY_PINGPONG, P_WIDTH, -1 },
 };
 static int pg_n[PG_COUNT];
@@ -113,6 +117,8 @@ static struct {
     uint8_t master;
     uint32_t storage_gen;
     uint32_t seed;
+    uint8_t in_on;                       /* the codec's input runs (a take, or the meter on SAMPLE) */
+    int32_t in_pk[2];                    /* its meter, L (A) and R (B), 16-bit, falling */
 } U;
 
 static struct ctl_state ctl;
@@ -350,6 +356,7 @@ static void fx_poll(void)
  * the interrupts and the kernel's half-band take the rest) */
 static uint32_t ld_us, ld_frames, ld_blk_us, ld_maxw;
 static volatile uint32_t ld_pct, ld_max, ld_windows;
+static volatile uint32_t app_us_tot;     /* render + post, running total (the CPU log) */
 
 static void render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
 {
@@ -368,6 +375,7 @@ static void post_cb(int32_t *lr, uint32_t frames, void *ctx)
     ef_post(lr, frames, out_gain);
     us = ld_blk_us + (cpu_us() - t0);
     ld_us += us;
+    app_us_tot += us;
     pct = us * (RATE / 100u) / (frames * 100u);   /* us / (frames / RATE s) x 100 */
     if (pct > ld_maxw) ld_maxw = pct;
     if ((ld_frames += frames) >= RATE / 5) {
@@ -465,39 +473,89 @@ static void pad_event(const struct panel_event *e)
     U.dirty = 1;
 }
 
-/* ---------------------------------------------------------------- RESAMPLE */
+/* ---------------------------------------------------------------- RESAMPLE, the input */
+/* what REC records: the output (RESAMPLE), or the codec's input in one of the stock INPUT SETTING modes */
+enum { REC_RESAMPLE, REC_IN_LOW, REC_IN_MID, REC_IN_HIGH, REC_MIC_LOW, REC_MIC_HIGH, REC_SRC_N };
+static const char *const REC_NAME[REC_SRC_N] = { "resample", "input low", "input mid", "input hi", "mic low", "mic high" };
+static const char *const REC_FILE[REC_SRC_N] = { "RS", "IN", "IN", "IN", "MC", "MC" };
+static const int8_t REC_MODE[REC_SRC_N] = { -1, AUDIO_IN_LINE_LOW, AUDIO_IN_LINE_MID, AUDIO_IN_LINE_HIGH,
+                                             AUDIO_IN_MIC_LOW, AUDIO_IN_MIC_HIGH };
 static int16_t *rec_buf;
 static uint32_t rec_cap;
+static uint8_t rec_from;                 /* the take's source (S.rec_src when it started) */
+
+static void input_cb(const int32_t *lr, uint32_t n, void *ctx)
+{
+    (void)ctx;
+    ef_rec_input(lr, n);
+}
+
+static void input_set(void)              /* the mic switch and the gain, as soon as the row changes (they settle) */
+{
+    if (S.rec_src != REC_RESAMPLE && audio_input_source(REC_MODE[S.rec_src], REC_MODE[S.rec_src]))
+        notice("input: codec error");
+}
+
+/* the input runs while a take from it does, or on SAMPLE with an input chosen (the meter, to set the gain knobs) */
+static void input_update(void)
+{
+    int want = (rec_buf && rec_from != REC_RESAMPLE) ||
+               (U.screen == SCR_PAGE && U.page == PG_SAMPLE && S.rec_src != REC_RESAMPLE);
+    if (want == U.in_on) return;
+    U.in_on = (uint8_t)want;
+    U.in_pk[0] = U.in_pk[1] = 0;
+    if (want) audio_input_start(input_cb, 0);
+    else audio_input_stop();
+}
+
+/* a take from the input: up to -1 dBFS (+24 dB at most) */
+static void rec_normalize(int16_t *x, uint32_t n)
+{
+    uint32_t i, pk = 1, g;
+    for (i = 0; i < n; i++) {
+        uint32_t a = (uint32_t)(x[i] < 0 ? -x[i] : x[i]);
+        if (a > pk) pk = a;
+    }
+    g = (29204u << 12) / pk;             /* Q12 */
+    if (g > 16u << 12) g = 16u << 12;
+    if (g <= 4096u + 205u) return;       /* under +0.4 dB: as it is */
+    for (i = 0; i < n; i++)
+        x[i] = (int16_t)(((int32_t)x[i] * (int32_t)g) >> 12);
+}
 
 static void rec_stop(void)
 {
     ef_source_t s;
     char path[48];
     uint32_t n = ef_rec_stop(), i;
+    const char *what = rec_from == REC_RESAMPLE ? "RESAMPLE" : "REC";
     if (!rec_buf) return;
     if (n < 2048) {
         pool_free(rec_buf);
         rec_buf = 0;
-        notice("RESAMPLE: too short");
+        input_update();
+        notice("%s: too short", what);
         return;
     }
+    if (rec_from != REC_RESAMPLE) rec_normalize(rec_buf, n);
     memset(rec_buf + n, 0, 256 * 2);
     s.pcm = rec_buf;
     s.frames = n;
     s.rate = REC_RATE;
     rec_buf = 0;
+    input_update();                      /* (the input stops, unless SAMPLE shows its meter) */
     path[0] = 0;
     if (sys_storage_ok()) {
         kf_mkdirs(D_SAMPLES);
         for (i = 1; i < 1000; i++) {
-            snprintf(path, sizeof path, D_SAMPLES "/RS%03u.WAV", (unsigned)i);
+            snprintf(path, sizeof path, D_SAMPLES "/%s%03u.WAV", REC_FILE[rec_from], (unsigned)i);
             if (!kf_exists(path)) break;
         }
-        ui_progress("RESAMPLE", "writing...", 0, 1);
+        ui_progress(what, "writing...", 0, 1);
         if (snd_wav_save(path, s.pcm, n, REC_RATE)) path[0] = 0;
         U.dirty = 1;
     }
-    source_set(&s, path[0] ? path : "RESAMPLE");
+    source_set(&s, path[0] ? path : what);
     notice("%s %us", path[0] ? path + sizeof D_SAMPLES : "not saved", (unsigned)(n / REC_RATE));
 }
 
@@ -506,9 +564,39 @@ static void rec_toggle(void)
     if (ef_rec_on() || rec_buf) { rec_stop(); return; }
     rec_cap = REC_SECS * REC_RATE;
     while (rec_cap > REC_RATE * 4u && !(rec_buf = pool_alloc((rec_cap + 256u) * 2u))) rec_cap -= REC_RATE * 4u;
-    if (!rec_buf) { notice("RESAMPLE: no memory"); return; }
-    ef_rec_start(rec_buf, rec_cap);
-    notice("RESAMPLE: REC again stops");
+    if (!rec_buf) { notice("REC: no memory"); return; }
+    rec_from = S.rec_src;
+    if (rec_from != REC_RESAMPLE) input_set();
+    ef_rec_start(rec_buf, rec_cap, rec_from != REC_RESAMPLE);
+    input_update();
+    notice("REC %s: REC stops", REC_NAME[rec_from]);
+}
+
+/* a peak on the meter's 48 dB: log2 in Q14 from 2^7 to 2^15, 6 dB a step of 1/8 */
+static uint32_t meter_db(int32_t p)
+{
+    int32_t n = 14;
+    uint32_t v;
+    while (n > 0 && p < (1 << n)) n--;
+    v = p > 0 ? (uint32_t)(n << 14) + (((uint32_t)p << (14 - n)) & 0x3fffu) : 0;   /* ~log2(p), Q14 */
+    return v > 7u << 14 ? v - (7u << 14) : 0;
+}
+
+/* row 6: the input's level while it runs, L (A) and R (B) side by side, each its own gain knob; the peak falling by
+ * 1/8 a redraw; the channel's letter turns to "!" when it reaches the ADC's top */
+static int input_meter(void)
+{
+    int32_t p[2];
+    int k;
+    if (!U.in_on) return 0;
+    ef_rec_peak(&p[0], &p[1]);
+    gfx_fill(0, 48, LCD_W, 8, 0);
+    for (k = 0; k < 2; k++) {
+        U.in_pk[k] = p[k] > U.in_pk[k] ? p[k] : U.in_pk[k] - (U.in_pk[k] >> 3);
+        gfx_text(65 * k, 48, U.in_pk[k] >= 32000 ? "!" : k ? "R" : "L");
+        ui_bar(65 * k + 7, 49, 56, 6, meter_db(U.in_pk[k]), 8u << 14);
+    }
+    return 1;
 }
 
 /* ---------------------------------------------------------------- RANDOM */
@@ -581,6 +669,7 @@ static void home_draw(void)
     gfx_printf(0, 5, "%-8.8s g%2u%c a%2u x%-2u", t, m->grains, E->shed ? '!' : ' ', (unsigned)(ld_pct > 99 ? 99 : ld_pct),
                (unsigned)(xr_count > 99 ? 99 : xr_count));   /* a: the mean load, x: the drop-outs since the preset */
     if (U.note[0]) { gfx_printf(0, 6, "%.21s", U.note); gfx_line_inv(6); }
+    else if (input_meter()) {}
     else if (S.cur.p[P_OR_ON] >> 16) gfx_printf(0, 6, "oracle %-3s %.10s", m->oracle_note >= 0 ? NOTE_NAME[m->oracle_note % 12] : "-", m->oracle_name);
     else gfx_printf(0, 6, "%.21s", MODE_BLURB[S.cur.p[P_MODE] >> 16]);
     gfx_softkeys("SOUND", "GRAIN", "COLOUR", "KEYS");
@@ -594,6 +683,7 @@ static void row_text(int id, char *b, int n)
     case R_GRAINS: snprintf(b, (size_t)n, " %-10s %u", "grains max", E->max_grains); return;
     case R_SAMPLE: snprintf(b, (size_t)n, " sample %.13s", source_short()); return;
     case R_LISTEN: snprintf(b, (size_t)n, " %-10s %s", "listen", ef_listening() ? "ON" : "off"); return;
+    case R_RECSRC: snprintf(b, (size_t)n, " %-10s %s", "rec from", REC_NAME[S.rec_src]); return;
     }
     pformat(id, S.cur.p[id], v, sizeof v);
     snprintf(b, (size_t)n, "%c%-10s %s", locked(id) ? '*' : ' ', PI[id].label, v);
@@ -613,7 +703,8 @@ static void page_draw(void)
         gfx_fill(0, 48, LCD_W, 8, 0);
         gfx_printf(0, 6, "%.21s", U.note);
         gfx_line_inv(6);
-    }
+    } else
+        input_meter();
     gfx_softkeys(U.page == PG_SOUND ? "[SND]" : "SOUND", U.page == PG_GRAIN ? "[GRN]" : "GRAIN",
                  U.page == PG_COLOUR ? "[COL]" : "COLOUR", U.page == PG_KEYS ? "[KEY]" : "KEYS");
 }
@@ -742,6 +833,15 @@ static void row_change(int id, int d)
     }
     case R_SAMPLE: sample_browse(); return;
     case R_LISTEN: ef_listen(!ef_listening(), 0); return;
+    case R_RECSRC: {
+        int v = S.rec_src + (d > 0 ? 1 : -1);
+        if (rec_buf) { notice("REC runs: REC stops it"); return; }
+        if (v < 0 || v >= REC_SRC_N) return;
+        S.rec_src = (uint8_t)v;
+        input_set();
+        changed();
+        return;
+    }
     }
     set_p(id, pstep(id, S.cur.p[id], d));
     if (id == P_KEYMODE) notes_off();
@@ -891,14 +991,37 @@ static void leds(void)
     led_set(LED_ASSIGN, U.asg_held ? LED_ON : LED_OFF);
 }
 
+/* the CPU log (LOG=1 builds): what plays when it changes, a line a second */
+static void log_poll(void)
+{
+    struct cpulog_app a;
+    const ef_meter_t *m = ef_meter();
+    char c[200];
+    snprintf(c, sizeof c, "preset %s%s sample %s mode %d play %d freeze %d rec from %s in %d fx %s d%d",
+             S.cur.name, S.edited ? "*" : "", S.cur.sample, (int)(S.cur.p[P_MODE] >> 16), E->play, E->freeze,
+             REC_NAME[S.rec_src], U.in_on, fx_on ? "on" : "off", dspfx.div);
+    cpulog_context(c);
+    a.app_us = app_us_tot;
+    a.ld_mean = ld_pct;
+    a.ld_worst = ld_max;
+    a.grains = m->grains;
+    a.max_grains = E->max_grains;
+    a.shed = E->shed;
+    a.in_on = U.in_on;
+    memcpy(a.fxp, m->fx, sizeof a.fxp);
+    cpulog_poll(&a);
+}
+
 static void idle(void)
 {
+    log_poll();
     controls_poll();
     leds();
     fx_poll();
     source_gc();
     cpu_guard();
     if (rec_buf && !ef_rec_on() && ef_rec_frames()) rec_stop();   /* full */
+    input_update();
     if (U.browse >= 0 && uptime_ms() - U.browse_t > BROWSE_MS) {
         int i = U.browse;
         U.browse = -1;
@@ -1002,8 +1125,10 @@ static void storage_back(void)
 
 static void power_off(void)
 {
+    audio_input_stop();
     if (ef_rec_on()) ef_rec_stop();
     save_session();
+    cpulog_flush();
 }
 
 static void grains_label(char *b, int n) { snprintf(b, (size_t)n, "Grains max: %u", E->max_grains); }
@@ -1038,13 +1163,10 @@ void app_main(void)
     snprintf(S.cur.sample, sizeof S.cur.sample, "%s", FACTORY[0].sample);
     load_files();
     ef_init();
-    {   /* the EMAC loops: used where this chip gives the C models' words */
-        uint32_t bad[6], t0 = cpu_us();
-        ef_emac_select(bad);
-        klog("emac fallas in %u tape %u hiss %u out %u post %u grain %u (%u us)", (unsigned)bad[0], (unsigned)bad[1],
-             (unsigned)bad[2], (unsigned)bad[3], (unsigned)bad[4], (unsigned)bad[5], (unsigned)(cpu_us() - t0));
-    }
+    ef_emac_check();                     /* CHECK=1 builds: the EMAC loops on this chip (no fallback: a fault stops) */
     E->max_grains = S.max_grains >= 4 && S.max_grains <= EF_MAX_GRAINS ? S.max_grains : 16;
+    if (S.rec_src >= REC_SRC_N) S.rec_src = REC_RESAMPLE;
+    input_set();
     push_all();
     if (source_load(S.cur.sample)) source_load(FACTORY[0].sample);
     U.sess_dirty = 0;
@@ -1052,6 +1174,7 @@ void app_main(void)
     ctl_sync(&ctl);
     master_set(ctl_value(CTL_MASTER));
     audio_post(post_cb, 0);
+    cpulog_init();
     audio_start(RATE, render_cb, 0);
     sys_set_pad_handler(pad_event);
     sys_set_shutdown_hook(power_off);

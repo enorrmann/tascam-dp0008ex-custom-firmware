@@ -7,7 +7,9 @@
  *   sltest ENGINE PRESET MONO OUT.wav        env: SECS=n, CHORD=k, DRUMS=1, KIT=k, PRESET=1, SENDS=c,d,r, BENCH=1,
  *                                            NOFX=1 (no DSP module: the dry only), LEVEL=l (part 1),
  *                                            PSET=id:v,... (part 1's parameters, after the preset), PDUMP=1 (print them),
- *                                            NPRESETS=1 (print the engine's preset count, render nothing)
+ *                                            NPRESETS=1 (print the engine's preset count, render nothing),
+ *                                            VCAP=cycles (the CPU guard's voice budget, sl_vcap: voices given up at the
+ *                                            note-on), VTRACE=1 (voices, their cost and the kills every 0.1 s, stderr)
  * Built with SLOOP's 44.1 kHz tables (out/sltest44, -DSL_FS=44100u) it renders the port's core at SLOOP's rate.
  */
 #ifndef SMP_BIN
@@ -18,18 +20,11 @@
 #include <string.h>
 #include <time.h>
 #include "../port/sloop.c"
-#include "fxapi.h"
+#include "fxsim.h"
 
 extern const struct fx_module fx_module;
-static uint32_t ua, ub;
-static void *al(uint32_t n)
-{
-    n = (n + 3) & ~3u;
-    if (ub + n <= 17408) { ub += n; return calloc(1, n); }
-    if (ua + n <= 73728) { ua += n; return calloc(1, n); }
-    return 0;
-}
-static uint32_t av(void) { return 73728 - ua; }
+static struct fx_sim sim;                                          /* the DSP runtime's host (fxsim.h) */
+#define aux sim.aux                                                /* host->aux */
 
 static void wav_hdr(FILE *f, uint32_t frames, uint32_t sr)
 {
@@ -84,7 +79,6 @@ int main(int argc, char **argv)
     const char *out = argc > 4 ? argv[4] : "out.wav";
     uint32_t frames = FS * 2u, f, i, nk = 0, n;
     FILE *w, *sf;
-    struct fx_host h = {0};
     static uint8_t *smp;
     int nofx = getenv("NOFX") != 0;
     clock_t c0;
@@ -99,8 +93,9 @@ int main(int argc, char **argv)
     fclose(sf);
     sl_init();
     sl_samples_set(smp);
-    h.fs = 22050; h.div = 2; h.alloc = al; h.avail = av;
-    if (fx_module.init(&h)) { fprintf(stderr, "module init\n"); return 1; }
+    sl_pcm_build(malloc(sl_pcm_len()));                 /* (GRAIN's decoded samples, as ui/app.c samples_load) */
+    fx_sim_init(&sim, 2);
+    if (fx_module.init(&sim.h)) { fprintf(stderr, "module init\n"); return 1; }
     /* as hostsim: part 1 alone, the engine's preset; the other parts silent */
     for (i = 0; i < G_COUNT; i++) song.g[i] = GP[i].def;
     for (i = 0; i < NTRK; i++) trk[i].p[P_MUTE] = (int16_t)(i != part);
@@ -133,11 +128,12 @@ int main(int argc, char **argv)
     if (getenv("PDUMP")) { for (i = 0; i < P_COUNT; i++) printf("%u:%d,", i, inst->p[i]); printf("\n"); }
     song.sel = (uint8_t)part;
     song.master_q12 = 4096;
+    if (getenv("VCAP")) sl_vcap((uint32_t)atoi(getenv("VCAP")));
     w = fopen(out, "wb");
     wav_hdr(w, frames, FS);
     c0 = clock();
     for (f = 0; f < frames; f += n) {
-        int32_t lr[2 * CTL], send[2 * CTL], ret[2 * CTL];
+        int32_t lr[2 * CTL], send[2 * CTL], ret[2 * CTL], cho[CTL];
         uint32_t fp = f % (2u * FS);
         n = CTL;
         {   /* hostsim: C4 0.1-0.5 s, E4 0.45-0.8 s, G4 0.9-1.2 s */
@@ -157,13 +153,17 @@ int main(int argc, char **argv)
             drum_on(fp % (FS / 2u) < CTL ? 36u : (fp / (FS / 4u)) % 4u == 3u ? 38u : 42u, 100u);
         if (getenv("LEVEL")) inst->p[P_LEVEL] = (int16_t)atoi(getenv("LEVEL"));
         fx_update();
-        sl_render(lr, send, n);
+        sl_render(lr, send, cho, n);
         for (i = 0; i < 2 * n; i++) send[i] >>= 8;                /* the 16-bit link */
+        for (i = 0; i < n; i++) aux[i] = cho[i] >> 8;             /* the third send (FXH_MUX): host->aux */
         if (!nofx) {
             fx_module.process(send, ret, n);
             for (i = 0; i < 2 * n; i++) lr[i] += (clamp16(ret[i]) * 32766) >> 7;   /* dspfx_return(127): 127 * 258 */
         }
         sl_post(lr, n);
+        if (getenv("VTRACE") && f % (FS / 10u) < n)
+            fprintf(stderr, "%5.2f s  voices %u  cost %u  kills %u\n", (double)f / FS, (unsigned)voices_busy(),
+                    (unsigned)voices_cost(), (unsigned)voice_kills);
         for (i = 0; i < 2 * n; i++) {
             int16_t s = (int16_t)clamp16(lr[i] >> 8);
             fwrite(&s, 2, 1, w);

@@ -154,6 +154,7 @@ static void save_all(void)
 /* the render's load: its time over the time its frames last, per 0.2 s
  * (the kernel's own meter counts only in test builds) */
 static uint32_t ld_us, ld_frames;
+extern int32_t *volatile xh_auxp;              /* eng/xhost.h: the engines' third send */
 static volatile uint32_t ld_pct;
 uint32_t app_load_pct(void) { return ld_pct; }
 
@@ -161,6 +162,7 @@ static void render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
 {
     uint32_t t0 = cpu_us();
     (void)ctx;
+    xh_auxp = frames <= AUDIO_AUX_N ? audio_aux : 0;    /* the third send (xhost.h xh_fx_aux) */
     if (xui_engine()) {
         const struct jtrk_out *o = xui_trk_out();          /* its tracker mode: TRACK EDIT plays it */
         if (o) jtrk_render(o, lr, send, frames);
@@ -919,7 +921,7 @@ void app_main(void)
     sys_add_app_item(poly_label, poly_pick);
     U.storage_gen = sys_storage_gen();
     U.dirty = 1;
-    klog("jt4000 %s, dsplib emac %d", JT_VERSION, dsplib_emac_ok());
+    klog("jt4000 %s", JT_VERSION);
     for (;;) {
         if (sys_storage_gen() != U.storage_gen) {        /* USB mode came and went */
             U.storage_gen = sys_storage_gen();

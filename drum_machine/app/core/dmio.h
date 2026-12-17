@@ -50,6 +50,9 @@ int    dm_rename(const char *from, const char *to);        /* 0 = ok */
 /* size + modification stamp (date << 16 | time on FAT); 0 = ok */
 int    dm_stat(const char *path, uint32_t *size, uint32_t *stamp);
 
+/* a fault the app must not hide (no fallback): stops it with the message (unit: panic; PC: abort) */
+void     dm_fatal(const char *what, int code) __attribute__((noreturn));
+
 /* sample memory (big, not the task heap) */
 void    *dm_alloc(uint32_t bytes);
 void     dm_free(void *p);

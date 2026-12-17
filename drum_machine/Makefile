@@ -24,7 +24,7 @@ INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/port \
        -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs -I$(K)/dsplib \
        -Iapp/core -Iapp/ui -I$(TRK) -Idsp/fx
 
-CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
+CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
           -isystem $(GCCINC) $(INC) \
           -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
           -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \
@@ -43,18 +43,24 @@ endif
 ifeq ($(NOLOG),1)
 CFLAGS += -DDM_NOLOG
 endif
+# make CHECK=1 ...: the boot checks of the EMAC loops and the prefetch (kernel.h BOOTCHECK): after a change to a
+# loop or to the compiler flags, once on the unit; a mismatch stops the app.  "make clean" after switching.
+ifeq ($(CHECK),1)
+CFLAGS += -DDM_BOOTCHECK
+DSPFX_DEF += -DFX_BOOTCHECK
+endif
 # make TEST=1 ...: test build: the test screens in the system menu (audio
 # test, SD tests, pots, keys, DMA / DSP probes), the measurements (CPU
 # log, render / SD / stream timing, FreeRTOS run-time stats, the DSP's
 # load reports, Status screen figures) and the boot checks / benches.
 # Not in a normal build.  After switching run "make clean".
 ifeq ($(TEST),1)
-CFLAGS += -DDM_TEST
-DSPFX_DEF := -DFX_STATS
+CFLAGS += -DDM_TEST -DDM_BOOTCHECK
+DSPFX_DEF += -DFX_STATS -DFX_BOOTCHECK
 endif
 
 # ---- kernel: drivers, RTOS, file system, system services ----
-KERNEL_C := main.c cpu.c log.c printf.c libc.c panic.c qspi.c lcd.c gfx.c panel.c \
+KERNEL_C := main.c cpu.c log.c printf.c libc.c dmacopy.c panic.c qspi.c lcd.c gfx.c panel.c \
             sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspfx.c uikit.c sys.c \
             dsplib_init.c kfile.c ctl.c fxui.c
 # kernel DSP library (kernel/dsplib, portable: the host tests build it too)
@@ -74,7 +80,7 @@ SRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S $(K)/dsplib/f
 # ---- application: portable core + device UI ----
 SRC_C += app/core/util.c app/core/wav.c app/core/smplib.c app/core/sstream.c app/core/wavconv.c app/core/rstab.c app/core/engine.c app/core/wavetable.c app/core/freeze.c app/core/wttab.c \
          app/core/ini.c app/core/files.c app/core/patfile.c app/core/midifile.c app/core/tables.c app/core/mixspan_check.c \
-         app/ui/io_fatfs.c app/ui/app.c app/ui/screens.c app/ui/mixspan_sel.c app/ui/scr_tracker.c app/ui/scr_project.c app/ui/bgcopy.c app/ui/strmtask.c app/ui/scr_sample.c app/ui/scr_fx.c app/ui/cpulog.c
+         app/ui/io_fatfs.c app/ui/app.c app/ui/screens.c app/ui/mixspan_sel.c app/ui/scr_tracker.c app/ui/scr_project.c app/ui/bgcopy.c app/ui/prefetch.c app/ui/strmtask.c app/ui/scr_sample.c app/ui/scr_fx.c app/ui/cpulog.c
 
 # tracker library (shared, lives outside this project)
 TRK_C := tracker.c trk_play.c trk_phrase.c trk_chords.c
@@ -114,7 +120,7 @@ $(K)/blobs/dsp_own.bin: dsp/dsp_own.S
 	@test $$(stat -c %s $@) -eq 8408 || (echo "dsp_own.bin must be 0x20d8 bytes"; false)
 
 # DSP probe (kernel 1.07): sent by the second-stage loader of dsp_own to DSP 0x70B000
-DSPP_CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdlib -fno-pic \
+DSPP_CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdlib -fno-pic \
                -fomit-frame-pointer -fno-asynchronous-unwind-tables -Wall -Wextra
 $(K)/blobs/dsp_probe.bin: dsp/probe/start.S dsp/probe/probe.c dsp/probe/probe.ld
 	@mkdir -p $(B)/dsp
@@ -125,7 +131,7 @@ $(K)/blobs/dsp_probe.bin: dsp/probe/start.S dsp/probe/probe.c dsp/probe/probe.ld
 
 # DSP effects (kernel 1.44): runtime (sent to dsp_own's loader, DSP 0x70B000)
 # and effect modules (linked at FX_SLOT, sent to the runtime), all C
-DSPFX_CFLAGS := $(DSPP_CFLAGS) -O2 -Idsp/fx -fno-tree-loop-distribute-patterns -fno-common
+DSPFX_CFLAGS := $(DSPP_CFLAGS) -O2 -Idsp/fx -I$(K)/dsplib -fno-tree-loop-distribute-patterns -fno-common
 # the runtime goes to build/ (not kernel/blobs): it differs between test and
 # normal builds (FX_STATS: load measurement and status reports)
 $(B)/dsp/dsp_fxrt.bin: dsp/fx/rt_start.S dsp/fx/rt.c dsp/fx/rt.ld dsp/fx/fxapi.h

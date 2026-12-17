@@ -6,6 +6,7 @@
 #include "sstream.h"
 #include "wavetable.h"
 #include "fltemac.h"
+#include "dmio.h"
 
 enum { ST_OFF, ST_ATTACK, ST_DECAY, ST_SUSTAIN, ST_RELEASE, ST_FADE };
 
@@ -151,7 +152,7 @@ static struct {
     int pf_on;
     int env_off;                            /* test: no ADSR (full level, note-off fades out) */
     volatile uint32_t pgen;                 /* bumped when a volume / pan setting changes */
-    uint32_t pf_err, pf_hits;
+    uint32_t pf_hits;
     const struct pfwin *cw;                 /* window of the voice being mixed, 0 = none */
     /* meters */
     volatile uint16_t clips;
@@ -1241,31 +1242,15 @@ DM_FAST1_CODE static void voice_targets(struct voice *v)
 
 /* ---------------------------------------------------------------- */
 /* Resonant low-pass: state-variable filter, trapezoidal (TPT / Simper),
- * stable at any cutoff and resonance, integer only.  Per frame and
- * channel: 4 coefficient products (2 MULS each), states in 32 bits.
+ * stable at any cutoff and resonance: flt_svf (kernel fltemac, the EMAC; the
+ * soft clip of SCREAM in it).
  * Cutoff 0..127 (20 Hz .. 18 kHz, flt_g) + envelope x amount, in 1/8
  * steps; coefficients once per sub-block.  The voice is rendered at unity
  * gain into E.ftmp, filtered (mono: one channel), then panned / scaled
  * into the mix with the usual gain ramps. */
 extern const uint32_t flt_g[129];
 
-DM_INLINE int32_t mulsh(int32_t x, int32_t c, int sh)   /* x * c >> sh, no 64-bit */
-{
-    return (x >> sh) * c + (((x & ((1 << sh) - 1)) * c) >> sh);
-}
-
 #define FLT_UNITY ((int32_t)32767 << 16)   /* render gain into ftmp: sample * 256 */
-
-/* soft clip, unity slope at 0: u - u^3 / 3L^2 up to |u| = L = 2^ls, then
- * 2L/3 (full scale: SVF 2^21, ladder 2^23) */
-DM_INLINE int32_t fsat(int32_t u, int ls)
-{
-    int32_t a = u >> (ls - 15), a2;
-    if (a >= 32768) return (2 << ls) / 3;
-    if (a <= -32768) return -((2 << ls) / 3);
-    a2 = (a * a) >> 15;
-    return u - (((a * a2) >> 15) * 10923 >> 15) * (1 << (ls - 15));
-}
 
 /* Analog-style 4-pole ladder (ladder / acid / warm): four TPT one-poles,
  * the feedback solved without delay for the linear part (y4 from the
@@ -1279,38 +1264,7 @@ DM_INLINE int32_t fsat(int32_t u, int ls)
  * ladder: cmp 1/4, k to 4.5 (self-oscillates from reso ~113 on); acid:
  * output after 3 stages (18 dB), cmp 0.6, k to 3.9 (rings, does not
  * whistle), driven 2x harder; warm: cmp 1, k to 4.5.
- * Per frame: 5 split products (S', A x, KB S'), the clip (3) and 4 stages
- * (2 each, their fractions carried); 1.6 had 8 split products (28 MULS). */
-#define LSTAGE(in, s, e) do { int32_t d_ = (in) - s, l_ = (d_ & 0x7fff) * G + e; \
-        w = (d_ >> 15) * G + (l_ >> 15); e = l_ & 0x7fff; y = w + s; s = y + w; } while (0)
-
-__attribute__((always_inline)) static inline void
-ladder_ch(int32_t *o, uint32_t m, int32_t *st, int32_t G, int32_t A, int32_t KB, uint32_t *nzp, const int acid)
-{
-    int32_t s1 = st[0], s2 = st[1], s3 = st[2], s4 = st[3];
-    int32_t e1 = 0, e2 = 0, e3 = 0, e4 = 0;   /* fractions carried (Q15): at low cutoffs a
-                                                * stage moves < 1 unit per frame; without them
-                                                * small signals never get through */
-    uint32_t nz = *nzp;
-    int32_t *end = o + 2 * m;
-    for (; o < end; o += 2) {
-        int32_t S, u, w, y;
-        nz = nz * 1664525u + 1013904223u;          /* noise floor (~-100 dB): what starts a real
-                                                    * ladder oscillating, and no dead band */
-        S = mulsh(mulsh(mulsh(s1, G, 15) + s2, G, 15) + s3, G, 15) + s4;
-        u = mulsh(*o, A, 12) + ((int32_t)nz >> 25) - mulsh(S, KB, 12);
-        u = fsat(u, acid ? 23 : 24);               /* runs at sample * 256 (2^23 full scale) */
-        LSTAGE(u, s1, e1);
-        LSTAGE(y, s2, e2);
-        LSTAGE(y, s3, e3);
-        if (acid) *o = y >> 2;
-        LSTAGE(y, s4, e4);
-        if (!acid) *o = y >> 2;
-    }
-    st[0] = s1; st[1] = s2; st[2] = s3; st[3] = s4;
-    *nzp = nz;
-}
-#undef LSTAGE
+ * The loop is flt_ladder (kernel fltemac: the EMAC, states at sample * 4096). */
 
 __attribute__((optimize("O2"), noinline))     /* SDRAM: on-chip SRAM0 is full; the loop
                                                 * is small, it runs from the cache */
@@ -1318,7 +1272,6 @@ static void ladder_run(struct voice *v, int32_t *t, uint32_t m, uint32_t g24, in
 {
     int32_t B = (int32_t)((1u << 30) / ((((uint32_t)1 << 24) + g24) >> 9)), G, G4, k12, m12, D, A, KB;
     int ch;
-    static uint32_t nz = 1;
     if (B > 32767) B = 32767;
     G = 32768 - B;
     G4 = (G * G) >> 15;
@@ -1329,29 +1282,20 @@ static void ladder_run(struct voice *v, int32_t *t, uint32_t m, uint32_t g24, in
     if (D > 32767) D = 32767;
     A = (m12 * D) >> 15;                                                  /* Q12 */
     KB = (int32_t)(((k12 * D) >> 15) * B >> 15);                          /* Q12 */
-    if (flt_ladder) {                          /* EMAC (fltemac.h): states at sample * 4096 */
-        static uint32_t nzx = 0x2545f491;      /* xorshift32 */
-        struct flt_lad k;
-        int32_t kg = KB * G;                   /* Q27 */
-        k.g = G << 16;
-        k.ax = A << 16;                        /* A / 8, Q31 */
-        k.c4 = -(KB << 12);                    /* KB / 128, Q31 */
-        k.c3 = -(kg >> 3);
-        kg = (kg >> 15) * G;
-        k.c2 = -(kg >> 3);
-        kg = (kg >> 15) * G;
-        k.c1 = -(kg >> 3);
-        for (ch = 0; ch < v->fch; ch++) {
-            int32_t st[4] = { v->s1[ch], v->s2[ch], v->s3[ch], v->s4[ch] };
-            flt_ladder(t + ch, m, st, &k, &nzx, ty == FT_ACID);
-            v->s1[ch] = st[0]; v->s2[ch] = st[1]; v->s3[ch] = st[2]; v->s4[ch] = st[3];
-        }
-        return;
-    }
+    static uint32_t nzx = 0x2545f491;          /* xorshift32: the noise floor */
+    struct flt_lad k;
+    int32_t kg = KB * G;                   /* Q27 */
+    k.g = G << 16;
+    k.ax = A << 16;                        /* A / 8, Q31 */
+    k.c4 = -(KB << 12);                    /* KB / 128, Q31 */
+    k.c3 = -(kg >> 3);
+    kg = (kg >> 15) * G;
+    k.c2 = -(kg >> 3);
+    kg = (kg >> 15) * G;
+    k.c1 = -(kg >> 3);
     for (ch = 0; ch < v->fch; ch++) {
         int32_t st[4] = { v->s1[ch], v->s2[ch], v->s3[ch], v->s4[ch] };
-        if (ty == FT_ACID) ladder_ch(t + ch, m, st, G, A, KB, &nz, 1);
-        else ladder_ch(t + ch, m, st, G, A, KB, &nz, 0);
+        flt_ladder(t + ch, m, st, &k, &nzx, ty == FT_ACID);
         v->s1[ch] = st[0]; v->s2[ch] = st[1]; v->s3[ch] = st[2]; v->s4[ch] = st[3];
     }
 }
@@ -1363,7 +1307,7 @@ DM_FAST1_CODE static void filter_mix(struct voice *v, const int32_t *t, int32_t 
     const struct sound_params *sp = v->sp;
     int32_t c = (int32_t)sp->cutoff * 8 + (((env >> 10) * sp->env_flt) >> 11) + v->fofs;
     uint32_t g24, i;
-    int32_t k12, g12, kg, h, gm, ge = 0, ch, rnd;
+    int32_t k12, g12, kg, h, ch;
     int ty = sp->filter ? sp->filter : v->flt;            /* type live, on / off at the note start */
     if (c < 0) c = 0;
     if (c > 1016) c = 1016;
@@ -1378,7 +1322,7 @@ DM_FAST1_CODE static void filter_mix(struct voice *v, const int32_t *t, int32_t 
     kg = k12 + g12;
     h = (int32_t)((1u << 30) / ((((uint32_t)1 << 24) + (uint32_t)g12 * (uint32_t)kg) >> 9));
     if (h > 32767) h = 32767;                               /* 1 / (1 + g (g + k)), Q15 */
-    if (flt_svf) {                                          /* EMAC (fltemac.h): states at sample * 1024 */
+    {                                                       /* flt_svf (fltemac.h, the EMAC): states at sample * 1024 */
         struct flt_svf k;
         int fty = ty == FT_HPF ? FSVF_HPF : ty == FT_BPF ? FSVF_BPF : ty == FT_PEAK ? FSVF_PEAK
                 : ty == FT_SCREAM ? FSVF_SCREAM : FSVF_LPF;
@@ -1392,49 +1336,12 @@ DM_FAST1_CODE static void filter_mix(struct voice *v, const int32_t *t, int32_t 
             flt_svf((int32_t *)t + ch, m, st, &k, fty);
             v->s1[ch] = st[0]; v->s2[ch] = st[1];
         }
-        goto out;
-    }
-    if (g24 >= (1u << 23)) gm = (int32_t)(g24 >> 10);       /* g = gm / 2^(14 + ge) */
-    else {
-        while (ge < 10 && (g24 >> (10 - ge)) < 8192) ge++;
-        gm = (int32_t)(g24 >> (10 - ge));
-    }
-    rnd = ge ? 1 << (ge - 1) : 0;
-    for (ch = 0; ch < v->fch; ch++) {
-        int32_t s1 = v->s1[ch], s2 = v->s2[ch];
-        int32_t *o = (int32_t *)t + ch;                       /* in place: output over the input */
-        for (i = 0; i < m; i++, o += 2) {
-            int32_t x = *o >> 2, hp, w, bp, lp;
-            hp = mulsh(x - mulsh(s1, kg, 12) - s2, h, 15);
-            w = (mulsh(hp, gm, 14) + rnd) >> ge;
-            bp = w + s1; s1 = w + bp;
-            if (ty == FT_SCREAM) s1 = fsat(s1, 22);          /* resonance saturates */
-            w = (mulsh(bp, gm, 14) + rnd) >> ge;
-            lp = w + s2; s2 = w + lp;
-            switch (ty) {                                     /* k * bp: unity gain at the centre */
-            case FT_HPF:  *o = hp; break;
-            case FT_BPF:  *o = mulsh(bp, k12, 12); break;
-            case FT_PEAK: *o = x + 3 * mulsh(bp, k12, 12); break;   /* +12 dB at the cutoff */
-            default:      *o = lp; break;
-            }
-        }
-        v->s1[ch] = s1; v->s2[ch] = s2;
     }
 out:
     if (v->gsh)                                               /* group of 3+: input was halved */
         for (i = 0; i < 2 * m; i++) ((int32_t *)t)[i] <<= 1;
     /* into the mix: output ~ sample * 64, gains as mix_gain: sample * g / 128 */
-    if (flt_mix) {                                            /* EMAC */
-        flt_mix(t, mix, m, v->fch == 2, gl, dgl, gr, dgr);
-        return;
-    }
-    for (i = 0; i < m; i++) {
-        int32_t l = t[2 * i], r = v->fch == 1 ? l : t[2 * i + 1];
-        gl += dgl;
-        gr += dgr;
-        mix[2 * i] += mulsh(l, gl >> 16, 13);
-        mix[2 * i + 1] += mulsh(r, gr >> 16, 13);
-    }
+    flt_mix(t, mix, m, v->fch == 2, gl, dgl, gr, dgr);   /* fltemac.h, the EMAC */
 }
 
 /* grain window at frame t of n, Q14: shape 0 = flat (short ramps), else
@@ -1865,11 +1772,8 @@ DM_FAST1_CODE static void render_segment_pf(int32_t *mix, uint32_t n)
         if (E.v[k].stage != ST_OFF) list[nl++] = k;
     if (nl) ok[0] = pf_plan(&E.v[list[0]], n, &w[0], E.pf_buf[0]);
     for (i = 0; i < nl; i++) {
-        if (ok[cur] && E.pf_wait()) {           /* DMA failed: no more prefetch */
-            ok[cur] = 0;
-            E.pf_on = 0;
-            E.pf_err++;
-        }
+        if (ok[cur] && (k = E.pf_wait()))      /* the DMA failed: the app stops (no fallback: the fault shows) */
+            dm_fatal("prefetch DMA", k);
         voice_targets(&E.v[list[i]]);           /* SDRAM reads while no copy runs */
         ok[cur ^ 1] = i + 1 < nl && E.pf_on ? pf_plan(&E.v[list[i + 1]], n, &w[cur ^ 1], E.pf_buf[cur ^ 1]) : 0;
         E.cw = ok[cur] ? &w[cur] : 0;
@@ -2340,9 +2244,8 @@ void engine_set_env(int on) { E.env_off = !on; }
 int  engine_env_on(void) { return !E.env_off; }
 
 void engine_prefetch_on(int on) { E.pf_on = on && E.pf_start; }
-int  engine_prefetch_state(uint32_t *errors, uint32_t *hits)
+int  engine_prefetch_state(uint32_t *hits)
 {
-    if (errors) *errors = E.pf_err;
     if (hits) *hits = E.pf_hits;
     return E.pf_on;
 }

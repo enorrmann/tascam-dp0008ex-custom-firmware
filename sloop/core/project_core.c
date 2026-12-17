@@ -147,7 +147,7 @@ typedef struct {                               /* format 1 (until 0.5 beta), rea
     proj_trk_v2_t t;
     uint32_t sum;
 } project_v1_t;
-/* (DP-008EX: m68k aligns int32 to 2 bytes and is big-endian: the older formats' sizes differ from the FM-1's; only
+/* (DP-008EX: big-endian, and -malign-int (OPTIMIZATIONS.md §2 rule 7): the older formats' layouts differ from the FM-1's; only
  * format 6, as this build writes it, is read back from the card) */
 _Static_assert(sizeof(project_t) <= 3840u, "format 6 fits one flash object (storage.c ST_PAYLOAD_MAX)");
 project_t proj_slot[4];                         /* (DP-008EX: SDRAM; the card keeps them: ui/files.c) */

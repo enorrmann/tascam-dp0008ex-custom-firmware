@@ -35,6 +35,9 @@ extern char __load_start_oc_trance[], __load_stop_oc_trance[];
 #ifdef ENG_ACID
 extern char __load_start_oc_acid[], __load_stop_oc_acid[];
 #endif
+#ifdef ENG_ACID2
+extern char __load_start_oc_acid2[], __load_stop_oc_acid2[];
+#endif
 #ifdef ENG_WAVETABLE
 extern char __load_start_oc_wavetable[], __load_stop_oc_wavetable[];
 #endif
@@ -81,6 +84,9 @@ static const struct { const char *name; const struct xeng *e; char *ls, *le; } E
 #endif
 #ifdef ENG_ACID
     { "ACID", &xeng_acid, __load_start_oc_acid, __load_stop_oc_acid },
+#endif
+#ifdef ENG_ACID2
+    { "ACID2", &xeng_acid2, __load_start_oc_acid2, __load_stop_oc_acid2 },
 #endif
 #ifdef ENG_WAVETABLE
     { "WAVETABLE", &xeng_wavetable, __load_start_oc_wavetable, __load_stop_oc_wavetable },
@@ -224,7 +230,7 @@ static void fx_par(int mod, const char *name, int v)
 }
 
 /* the engines' own modules (dspfx/, ui/jfx_blobs.S), after the kernel's */
-extern const uint8_t jfx_gatevrb[], jfx_gatevrb_end[], jfx_spiral[], jfx_spiral_end[];
+extern const uint8_t jfx_gatevrb[], jfx_gatevrb_end[], jfx_spiral[], jfx_spiral_end[], jfx_sbgrains[], jfx_sbgrains_end[];
 static void fx_register(void)
 {
     static int done;
@@ -232,6 +238,7 @@ static void fx_register(void)
     done = 1;
     dspfx_add(jfx_gatevrb, jfx_gatevrb_end);
     dspfx_add(jfx_spiral, jfx_spiral_end);
+    dspfx_add(jfx_sbgrains, jfx_sbgrains_end);
 }
 
 /* the engine's module: its own (fx() names it) or "revdly"; -1 = none */
@@ -261,7 +268,7 @@ static void fx_sync(int load)
         force = 1;
     }
     if (load) X.fx_ok = 1;
-    if (f.mod) {
+    if (f.mod && !f.rd) {
         for (i = 0; i < f.np && i < 8; i++) fx_par(m, f.p[i].name, f.p[i].v);
         force = 0;
         X.fx_bpm = f.bpm;
@@ -280,6 +287,7 @@ static void fx_sync(int load)
     fx_par(m, "D.Damp", f.dly_damp ? f.dly_damp : 30);
     fx_par(m, "D.Wow", 0);
     fx_par(m, "D.Level", 127);
+    for (i = 0; i < f.np && i < 8; i++) fx_par(m, f.p[i].name, f.p[i].v);   /* (rd: the module's own, after revdly's) */
     force = 0;
     X.fx_bpm = f.bpm;
     dspfx_set_bpm(f.bpm);

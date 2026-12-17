@@ -147,7 +147,8 @@ and the trance gate and the DSP delay follow the tracker's tempo.
 | `eng/xeng.h`, `ui/xeng_ui.c` | the ported-engine interface and its screen |
 | `eng/trance.c` | TRANCE (SDK trance example, fixed point) |
 | `core/factory.c` | the stock factory bank (generated) |
-| `host/` | PC tests |
+| `host/` | PC tests; `make test_sbgrains`: SOUNDBOX's grains on the DSP against `xd_grains_next`, word for word |
+| `dspfx/` | the engines' own DSP modules: `gatevrb` (GATEHOUSE), `spiral` (ZAPBOX, OVERRIDE), `sbgrains` (SOUNDBOX: revdly + its grain cloud on the link's third send, kernel 1.58 `FXH_MUX`) |
 | `engines/` | every engine of jt4000.vercel.app (SDK sources, builds, stock images) to port later: `engines/README.md` |
 
 Kernel services used (and added for this, kernel 1.53): `dsplib`, `kfile`,

@@ -42,7 +42,6 @@
 #define GR_SEG (1u << GR_SEG_LOG2)   /* seek index interval, source samples */
 #define GR_NIDX 1024             /* seek index entries per part (PERC: 1001) */
 #define GR_MAXZ 32               /* zones per set (PERC has 24, a user slot <= 16) */
-#define GR_RB 128                /* reverse window, source samples */
 #define GR_LOAD_MAX ((8u * 44100u / FS) << 16)   /* decodes per output sample of all a part's grains (a reverse grain counts
                                                  * twice); DP-008EX: as many a second as at 44.1 kHz */
 #define GR_STEP_MAX GR_LOAD_MAX  /* grain rate cap: as much as the part's load allows (it was 2 source samples an output
@@ -73,15 +72,14 @@ static const int16_t GR_NORM[GR_NG + 1] = {32767, 32767, 23170, 18918, 16384, 14
                                            12385, 11585, 10922, 10362, 9880, 9459};
 
 typedef struct {
-    const smp_zone_t *z;
-    uint32_t pos;                /* forward: the next sample to decode; reverse: the index of a */
+    const int16_t *x;            /* (DP-008EX) the zone's samples, decoded (smp_pcm) */
+    uint32_t n;                  /* the zone's length */
+    uint32_t pos;                /* forward: the next sample to read; reverse: the index of a */
     int32_t frac;                /* Q16 between a and b */
     uint32_t step;               /* Q16 source samples per output sample */
     uint32_t wph, winc;          /* window phase: one turn = the grain */
     uint32_t left;               /* output samples to go */
     int32_t a, b;                /* the two source samples around the read position */
-    int32_t pred, idx;           /* ADPCM state (forward) */
-    uint32_t rlo;                /* reverse: the source index of rb[0] */
     int32_t gain;                /* Q15 */
     uint8_t owner;               /* voice index + 1, 0 = free */
     uint8_t rev;
@@ -90,10 +88,7 @@ typedef struct {
 
 typedef struct {
     gr_grain_t g[GR_NG];
-    int16_t rb[GR_NG][GR_RB];    /* reverse windows */
-    int16_t ipred[GR_NIDX];      /* seek index: the state before sample k * GR_SEG of a zone */
-    uint8_t iidx[GR_NIDX];
-    uint16_t zbase[GR_MAXZ], zcnt[GR_MAXZ], zdone[GR_MAXZ];   /* entries of a zone: first, all, built */
+    uint16_t zbase[GR_MAXZ], zcnt[GR_MAXZ], zdone[GR_MAXZ];   /* the seek index's entries of a zone: first, all, built */
     uint32_t stamp;              /* what the index was built for (user slots: smp_user_gen) */
     int32_t rng;
     uint8_t src;                 /* SRC + 1 the index holds, 0 = none */
@@ -113,20 +108,72 @@ static uint32_t gr_stamp(uint32_t src)
 static inline uint32_t gr_rnd(gr_part_t *P) { return noise32(&P->rng); }
 static inline uint32_t gr_scale(uint32_t n, uint32_t f16) { return (n >> 16) * f16 + (((n & 0xFFFFu) * f16) >> 16); }
 
-/* one IMA ADPCM sample of zone z at index pos */
-static inline int32_t gr_dec(const smp_zone_t *z, uint32_t pos, int32_t *pred, int32_t *idx)
+/* (DP-008EX) GRAIN reads decoded samples. The sets are IMA ADPCM in the SDRAM (no data cache: ~25 cycles a read), and
+ * the FM-1's grains decoded them as they played: up to 16 source samples an output sample at 22.05 kHz, each a byte and
+ * the zone's n and off from the SDRAM plus ~45 instructions of decoding, a seek of up to 255 decodes at each grain's
+ * start, the reverse grains' windows decoded twice. One PNO FREEZE voice took 110 000 cycles a block on the chip.
+ * Now every built-in zone is decoded once, when the samples are read (sl_pcm_build: 1.4 MB of the pool, ~0.3 s), with
+ * the same decoder from the zone's start at (0, 0), so the samples are the same words. A grain brings the samples
+ * its block reads into SRAM by 16-byte lines (cf_lines, OPTIMIZATIONS.md section 1) and interpolates from there.
+ * The seek index is gone; its build is kept as a count (one entry a block, the grains wait for it as they did), so
+ * the renders stay identical (host/golden.py). User slots are never scanned on the DP-008EX: no PCM, no grains. */
+static const int16_t *smp_pcm;                       /* the built-in zones, decoded, 0 = not yet */
+static uint32_t smp_pcm_at[sizeof SMP_ZONES / sizeof SMP_ZONES[0]];   /* each zone's first sample in it (cold: SDRAM) */
+
+/* n IMA ADPCM samples from the start of the zone whose data is zd (the state (0, 0)), into out (boot, not the audio) */
+static void gr_decode(const uint8_t *zd, uint32_t n, int16_t *out)
 {
-    uint32_t b = SMP_DATA[z->off + (pos >> 1)], code = (pos & 1u) ? (b >> 4) : (b & 15u);
-    int32_t step = IMA_STEP[*idx], vd = step >> 3;
-    if (code & 4u)
-        vd += step;
-    if (code & 2u)
-        vd += step >> 1;
-    if (code & 1u)
-        vd += step >> 2;
-    *pred = clamp(*pred + ((code & 8u) ? -vd : vd), -32768, 32767);
-    *idx = clamp(*idx + IMA_IDX[code & 7u], 0, 88);
-    return *pred;
+    int32_t pred = 0, idx = 0;
+    uint32_t q;
+    for (q = 0; q < n; q++) {
+        uint32_t code = ((uint32_t)zd[q >> 1] >> ((q & 1u) << 2)) & 15u;
+        int32_t step = IMA_STEP[idx], vd = step >> 3;
+        if (code & 4u)
+            vd += step;
+        if (code & 2u)
+            vd += step >> 1;
+        if (code & 1u)
+            vd += step >> 2;
+        pred = clamp(pred + ((code & 8u) ? -vd : vd), -32768, 32767);
+        idx = clamp(idx + IMA_IDX[code & 7u], 0, 88);
+        out[q] = (int16_t)pred;
+    }
+}
+static uint32_t smp_pcm_len(void)                    /* bytes */
+{
+    uint32_t i, t = 0;
+    for (i = 0; i < sizeof SMP_ZONES / sizeof SMP_ZONES[0]; i++)
+        t += SMP_ZONES[i].n;
+    return 2u * t + 16u;
+}
+static void smp_pcm_build(int16_t *buf)
+{
+    uint32_t i, at = 0;
+    for (i = 0; i < sizeof SMP_ZONES / sizeof SMP_ZONES[0]; i++) {
+        smp_pcm_at[i] = at;
+        gr_decode(SMP_DATA + SMP_ZONES[i].off, SMP_ZONES[i].n, buf + at);
+        at += SMP_ZONES[i].n;
+    }
+    smp_pcm = buf;
+}
+
+/* the samples a grain's block reads: n from x, brought into SRAM by lines; where they are (d[-2], d[-1] free: the
+ * caller's a and b go there). gr_buf: 16 bytes of room before the lines, the lines of up to 514 samples */
+#define GR_DN ((GR_STEP_MAX >> 16) * CTL + 2u)       /* samples a block may read: 512 + a and b */
+static uint8_t gr_buf[2u * GR_DN + 64u] SL_S1;       /* (written before read: not zeroed) */
+static inline int16_t *gr_stage(const int16_t *x, uint32_t n)
+{
+    uint8_t *buf = (uint8_t *)(((uintptr_t)gr_buf + 15u) & ~(uintptr_t)15u) + 16u;
+#if defined(__mcoldfire__)
+    const uint8_t *s0 = (const uint8_t *)((uintptr_t)x & ~(uintptr_t)15u);   /* (whole lines: a few bytes either side
+                                                         * of the zone's are read, never used) */
+    if (n)
+        cf_lines(buf, s0, (uint32_t)((const uint8_t *)(x + n) - s0 + 15) >> 4);
+    return (int16_t *)(buf + ((const uint8_t *)x - s0));
+#else
+    memcpy(buf + ((uintptr_t)x & 15u), x, 2u * n);  /* (the PC: the samples alone, at the same offset) */
+    return (int16_t *)(buf + ((uintptr_t)x & 15u));
+#endif
 }
 
 /* the zone of a note (as SAMPLE: the last zone that holds it; a built-in set falls back to its
@@ -158,20 +205,15 @@ static void gr_reset(gr_part_t *P, uint32_t src, uint32_t stamp)
         P->zbase[i] = (uint16_t)tot;
         P->zcnt[i] = (uint16_t)c;
         P->zdone[i] = c ? 1u : 0u;
-        if (c) {
-            P->ipred[tot] = 0;                      /* a zone starts at the state (0, 0) */
-            P->iidx[tot] = 0;
-        }
         tot += c;
     }
 }
 
-/* one index entry: the zone of a sounding voice first, else the first one not done */
+/* one index entry a block (now a count: the samples are decoded at boot): the zone of a sounding voice first, else the
+ * first one not done */
 static void gr_build(gr_part_t *P, const track_t *t)
 {
-    uint32_t i, zl = GR_MAXZ, k, e, pos;
-    int32_t pred, idx;
-    const smp_zone_t *z;
+    uint32_t i, zl = GR_MAXZ;
     for (i = 0; i < GR_POLY && zl == GR_MAXZ; i++) {
         int32_t vz = t->v[i].s[0];
         if (t->v[i].active && vz >= 0 && vz < P->nz && P->zdone[vz] < P->zcnt[vz])
@@ -180,41 +222,14 @@ static void gr_build(gr_part_t *P, const track_t *t)
     for (i = 0; i < P->nz && zl == GR_MAXZ; i++)
         if (P->zdone[i] < P->zcnt[i])
             zl = i;
-    if (zl == GR_MAXZ)
-        return;
-    z = gr_zone(P->src - 1u, zl);
-    k = P->zdone[zl];
-    e = P->zbase[zl] + k - 1u;
-    pred = P->ipred[e];
-    idx = P->iidx[e];
-    pos = (k - 1u) << GR_SEG_LOG2;
-    for (i = 0; i < GR_SEG; i++)
-        gr_dec(z, pos + i, &pred, &idx);
-    P->ipred[e + 1u] = (int16_t)pred;
-    P->iidx[e + 1u] = (uint8_t)idx;
-    P->zdone[zl] = (uint16_t)(k + 1u);
+    if (zl != GR_MAXZ)
+        P->zdone[zl]++;
 }
 
-/* the decoder at sample p of zone zl (p's entry must be built) */
-static void gr_seek(const gr_part_t *P, const smp_zone_t *z, uint32_t zl, uint32_t p, int32_t *pred, int32_t *idx)
-{
-    uint32_t e = P->zbase[zl] + (p >> GR_SEG_LOG2), q;
-    *pred = P->ipred[e];
-    *idx = P->iidx[e];
-    for (q = p & ~(GR_SEG - 1u); q < p; q++)
-        gr_dec(z, q, pred, idx);
-}
-
-/* reverse: decode [hi - GR_RB + 1, hi] into the grain's window */
-static void gr_fill(const gr_part_t *P, gr_grain_t *g, int16_t *rb, uint32_t zl, uint32_t hi)
-{
-    uint32_t lo = hi >= GR_RB - 1u ? hi - (GR_RB - 1u) : 0u, q;
-    int32_t pred, idx;
-    gr_seek(P, g->z, zl, lo, &pred, &idx);
-    for (q = lo; q <= hi; q++)
-        rb[q - lo] = (int16_t)gr_dec(g->z, q, &pred, &idx);
-    g->rlo = lo;
-}
+/* (DP-008EX) the part's load allowed (Q16 source samples an output sample, as GR_LOAD_MAX): the CPU guard lowers it
+ * when the worst block runs over even after the voices (ui/app.c cpu_guard, sl_grain_cap: a single GRAIN voice is
+ * never given up); the PC never changes it */
+static uint32_t gr_lcap = GR_LOAD_MAX;
 
 /* (after 2.8.3) a held note's grain refused for the part's load: the released notes start none until one of the
  * held notes' grains starts (their grains end on their own): a note played in the release of the note before was
@@ -242,7 +257,7 @@ static void gr_spawn(gr_part_t *P, const track_t *t, uint32_t vi, uint32_t zl, u
     step = (pow2_q16(clamp(d16, -1536, 1536)) >> 8) * (z->rate >> 8);
     step = step > GR_STEP_MAX ? GR_STEP_MAX : step < 256u ? 256u : step;
     rev = ((r1 >> 16) & 255u) < (uint32_t)p[P_E6];  /* RAND 127: half of them */
-    span = (uint32_t)(((uint64_t)len * step) >> 16);   /* source samples the grain reads */
+    span = cf_umulsh(len, step, 16);                /* source samples the grain reads */
     if (span + 3u > n) {                            /* a short zone: shorter grain */
         span = n - 3u;
         len = (span << 8) / (step >> 8);
@@ -260,17 +275,21 @@ static void gr_spawn(gr_part_t *P, const track_t *t, uint32_t vi, uint32_t zl, u
         pos = clamp(pos, 0, (int32_t)(n - 3u - span));
     if ((uint32_t)pos >> GR_SEG_LOG2 >= P->zdone[zl])
         return;                                     /* not indexed yet */
-    for (i = 0, c = step << rev; i < GR_NG; i++)    /* the part's decode load: a cap on the cost */
+    for (i = 0, c = step << rev; i < GR_NG; i++)    /* the part's load: a cap on the cost (a reverse grain counted
+                                                     * twice, as when it decoded its windows) */
         if (P->g[i].owner)
             c += P->g[i].step << P->g[i].rev;
-    if (c > GR_LOAD_MAX) {
+    if (c > gr_lcap) {
         if (t->v[vi].gate)
             gr_wait[(uint32_t)(t - trk) % NPART] = 1;
         return;
     }
     if (t->v[vi].gate)
         gr_wait[(uint32_t)(t - trk) % NPART] = 0;
-    g->z = z;
+    if (!smp_pcm || P->src > SMP_NSETS)
+        return;                                     /* (no samples decoded; a user slot) */
+    g->x = smp_pcm + smp_pcm_at[SMP_SETS[P->src - 1u].z0 + zl];
+    g->n = n;
     g->step = step;
     g->frac = 0;
     g->wph = 0;
@@ -281,18 +300,9 @@ static void gr_spawn(gr_part_t *P, const track_t *t, uint32_t vi, uint32_t zl, u
     ov = len / (iv ? iv : 1u);
     g->gain = GR_NORM[ov < 1u ? 1u : ov > GR_NG ? GR_NG : ov];
     g->owner = (uint8_t)(vi + 1u);
-    if (rev) {
-        int16_t *rb = P->rb[g - P->g];
-        g->pos = (uint32_t)pos;
-        gr_fill(P, g, rb, zl, (uint32_t)pos + 1u);
-        g->a = rb[g->pos - g->rlo];
-        g->b = rb[g->pos + 1u - g->rlo];
-    } else {
-        gr_seek(P, z, zl, (uint32_t)pos, &g->pred, &g->idx);
-        g->a = gr_dec(z, (uint32_t)pos, &g->pred, &g->idx);
-        g->b = gr_dec(z, (uint32_t)pos + 1u, &g->pred, &g->idx);
-        g->pos = (uint32_t)pos + 2u;
-    }
+    g->a = g->x[pos];
+    g->b = g->x[pos + 1];
+    g->pos = rev ? (uint32_t)pos : (uint32_t)pos + 2u;
 }
 
 static inline int32_t gr_win(uint32_t wph)         /* the Hann window, Q15 */
@@ -302,61 +312,73 @@ static inline int32_t gr_win(uint32_t wph)         /* the Hann window, Q15 */
 }
 
 /* one grain into acc; returns 0 when it ended. The window (times the grain's level) is a
- * linear ramp over the block between its exact values at the block's ends. */
-static int gr_run(gr_part_t *P, gr_grain_t *g, int32_t *acc, uint32_t n)
+ * linear ramp over the block between its exact values at the block's ends. (DP-008EX: the block's source samples
+ * first, into SRAM by lines (gr_stage), then the loop from SRAM; its own function, copied to SRAM past the part's
+ * GRAIN state: GR_RUN, engines.c eng_code) */
+static __attribute__((noinline)) int gr_run(gr_grain_t *g, int32_t *acc, uint32_t n)
 {
-    uint32_t i, m = n < g->left ? n : g->left, step = g->step, pos = g->pos;
-    int32_t a = g->a, b = g->b, frac = g->frac, w0, w1, wq, dq;
-    const smp_zone_t *z = g->z;
+    uint32_t i, m = n < g->left ? n : g->left, step = g->step, pos = g->pos, fr = (uint32_t)g->frac;
+    int32_t a = g->a, b = g->b, w0, w1, wq, dq;
     w0 = mulq15(gr_win(g->wph), g->gain);
     g->wph += g->winc * m;
     g->left -= m;
     w1 = g->left ? mulq15(gr_win(g->wph), g->gain) : 0;
     wq = w0 * 1024;
     dq = m == CTL ? ((w1 - w0) * 1024) >> CTL_LOG2 : m ? (w1 - w0) * 1024 / (int32_t)m : 0;
-    if (!g->rev) {
-        int32_t pred = g->pred, idx = g->idx;
+    if (!g->rev) {                                  /* d[k]: the k-th sample from a (past the zone's end: the last held) */
+        uint32_t k = (fr + step * m) >> 16, zn = g->n, r = pos < zn ? zn - pos : 0u, j;
+        int16_t *d;
+        if (r > k)
+            r = k;
+        d = gr_stage(g->x + pos, r) - 2;
+        d[0] = (int16_t)a, d[1] = (int16_t)b;
+        for (j = r; j < k; j++)
+            d[j + 2u] = d[j + 1u];
         for (i = 0; i < m; i++) {
-            int32_t s = a + (((b - a) * (frac >> 1)) >> 15);
+            const int16_t *x = d + (fr >> 16);
+            int32_t s = x[0] + (((x[1] - x[0]) * (int32_t)((fr & 0xFFFFu) >> 1)) >> 15);
             acc[i] += (s * (wq >> 10)) >> 15;
             wq += dq;
-            frac += (int32_t)step;
-            while (frac >= 65536) {
-                frac -= 65536;
-                a = b;
-                b = pos < z->n ? gr_dec(z, pos++, &pred, &idx) : a;
-            }
+            fr += step;
         }
-        g->pred = pred;
-        g->idx = idx;
-    } else {
-        int16_t *rb = P->rb[g - P->g];
+        a = d[k], b = d[k + 1u], pos += r;
+        fr &= 0xFFFFu;
+    } else {                                        /* the samples the block steps down to: x[lo .. pos - 1], k the
+                                                     * steps down (at least x[0], where it stays) */
+        int32_t f = (int32_t)fr;
+        uint32_t k = ((65535u - fr) + step * m) >> 16, lo = pos > k ? pos - k : 0u;
+        const int16_t *d = gr_stage(g->x + lo, pos > lo ? pos - lo : 1u);   /* (d[q - lo]: x[q]) */
         for (i = 0; i < m; i++) {
-            int32_t s = a + (((b - a) * (frac >> 1)) >> 15);
+            int32_t s = a + (((b - a) * (f >> 1)) >> 15);
             acc[i] += (s * (wq >> 10)) >> 15;
             wq += dq;
-            frac -= (int32_t)step;
-            while (frac < 0) {
-                frac += 65536;
+            f -= (int32_t)step;
+            while (f < 0) {
+                f += 65536;
                 b = a;
-                if (pos) {                          /* (fitted: always) */
+                if (pos)                            /* (fitted: always) */
                     pos--;
-                    if (pos < g->rlo)
-                        gr_fill(P, g, rb, g->zl, pos);
-                }
-                a = rb[pos - g->rlo];
+                a = d[pos - lo];
             }
         }
+        fr = (uint32_t)f;
     }
     g->pos = pos;
     g->a = a;
     g->b = b;
-    g->frac = frac;
+    g->frac = (int32_t)fr;
     if (!g->left)
         g->owner = 0;
     return g->left != 0;
 }
 
+/* (DP-008EX) gr_run's copy in SRAM, in what the GRAIN state leaves of the part's arena (engines.c eng_code;
+ * declared there, below; PORTING.md rule 24) */
+static __attribute__((noinline)) const void *eng_code(const track_t *t, uint32_t eng, const void *fn, uint32_t size, uint32_t used);
+extern const char ovl_sz_gr_run[] __attribute__((weak));
+#define GR_RUN(t)                                                                                                   \
+    ((__typeof__(&gr_run))eng_code((t), ENGI_GRAIN, (const void *)&gr_run, (uint32_t)(uintptr_t)ovl_sz_gr_run,        \
+                                   (uint32_t)sizeof(gr_part_t)))
 static void grain_note_on(track_t *t, voice_t *v)
 {
     gr_part_t *P = (gr_part_t *)eng_arena_of(t, ENGI_GRAIN);
@@ -412,9 +434,12 @@ static void grain_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
         acc[i] = 0;
     for (i = 0; i < GR_POLY; i++)
         nact += t->v[i].active;
-    for (i = 0; i < GR_NG; i++)
-        if (P->g[i].owner == vi + 1u)
-            mine += gr_run(P, &P->g[i], acc, n);
+    {
+        __typeof__(&gr_run) run = GR_RUN(t);
+        for (i = 0; i < GR_NG; i++)
+            if (P->g[i].owner == vi + 1u)
+                mine += run(&P->g[i], acc, n);
+    }
     /* the next grain: DENS a second, 1..98 /s (SPRD jitters the interval) */
     iv = ((uint32_t)FS * pow2_q16(-p[P_E3] * 10)) >> 16;
     v->s[1] -= (int32_t)n;

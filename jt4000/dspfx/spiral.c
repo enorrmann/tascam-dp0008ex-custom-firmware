@@ -27,7 +27,7 @@ static const char styles[] = "zapbox|override";
 
 __attribute__((section(".fxhdr"), used))
 const struct fx_module fx_module = {
-    FX_MAGIC, FX_API, "spiral", (uint32_t)_image_end, (uint32_t)_bss_end, NP, FXH_SEND_A | FXH_SEND_B, 1,
+    FX_MAGIC, FX_API, "spiral", FX_ADDR(_image_end), FX_ADDR(_bss_end), NP, FXH_SEND_A | FXH_SEND_B | FXH_BLOCK, 1,
     {
         { "Style", 0, 1, 0, FXU_LIST, 0, styles },
         { "Time", 5, 300, 105, FXU_MS, 0, 0 },
@@ -50,6 +50,7 @@ static int16_t *buf;
 static uint32_t mask, w, dv, dly;
 static int32_t par[NP], style, inc, fbq, mixq, hpc, lpc;
 static uint32_t ph;
+static void (*io)(void);
 static int32_t s1a[4], s2a[4], s1b[4], s2b[4], az1, hp_x, hp_y, lp_y;          /* ZAPBOX */
 static int32_t ax1[4], ax2[4], ay1[4], ay2[4], bx1[4], bx2[4], by1[4], by2[4], bd;   /* OVERRIDE */
 
@@ -73,6 +74,7 @@ static int init(const struct fx_host *h)
 {
     uint32_t i, need, size = 256;
     dv = h->div;
+    io = h->io;
     need = ms_samples(310, dv) + 2;
     while (size < need) size <<= 1;
     buf = (int16_t *)h->alloc(size * 2);
@@ -97,7 +99,7 @@ static int32_t zap(int32_t x, int32_t dinc, int32_t fb)
     int32_t del = buf[(w - dly) & mask], xa = del, xb = del, hq, sh, hp, f;
     int k;
     for (k = 0; k < 4; k++) {                                      /* path A: the quadrature */
-        int32_t v = xa + mul30(s2a[k], ZAP_CA[k]), y = s2a[k] - mul30(v, ZAP_CA[k]);
+        int32_t v = xa + mul30e(s2a[k], ZAP_CA[k]), y = s2a[k] - mul30e(v, ZAP_CA[k]);
         s2a[k] = s1a[k];
         s1a[k] = v;
         xa = y;
@@ -105,19 +107,19 @@ static int32_t zap(int32_t x, int32_t dinc, int32_t fb)
     hq = az1;
     az1 = xa;
     for (k = 0; k < 4; k++) {                                      /* path B: the reference */
-        int32_t v = xb + mul30(s2b[k], ZAP_CB[k]), y = s2b[k] - mul30(v, ZAP_CB[k]);
+        int32_t v = xb + mul30e(s2b[k], ZAP_CB[k]), y = s2b[k] - mul30e(v, ZAP_CB[k]);
         s2b[k] = s1b[k];
         s1b[k] = v;
         xb = y;
     }
     ph += (uint32_t)dinc;
     sh = mulq(xb, sin15(ph + 0x40000000u)) - mulq(hq, sin15(ph));
-    hp = mulq(hp_y + sh - hp_x, hpc);
+    hp = mulqe(hp_y + sh - hp_x, hpc);
     hp_x = sh;
     hp_y = hp;
-    lp_y += mulq(hp - lp_y, lpc);
+    lp_y += mulqe(hp - lp_y, lpc);
     f = sclip(mulq(lp_y, 37683));                                  /* x 1.15 */
-    buf[w] = i16(sclip(mulq(x + mulq(f, fb), 27853)));            /* x 0.85 */
+    buf[w] = i16(sclip(mulqe(x + mulqe(f, fb), 27853)));            /* x 0.85 */
     w = (w + 1) & mask;
     return f;
 }
@@ -127,31 +129,34 @@ static int32_t ovr(int32_t x, int32_t dinc, int32_t fb)
     int32_t d = buf[(w - dly) & mask], a = d, b = bd, sh, hp;
     int k;
     for (k = 0; k < 4; k++) {
-        int32_t y = mul30(a - ay2[k], OVR_A[k]) + ax2[k];
+        int32_t y = mul30e(a - ay2[k], OVR_A[k]) + ax2[k];
         ax2[k] = ax1[k]; ax1[k] = a;
         ay2[k] = ay1[k]; ay1[k] = y;
         a = y;
     }
     bd = d;
     for (k = 0; k < 4; k++) {
-        int32_t y = mul30(b - by2[k], OVR_B[k]) + bx2[k];
+        int32_t y = mul30e(b - by2[k], OVR_B[k]) + bx2[k];
         bx2[k] = bx1[k]; bx1[k] = b;
         by2[k] = by1[k]; by1[k] = y;
         b = y;
     }
     ph += (uint32_t)dinc;
     sh = mulq(a, sin15(ph + 0x40000000u)) - mulq(b, sin15(ph));
-    hp = sh - hp_x + mulq(hp_y, hpc);
+    hp = sh - hp_x + mulqe(hp_y, hpc);
     hp_x = sh;
     hp_y = hp;
-    lp_y += mulq(hp - lp_y, lpc);
-    buf[w] = i16(sclip(mulq(x, 23593) + mulq(lp_y, fb)));         /* x 0.72 */
+    lp_y += mulqe(hp - lp_y, lpc);
+    buf[w] = i16(sclip(mulqe(x, 23593) + mulqe(lp_y, fb)));         /* x 0.72 */
     w = (w + 1) & mask;
     return lp_y;
 }
 
+/* a block (FXH_BLOCK): a frame at a time, a look at the link every 4 (a frame up to ~700); the products by the filters' coefficients
+ * and the gains under 2^15 on the EMAC (mulqe, mul30e), the sine's and the wet's (up to 2^15 and past) as before */
 static void process(const int32_t *in, int32_t *out, uint32_t n)
 {
+    uint32_t m0 = cf_emac_frac(), k = 0;
     while (n--) {
         int32_t c = in[1], y = 0;
         if (c > 128 || c < -128) {
@@ -167,5 +172,7 @@ static void process(const int32_t *in, int32_t *out, uint32_t n)
         out[0] = out[1] = y;
         in += 2;
         out += 2;
+        if ((++k & 3) == 0) io();
     }
+    cf_emac_restore(m0);
 }

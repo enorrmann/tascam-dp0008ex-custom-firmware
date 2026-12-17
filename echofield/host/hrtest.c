@@ -3,7 +3,7 @@
  * compared sample by sample.  hrtest [space size damp shimmer dmix fb time ping] */
 #include <math.h>
 #include "common.h"
-#include "fxapi.h"
+#include "fxsim.h"
 #define INL static inline __attribute__((always_inline))
 #define HSR 22050.0f
 #define DLY_LEN 22080u
@@ -33,9 +33,7 @@ static float shim[SHIM_LEN], fdn_mem[30000], ap[4][176];
 
 char _image_end[4], _bss_end[4];
 extern const struct fx_module fx_module;
-static uint32_t ua, ub;
-static void *al(uint32_t n) { n = (n + 3) & ~3u; if (ub + n <= 17408) { ub += n; return calloc(1, n); } if (ua + n <= 73728) { ua += n; return calloc(1, n); } return 0; }
-static uint32_t av(void) { return 73728 - ua; }
+static struct fx_sim sim;                  /* the DSP runtime's host (fxsim.h) */
 
 int main(int argc, char **argv)
 {
@@ -46,7 +44,6 @@ int main(int argc, char **argv)
     float rev_wet = powf(space, 1.2f) * 0.9f, t60 = 0.6f * powf(24.0f, size) * (0.7f + 0.6f * space), g[NFDN];
     float damp_hz = fminf(12000.0f * powf(0.12f, dampp), 10000.0f), damp_a = onepole(damp_hz, HSR), fb = fminf(fbp, 0.92f) * 0.98f;
     float dry = 1.0f - 0.35f * space, width = 1.0f;
-    struct fx_host h = {0};
     uint32_t i, q, N = 22050 * 6;
     double e_ref = 0, e_dif = 0, ew_ref = 0;
     int16_t *wo = calloc(N, 8);
@@ -58,8 +55,8 @@ int main(int argc, char **argv)
     for (i = 0; i < 4u; i++) fx.ap_len[i] = (uint32_t)((float)AP_BASE[i] * (HSR / 48000.0f)) + 1u;
     fx.dly_time_smooth = sm[0] = tms;
     for (q = 0; q < NFDN; q++) g[q] = exp2f(-3.0f * 3.3219281f * (float)fx.fdn_len[q] / (t60 * HSR));
-    h.fs = 22050; h.div = 2; h.alloc = al; h.avail = av;
-    if (fx_module.init(&h)) return 1;
+    fx_sim_init(&sim, 2);
+    if (fx_module.init(&sim.h)) return 1;
     fx_module.set_param(0, (int)tms - (getenv("NOCOMP") ? 0 : 17));   /* the runtime subtracts its latency (FXF_TIMECOMP) */ fx_module.set_param(1, (int)(fb * 1000 + 0.5f)); fx_module.set_param(2, (int)(dmix * 1000 + 0.5f));
     fx_module.set_param(3, ping); fx_module.set_param(4, (int)(rev_wet * 1000 + 0.5f)); fx_module.set_param(5, (int)(t60 * 1000));
     fx_module.set_param(6, (int)damp_hz); fx_module.set_param(7, (int)(shimmer * 1000 + 0.5f)); fx_module.set_param(8, (int)(dry * 1000 + 0.5f));

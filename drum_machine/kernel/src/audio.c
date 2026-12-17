@@ -40,6 +40,17 @@
  * into the output blocks one for one, RET_LAG blocks behind DMA1; the
  * resulting wet latency is measured once at boot (audio_fx_calibrate:
  * an impulse on the send, the DSP in pass-through).
+ *
+ * The codec's input (kernel 1.59, audio_input_*):
+ *
+ *   codec ADC ─▶ IIS1 RX ─▶ PDIR1 ─IRQ─▶ in_ring (SDRAM) ─task─▶ (half-band down at 22.05 kHz) ─▶ the app's fn
+ *
+ * PDIR1 has no DMA either (UM 17.5): its "full" interrupt (secondary 0,
+ * level 6) at 3 frames of its 6 (DataInControl 7:6 = 10) reads 3 frames,
+ * ~14,700 times a second while an application listens, and leaves 3 frames
+ * of time (68 us) to the interrupts that delay it.  The codec is the stock
+ * firmware's set-up (app_entry ran it before kboot): only the input mode
+ * changes (audio_input_source).
  */
 #include <string.h>
 #include "kernel.h"
@@ -95,6 +106,12 @@ static uint32_t in_blk[NIBLK][BLK] SRAM1_BSS;
 #define SEND_LEVEL 6
 static uint32_t send_ring[SEND_N] SRAM1HI_BSS;
 static int32_t sbuf[CHUNK * 2] SRAM1HI_BSS;
+#ifdef AUDIO_AUX_SRAM1M                      /* a port whose SRAM1 high area is full (JT-4000: its middle area is free) */
+int32_t audio_aux[AUDIO_AUX_N] SRAM1M_BSS;
+#else
+int32_t audio_aux[AUDIO_AUX_N] SRAM1HI_BSS;
+#endif
+static volatile int send_mux;
 static volatile uint32_t s_wr SRAM_DATA, s_rd SRAM_DATA;   /* render frame indices */
 static uint32_t fr_base SRAM_DATA;           /* render frame index of output block 0 */
 volatile uint32_t audio_send_resync SRAM_DATA;
@@ -252,6 +269,8 @@ SRAM_CODE __attribute__((interrupt_handler)) void audio_send_isr(void)
  * PDIR2 = iis3RcvData (the DSP's output), DataInControl bits 13,5:3 = 0101
  * (Table 17-25), full request at 1 sample.  PDIR1 / PDIR3 stay as before
  * but nobody reads them. */
+/* PDIR3 = iis3RcvData, PDIR2 = iis3RcvData, PDIR1 = iis1RcvData (the codec ADC), PDIR1 "full" at 3 frames (1.59) */
+#define DIN_BASE (0x00050004UL | (5 << 3) | (2 << 6))
 static void iis_config(void)
 {
     IIS1CONFIG = 0x6390 | 0x800;             /* TX FIFO reset */
@@ -259,12 +278,12 @@ static void iis_config(void)
     IIS3CONFIG = 0x8090;
     IIS4CONFIG = 0x8090;
     AUDIOGLOB = 0x17dc;
-    DATAINCONTROL = 0x00050004 | (5 << 3) | 0x200;   /* PDIR2 reset */
+    DATAINCONTROL = DIN_BASE | 0x200;        /* PDIR2 reset */
     EBU1TXCH1 = 0x20000000;
     EBU1CONFIG = 0x4034;
     IIS1CONFIG = 0x6390;
     IIS2CONFIG = 0x8190;
-    DATAINCONTROL = 0x00050004 | (5 << 3);
+    DATAINCONTROL = DIN_BASE;
 }
 
 /* effect send: IIS2 TX empty interrupt, level SEND_LEVEL, vector INT_BASE + 3 */
@@ -274,6 +293,7 @@ static void send_start(void)
     INTERRUPTEN &= ~(1UL << INT_IIS2TXEMPTY);
     s_rd = s_wr;
     memset(send_ring, 0, sizeof send_ring);
+    memset(audio_aux, 0, sizeof audio_aux);     /* (NOLOAD: not cleared at boot) */
     vbr[INT_BASE + INT_IIS2TXEMPTY] = (uint32_t)audio_send_isr;
     INTBASE = INT_BASE;
     INTPRI(0) = (INTPRI(0) & ~(0xfUL << (4 * INT_IIS2TXEMPTY))) | ((uint32_t)SEND_LEVEL << (4 * INT_IIS2TXEMPTY));
@@ -284,6 +304,152 @@ static void send_start(void)
 static void send_stop(void)
 {
     INTERRUPTEN &= ~(1UL << INT_IIS2TXEMPTY);
+}
+
+/* ---------------------------------------------------------------- */
+/* (1.59) the codec's input */
+
+#define ISTAT            REG32(MBAR2 + 0x098)   /* InterruptStat (read), InterruptClear (write) */
+#define ISTAT_PDIR1FULL  (1UL << 0)             /* at least 3 frames (DIN_BASE) */
+#define ISTAT_PDIR1UNOV  (1UL << 12)
+#define PDIR1L           REG32(MBAR2 + 0x034)   /* (PDOR1L's address: reads PDIR1, writes PDOR1) */
+#define PDIR1R           REG32(MBAR2 + 0x054)
+#define INT_PDIR1FULL    0                      /* secondary interrupt (UM Table 9-22) */
+#define INPUT_LEVEL      6
+#define IN_N             2048                   /* frames, power of two: 46 ms at 44.1 kHz */
+#define IN_PIECE         64                     /* input frames per decimation / call */
+
+static uint32_t in_ring[IN_N];                  /* packed 16-bit L:R, as PDIR2's words */
+static volatile uint32_t in_w SRAM_DATA;        /* frames written (interrupt) */
+static uint32_t in_r;                           /* frames handed on (task) */
+static audio_input_fn volatile in_fn;
+static void *in_ctx;
+static uint32_t in_h[HB_DH + 1 + IN_PIECE];     /* the decimator's history + the new frames */
+static uint32_t in_odd;                         /* a frame left over after the last even pair */
+static uint32_t in_pk[IN_PIECE];
+static int32_t in_lr[2 * IN_PIECE];
+volatile uint32_t audio_input_irqs SRAM_DATA, audio_input_over, audio_input_lost;
+
+/* PDIR1's word (Table 17-26: ~s s d19..d0 0..0, the sample in bits 29:10) to 16 bits, two of them packed */
+#define IN_PACK(l, r) ((((l) << 1) & 0xffff0000UL) | (((r) << 1) >> 16))
+
+/* at least 3 frames in the FIFO: 3 read (again if 3 more came meanwhile; nothing if the flag is gone) */
+SRAM_CODE __attribute__((interrupt_handler)) void audio_input_isr(void)
+{
+    PF_T(pt0);
+    uint32_t w = in_w;
+    int k = 2;                                  /* the FIFO holds 6 */
+    while ((ISTAT & ISTAT_PDIR1FULL) && k--) {
+        uint32_t l0 = PDIR1L, r0 = PDIR1R, l1 = PDIR1L, r1 = PDIR1R, l2 = PDIR1L, r2 = PDIR1R;
+        in_ring[w & (IN_N - 1)] = IN_PACK(l0, r0);
+        in_ring[(w + 1) & (IN_N - 1)] = IN_PACK(l1, r1);
+        in_ring[(w + 2) & (IN_N - 1)] = IN_PACK(l2, r2);
+        w += 3;
+    }
+    in_w = w;
+    audio_input_irqs++;
+    PF_ISR(pt0);
+}
+
+/* the audio task: what came in since the last pass, to the application */
+static void input_drain(void)
+{
+    uint32_t w = in_w, r = in_r;
+    if (ISTAT & ISTAT_PDIR1UNOV) {              /* the interrupt came too late: frames lost in the FIFO */
+        audio_input_over++;
+        ISTAT = ISTAT_PDIR1UNOV;
+    }
+    if (w - r > IN_N - 8) {                     /* the task was late: the ring went round */
+        audio_input_lost += w - r - IN_N / 2;
+        r = w - IN_N / 2;
+    }
+    while (r != w) {
+        uint32_t n = w - r, m, i;
+        if (n > IN_PIECE) n = IN_PIECE;
+        if (rate == 22050) {
+            uint32_t t = in_odd + n, *h = in_h + HB_DH + in_odd;
+            for (i = 0; i < n; i++)
+                h[i] = in_ring[(r + i) & (IN_N - 1)];
+            m = t >> 1;
+            hb_down_emac(in_pk, in_h, m);
+            for (i = 0; i < HB_DH + (t & 1); i++)
+                in_h[i] = in_h[2 * m + i];
+            in_odd = t & 1;
+        } else {
+            for (i = 0; i < n; i++)
+                in_pk[i] = in_ring[(r + i) & (IN_N - 1)];
+            m = n;
+        }
+        for (i = 0; i < m; i++) {
+            in_lr[2 * i] = ((int32_t)in_pk[i] >> 16) << 8;
+            in_lr[2 * i + 1] = (int32_t)(int16_t)in_pk[i] << 8;
+        }
+        if (m)
+            in_fn(in_lr, m, in_ctx);
+        r += n;
+    }
+    in_r = r;
+}
+
+void audio_input_start(audio_input_fn fn, void *ctx)
+{
+    volatile uint32_t *vbr = (volatile uint32_t *)KERNEL_BASE;
+    audio_input_stop();
+    if (!fn || !hw)
+        return;
+    memset(in_h, 0, sizeof in_h);
+    in_odd = 0;
+    in_r = in_w;
+    in_ctx = ctx;
+    vbr[INT_BASE + INT_PDIR1FULL] = (uint32_t)audio_input_isr;
+    INTBASE = INT_BASE;
+    INTPRI(0) = (INTPRI(0) & ~(0xfUL << (4 * INT_PDIR1FULL))) | ((uint32_t)INPUT_LEVEL << (4 * INT_PDIR1FULL));
+    DATAINCONTROL = DIN_BASE | 0x100;           /* PDIR1 reset: it ran over since boot, nobody read it */
+    DATAINCONTROL = DIN_BASE;
+    ISTAT = ISTAT_PDIR1UNOV | (1UL << 11);      /* its overrun and resync flags */
+    __asm volatile ("" ::: "memory");
+    in_fn = fn;                                 /* (the audio task is not running: it is above the caller) */
+    INTERRUPTEN |= 1UL << INT_PDIR1FULL;
+}
+
+void audio_input_stop(void)
+{
+    INTERRUPTEN &= ~(1UL << INT_PDIR1FULL);
+    in_fn = 0;
+}
+
+/* the codec's register reg, then its value(s): one QSPI queue, CS2 held */
+static int codec_write(const uint16_t *w, int n)
+{
+    int r;
+    qspi_lock(WAIT_FOREVER);
+    r = qspi_xfer(QSPI_CODEC, w, n);
+    qspi_unlock();
+    return r;
+}
+
+/* FUN_0000db10 for each channel (A = left, B = right): its mic switch, then 0x57 (each channel's input "1",
+ * FUN_0000d8a8), 0x5A (FUN_0000d9bc: 0) and the gains 0x4F (A) / 0x50 (B) (FUN_0000da28: Low 0x0C, Mid / High 0x16,
+ * Ext. High 0x20) */
+int audio_input_source(int mode_a, int mode_b)
+{
+    static const uint8_t gain[AUDIO_IN_MODES] = { 0x0c, 0x16, 0x0c, 0x16, 0x20 };
+    uint16_t w57[2] = { 0x57, 0x11 }, w5a[2] = { 0x5a, 0x00 }, wg[3];
+    uint32_t sr;
+    if (mode_a < 0 || mode_a >= AUDIO_IN_MODES || mode_b < 0 || mode_b >= AUDIO_IN_MODES)
+        return -1;
+    sr = irq_disable();
+    GPIO_FUNCTION |= MIC_A_BIT | MIC_B_BIT;    /* (as the stock firmware leaves them: GPIO outputs) */
+    GPIO_ENABLE |= MIC_A_BIT | MIC_B_BIT;
+    irq_restore(sr);
+    gpio_out_modify(MIC_A_BIT | MIC_B_BIT, (mode_a <= AUDIO_IN_MIC_HIGH ? MIC_A_BIT : 0) |
+                                           (mode_b <= AUDIO_IN_MIC_HIGH ? MIC_B_BIT : 0));
+    wg[0] = 0x4f;
+    wg[1] = gain[mode_a];
+    wg[2] = gain[mode_b];
+    if (codec_write(w57, 2) || codec_write(w5a, 2) || codec_write(wg, 3))
+        return -2;
+    return 0;
 }
 
 static void dma_start(void)
@@ -362,16 +528,10 @@ static inline __attribute__((always_inline)) uint32_t pack(int32_t l, int32_t r)
  * images under -55 dB) on the 16-bit samples the DAC gets anyway.  The send is written twice per frame (the
  * DSP's runtime averages each pair at its rate divider 2), the return is averaged two by two.  Latency: 8
  * frames at 22.05 kHz (0.36 ms). */
-/* (1.56) the FIR in dsplib/halfband.h, on the EMAC (hb_up_emac, checked at boot: hb_emac) on a packed history:
+/* (1.56) the FIR in dsplib/halfband.h, on the EMAC (hb_up_emac, checked on the chip: OPTIMIZATIONS.md §2c) on a packed history:
  * the DAC's words, L and R in one */
 static uint32_t hb_p[HB_H + CHUNK / 2] SRAM_DATA;
 static int hb_on;                                /* the history holds half-rate samples */
-static uint8_t hb_emac;                          /* hb_up_emac matched its model at boot */
-static __attribute__((noinline)) void hb_up_cold(uint32_t *dst, const uint32_t *h, uint32_t m)   /* the fallback */
-{
-    hb_up_c(dst, h, m);
-}
-
 SRAM_CODE static void fill_half(uint32_t *dst, uint32_t n, const uint32_t *ret, int32_t *buf)
 {
     uint32_t m = n / 2, i, w;
@@ -386,11 +546,18 @@ SRAM_CODE static void fill_half(uint32_t *dst, uint32_t n, const uint32_t *ret, 
     }
     w = frames_total;
     if ((int32_t)(w - s_rd) > SEND_N - (int32_t)n) audio_send_drop += n;
-    for (i = 0; i < m; i++) {
-        uint32_t x = pack(sbuf[2 * i], sbuf[2 * i + 1]);
-        send_ring[(w + 2 * i) & (SEND_N - 1)] = x;
-        send_ring[(w + 2 * i + 1) & (SEND_N - 1)] = x;
-    }
+    if (send_mux)                                /* (1.58) the third send in each pair's second frame, tagged */
+        for (i = 0; i < m; i++) {
+            send_ring[(w + 2 * i) & (SEND_N - 1)] = pack(sbuf[2 * i], sbuf[2 * i + 1]);
+            send_ring[(w + 2 * i + 1) & (SEND_N - 1)] = (pack(audio_aux[i], 0) & 0xffff0000UL) | FX_MUX_TAG;
+            audio_aux[i] = 0;
+        }
+    else
+        for (i = 0; i < m; i++) {
+            uint32_t x = pack(sbuf[2 * i], sbuf[2 * i + 1]);
+            send_ring[(w + 2 * i) & (SEND_N - 1)] = x;
+            send_ring[(w + 2 * i + 1) & (SEND_N - 1)] = x;
+        }
     s_wr = w + n;
     if (ret) {
         int32_t g = ret_gain;
@@ -418,10 +585,7 @@ SRAM_CODE static void fill_half(uint32_t *dst, uint32_t n, const uint32_t *ret, 
     }
     for (i = 0; i < m; i++)
         hb_p[HB_H + i] = hb_pack(buf[2 * i], buf[2 * i + 1]);
-    if (hb_emac)
-        hb_up_emac(dst, hb_p, m);
-    else
-        hb_up_cold(dst, hb_p, m);
+    hb_up_emac(dst, hb_p, m);
     for (i = 0; i < HB_H; i++)
         hb_p[i] = hb_p[m + i];
     frames_total += n;
@@ -497,7 +661,16 @@ FULL_CODE static void fill_full(uint32_t *dst, uint32_t n, const uint32_t *ret)
     }
     w = frames_total;                        /* the send ring is indexed like the output */
     if ((int32_t)(w - s_rd) > SEND_N - (int32_t)n) audio_send_drop += n;   /* unread frames overwritten */
-    for (i = 0; i < n; i++)
+    i = 0;
+    if (send_mux && sent) {                  /* (1.58) the third send: each pair's mean send, then its mean aux, tagged */
+        for (; i + 1 < n; i += 2) {
+            send_ring[(w + i) & (SEND_N - 1)] = pack((sbuf[2 * i] + sbuf[2 * i + 2]) >> 1, (sbuf[2 * i + 1] + sbuf[2 * i + 3]) >> 1);
+            send_ring[(w + i + 1) & (SEND_N - 1)] =
+                (pack((audio_aux[i] + audio_aux[i + 1]) >> 1, 0) & 0xffff0000UL) | FX_MUX_TAG;
+        }
+        memset(audio_aux, 0, sizeof audio_aux);
+    }
+    for (; i < n; i++)
         send_ring[(w + i) & (SEND_N - 1)] = pack(sbuf[2 * i], sbuf[2 * i + 1]);
     s_wr = w + n;
     if (ret) {
@@ -664,6 +837,8 @@ static void audio_task(void *arg)
 #ifdef DM_TEST
             input_poll();                    /* meters / tap / capture: test screens */
 #endif
+            if (in_fn)
+                input_drain();               /* (1.59) the codec's input to the application */
             st = REG32(MBAR2 + 0x098);
             if (st & 0xa0000000) {           /* iis1/iis2 TX under/overrun */
                 if (st & 0x80000000) audio_txerr++;
@@ -695,7 +870,6 @@ static void audio_task(void *arg)
     }
 }
 
-const char *audio_hb_mode(void) { return hb_emac ? "emac" : "C"; }
 
 void audio_prof(struct audio_prof *p)
 {
@@ -785,11 +959,8 @@ void audio_init(void)
         audio_step = step;
     }
     klog("audio: dsp %s -> %s", d ? "NO" : "ok", hw ? "dma" : "null");
-    {   /* (1.56) the half-band on the EMAC only if it matches its model on this chip */
-        uint32_t bad = hb_check(300);
-        hb_emac = bad == 0;
-        klog("audio: half-band %s (check %u)", hb_emac ? "emac" : "C", (unsigned)bad);
-    }
+    BOOTCHECK("half-band", hb_check(300));
+    BOOTCHECK("half-band down", hb_down_check(300));
     audio_log_regs("audio");
     bench("con dma audio");
     audio_underruns = 0;                     /* silence played before the task ran */
@@ -800,6 +971,7 @@ void audio_init(void)
 
 /* effect return level, Q15 (0 = not mixed) */
 void audio_fx_return(int32_t q15)        { ret_gain = q15; }
+void audio_send_mux(int on)              { send_mux = on; }
 void audio_post(audio_post_fn fn, void *ctx)
 {
     post = 0;

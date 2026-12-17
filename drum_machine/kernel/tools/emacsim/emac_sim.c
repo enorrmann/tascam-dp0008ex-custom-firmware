@@ -100,13 +100,20 @@ static em64 em_prod(int32_t y, int32_t x, int word, int sf)
             p = em_smul(y, x), p.hi = (int32_t)((uint32_t)p.hi << 9 | p.lo >> 23), p.lo <<= 9;
         else
             p = em_smul(y, x);
+        if (sf)                                   /* (not measured on the chip) */
+            emac_sim_unsupported++;
         if (sf == 1) p = em_shl1(p);
         if (sf == 2) p = em_sar(p, 1);
         return em_sext(p, 48);
     }
     p = em_smul(y, x);
-    if (frac())                                   /* << 1, upper 40 bits: floor(/2^23); sf: /2^22, /2^24 */
-        return em_sar(p, sf == 1 ? 22 : sf == 2 ? 24 : 23);
+    if (sf == 2 || (sf && !frac()))               /* not measured on the chip yet: the manual's reading, flagged */
+        emac_sim_unsupported++;
+    if (frac())                                   /* << 1, upper 40 bits: floor(/2^23).  sf <<: the MCF5249 does not
+                                                   * shift (CPU.LOG probe "sf 02000000 20000000 ffffffff 0010d439"
+                                                   * for 2^28 2^28, 2^30 2^30, -3 2^28, 0x1234567 0x7654321: floor(/2^31),
+                                                   * the manual's floor(/2^30) is twice that); >>: /2^24 */
+        return em_sar(p, sf == 2 ? 24 : 23);
     if (sf == 1) p = em_shl1(p);
     if (sf == 2) p = em_sar(p, 1);
     return em_sext(p, 40);                        /* the lower 40 bits */

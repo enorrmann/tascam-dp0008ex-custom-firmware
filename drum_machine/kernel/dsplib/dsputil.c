@@ -106,6 +106,5 @@ void vaflt_reset(struct vaflt *f)
 
 void vaflt_run(struct vaflt *f, int32_t *t, uint32_t m, uint32_t *nz)
 {
-    if (flt_ladder) flt_ladder(t, m, f->st, &f->k, nz, f->type == VAF_ACID);
-    else flt_ladder_c(t, m, f->st, &f->k, nz, f->type == VAF_ACID);
+    flt_ladder(t, m, f->st, &f->k, nz, f->type == VAF_ACID);
 }

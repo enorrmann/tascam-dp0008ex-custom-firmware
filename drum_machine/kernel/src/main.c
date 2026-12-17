@@ -34,6 +34,7 @@ int main(void)
     klog("stock: IMR %08x PLL %08x", r->imr, r->pll);
 
     qspi_init();
+    dma_copy_init();
     lcd_init();
     gfx_text(0, 0, KERNEL_NAME " " KERNEL_VERSION);
     gfx_line_inv(0);

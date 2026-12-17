@@ -6,6 +6,7 @@
 #ifndef JTFX_H
 #define JTFX_H
 #include "fxlib.h"
+#include "cfint.h"
 
 /* x * g >> 15 for any x, |g| <= 32768 */
 static inline int32_t mulq(int32_t x, int32_t g)
@@ -13,10 +14,23 @@ static inline int32_t mulq(int32_t x, int32_t g)
     return (x >> 15) * g + (((x & 0x7fff) * g) >> 15);
 }
 
+/* mulq on the EMAC (fractional mode: cf_emac_frac() around the loop): the same words for |g| < 2^15 */
+static inline int32_t mulqe(int32_t x, int32_t g)
+{
+    return cf_q15(x, g);
+}
+
 /* x * c >> 30, c Q30 (|c| < 2^30): coefficients near 1 */
 static inline int32_t mul30(int32_t x, int32_t c)
 {
     return mulq(x, c >> 15) + (mulq(x, c & 0x7fff) >> 15);
+}
+/* mul30 on the EMAC (fractional mode): its two halves in one go, the same words */
+static inline int32_t mul30e(int32_t x, int32_t c)
+{
+    int32_t a, b;
+    cf_q31p(x, (c >> 15) << 16, x, (c & 0x7fff) << 16, &a, &b);
+    return a + (b >> 15);
 }
 #define C30(f) ((int32_t)((f) * 1073741824.0 + 0.5))
 

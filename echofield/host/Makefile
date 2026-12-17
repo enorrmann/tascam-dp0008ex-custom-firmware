@@ -15,7 +15,7 @@ endif
 SRC    := test_ef.c ../core/engine.c ../core/params.c ../dspfx/echofx.c \
           $(DSPLIB)/fltemac.c $(DSPLIB)/flttab.c $(DSPLIB)/dsptab.c $(DSPLIB)/dsputil.c
 
-all: test_ef ref_render hrtest modtest
+all: test_ef ref_render hrtest modtest blktest
 
 # the port: engine + DSP module through a model of the DSP runtime and the kernel's mix
 test_ef: $(SRC) ../core/*.h common.h
@@ -37,16 +37,21 @@ out/hr_ref.inc: $(FM1)/engine.c
 	awk '/^#define SHIM_DC_R/ {on = 1} on {print} on && /^}/ {exit}' $< > $@
 
 hrtest: hrtest.c common.h out/hr_ref.inc ../dspfx/echofx.c
-	$(CC) -O1 -g -DFX_HOST -I$(FXD) -o $@ hrtest.c ../dspfx/echofx.c -lm
+	$(CC) -O1 -g -DFX_HOST -I$(FXD) -I$(DSPLIB) -o $@ hrtest.c ../dspfx/echofx.c -lm
 
 modtest: modtest.c common.h ../dspfx/echofx.c
-	$(CC) -O1 -g -DFX_HOST -I$(FXD) -o $@ modtest.c ../dspfx/echofx.c -lm
+	$(CC) -O1 -g -DFX_HOST -I$(FXD) -I$(DSPLIB) -o $@ modtest.c ../dspfx/echofx.c -lm
+
+# the module by blocks against its frame by frame model, word by word
+blktest: blktest.c common.h echofx_ref.c ../dspfx/echofx.c $(FXD)/fxapi.h
+	$(CC) $(CFLAGS) -DFX_HOST -o $@ blktest.c echofx_ref.c ../dspfx/echofx.c -lm
 
 run: all
+	./blktest
 	./allpresets.py play 8
 	./allpresets.py punch 8
 	./hrtest
 
 clean:
-	rm -rf test_ef ref_render hrtest modtest out
+	rm -rf test_ef ref_render hrtest modtest blktest out
 .PHONY: all run clean

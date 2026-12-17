@@ -6,7 +6,8 @@
 
 static inline int32_t sat16(int32_t x)
 {
-    return x > 32767 ? 32767 : x < -32768 ? -32768 : x;
+    if ((int16_t)x != x) x = x < 0 ? -32768 : 32767;   /* (ext.l, cmp: one test, not taken while in range) */
+    return x;
 }
 
 /* x * g >> 15, |x| < 2^16, g Q15 (0..32768) */
@@ -27,6 +28,12 @@ static inline uint32_t ms_samples(uint32_t ms, uint32_t div)
     uint32_t s = ms * 44 + ((ms * 6554u) >> 16);   /* ms * 44.1 */
     return FX_DIVD(s, div);
 }
+
+/* the cores' (rev_core.h, dly_core.h) cold functions: their parameters' updates, init.  A module short of room in
+ * its slot defines it, before the includes, as __attribute__((optimize("Os"))) */
+#ifndef FX_COLD
+#define FX_COLD
+#endif
 
 /* n / d without a divide instruction (shift-subtract), d != 0 */
 static inline uint32_t udiv(uint32_t n, uint32_t d)

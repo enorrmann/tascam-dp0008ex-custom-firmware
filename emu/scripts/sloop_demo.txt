@@ -1,0 +1,18 @@
+# out/dp8 -s 12 -d sd.img -i scripts/sloop_demo.txt -W out.wav ../sloop/out/sloop.101
+# time (s)  command  arguments        (README.md "Full system": the script)
+5.5   lcd     /tmp/claude-1000/s/966583375300/scratchpad/boot.png
+6.0   key     REC1 down
+6.0   key     REC3 down
+6.0   key     REC5 down
+7.0   key     REC1 up
+7.0   key     REC3 up
+7.0   key     REC5 up
+7.5   jog     2
+8.0   lcd     text
+8.2   press   REC1 300
+8.6   press   REC2 300
+9.0   press   REC3 300
+9.4   press   F4
+9.6   press   PLAY
+11.5  press   STOP
+11.8  lcd     text

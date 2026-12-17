@@ -14,15 +14,18 @@ void __attribute__((noinline)) bench_mark(void) { __asm__ volatile("" ::: "memor
 int snprintf(char *b, unsigned long n, const char *f, ...) { if (n) b[0] = 0; return 0; }
 #define BN (64u * EF_SR / 44100u)
 static int32_t lr[2 * 64], snd[2 * 64];
-static int16_t pcm[88200];
+static int16_t pcm[88200] __attribute__((aligned(16)));   /* as the unit's pool: grain_load's cf_lines path */
 int main(int argc, char **argv)
 {
     int cap = bench_atoi(argv[1]), blocks = bench_atoi(argv[2]), preset = argc > 3 ? bench_atoi(argv[3]) : 0, i;
     ef_ctl_t *c = ef_ctl();
     int32_t v[P_COUNT];
     static ef_source_t s;
-    uint32_t x = 1, k;
+    uint32_t x = 1, k, h = 0;
     flt_svf = flt_svf_emac;
+#ifdef EMAC_CHECK
+    flt_svf = flt_svf_c;                     /* EMACSIM=1 / CF_NO_EMAC: the same filter in both, the outputs compared */
+#endif
     for (k = 0; k < 88200; k++) {            /* a sound: a saw and some noise */
         x ^= x << 13; x ^= x >> 17; x ^= x << 5;
         pcm[k] = (int16_t)((int32_t)((k * 220u * 65536u / 44100u) & 0xffff) - 32768 + (int32_t)(x >> 20) - 2048) / 2;
@@ -39,9 +42,13 @@ int main(int argc, char **argv)
     for (i = 0; i < 400; i++) { ef_render(lr, snd, BN); ef_post(lr, BN, 32768); }   /* the cloud builds up */
     k = ef_meter()->loads;
     bench_mark();
-    for (i = 0; i < blocks; i++) { ef_render(lr, snd, BN); ef_post(lr, BN, 32768); }
+    for (i = 0; i < blocks; i++) {
+        ef_render(lr, snd, BN); ef_post(lr, BN, 32768);
+        for (k = 0; k < 2 * BN; k++) h = (h ^ (uint32_t)lr[k]) * 16777619u, h ^= h >> 15;   /* the output's hash */
+    }
     bench_mark();
     bench_puts("grains "); bench_putu(ef_meter()->grains);
-    bench_puts(" loads "); bench_putu(ef_meter()->loads - k); bench_puts(" in "); bench_putu((uint32_t)blocks); bench_puts(" blocks\n");
+    bench_puts(" loads "); bench_putu(ef_meter()->loads - k); bench_puts(" in "); bench_putu((uint32_t)blocks); bench_puts(" blocks, out ");
+    bench_putu(h); bench_puts("\n");
     return 0;
 }

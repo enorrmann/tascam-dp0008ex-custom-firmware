@@ -14,7 +14,7 @@ static uint32_t run(uint32_t blocks, int32_t *peak)
     uint32_t h = 2166136261u, b, i;
     int32_t lr[2 * CTL], send[2 * CTL];
     for (b = 0; b < blocks; b++) {
-        sl_render(lr, send, CTL);
+        sl_render(lr, send, 0, CTL);
         sl_post(lr, CTL);
         for (i = 0; i < 2 * CTL; i++) {
             h = (h ^ (uint32_t)lr[i]) * 16777619u;

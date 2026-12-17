@@ -1,5 +1,5 @@
 
-Discarded input sections
+Secciones de salida descartadas
 
  .data          0x00000000        0x0 kboot__kboot.o
  .bss           0x00000000        0x0 kboot__kboot.o
@@ -16,12 +16,12 @@ Discarded input sections
  .note.GNU-stack
                 0x00000000        0x0 kboot__unlz.o
 
-Memory Configuration
+Configuración de la Memoria
 
-Name             Origin             Length             Attributes
+Nombre           Origen             Longitud           Atributos
 *default*        0x00000000         0xffffffff
 
-Linker script and memory map
+Guión del enlazador y mapa de memoria
 
 
 .o0             0x0003314c        0x8
@@ -34,37 +34,37 @@ Linker script and memory map
                 0x00095810                kboot_entry
                 0x00095844                kboot_launch
 
-.payload2       0x000958b8    0x33694
+.payload2       0x000958b8    0x3881c
  kboot__kboot.o(.ext.payload)
- .ext.payload   0x000958b8    0x33694 kboot__kboot.o
+ .ext.payload   0x000958b8    0x3881c kboot__kboot.o
                 0x000958b8                kernel_payload
 
-.o3             0x000c8f4c       0xc4
+.o3             0x000ce0d4       0xc4
  kboot__keyscan.o(.text.scan)
- .text.scan     0x000c8f4c       0xc4 kboot__keyscan.o
+ .text.scan     0x000ce0d4       0xc4 kboot__keyscan.o
 
-.o4             0x000c9010       0x30
+.o4             0x000ce198       0x30
  kboot__keyscan.o(.text.kboot_update_requested)
  .text.kboot_update_requested
-                0x000c9010       0x30 kboot__keyscan.o
-                0x000c9010                kboot_update_requested
+                0x000ce198       0x30 kboot__keyscan.o
+                0x000ce198                kboot_update_requested
 
-.o5             0x000c9040       0x64
+.o5             0x000ce1c8       0x64
  kboot__keyscan.o(.text.kboot_check)
  .text.kboot_check
-                0x000c9040       0x64 kboot__keyscan.o
-                0x000c9040                kboot_check
+                0x000ce1c8       0x64 kboot__keyscan.o
+                0x000ce1c8                kboot_check
 
-.o6             0x000c90a4       0x10
+.o6             0x000ce22c       0x10
  kboot__keyscan.o(.rodata.colmask.0)
  .rodata.colmask.0
-                0x000c90a4       0x10 kboot__keyscan.o
+                0x000ce22c       0x10 kboot__keyscan.o
 
-.o7             0x000c90b4       0xa4
+.o7             0x000ce23c       0xa4
  kboot__unlz.o(.text.kboot_unlz)
  .text.kboot_unlz
-                0x000c90b4       0xa4 kboot__unlz.o
-                0x000c90b4                kboot_unlz
+                0x000ce23c       0xa4 kboot__unlz.o
+                0x000ce23c                kboot_unlz
 
 /DISCARD/
  *(.comment)

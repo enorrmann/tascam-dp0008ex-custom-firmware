@@ -90,8 +90,7 @@ static void flush(void)
 static void line(uint32_t el)
 {
     struct sstream_stats s = ss_stats;
-    uint32_t pfe = 0;
-    int pfon = engine_prefetch_state(&pfe, 0);
+    int pfon = engine_prefetch_state(0);
     uint32_t n, i, j, lo = 0xffffffff;
     int act = 0;
     put("%5u a%u%% o%u v%d |", (unsigned)(uptime_ms() / 1000), (unsigned)audio_load_pct(),
@@ -111,7 +110,7 @@ static void line(uint32_t el)
             act++;
             if (h < lo) lo = h;
         }
-    put(" | r%u %uK rd%u cv%u cf%u mx%u sl%u un%u bz%u rq%u ac%d lo%d ff%u er%u sk%u dr%u pf%d e%u env%d",
+    put(" | r%u %uK rd%u cv%u cf%u mx%u sl%u un%u bz%u rq%u ac%d lo%d ff%u er%u sk%u dr%u pf%d env%d",
         (unsigned)(s.reads - prev.reads), (unsigned)(s.kbytes - prev.kbytes),
         (unsigned)((s.rd_us - prev.rd_us) / 1000), (unsigned)((s.cv_us - prev.cv_us) / 1000),
         (unsigned)(s.conv_frames - prev.conv_frames),
@@ -119,7 +118,7 @@ static void line(uint32_t el)
         (unsigned)(s.underruns - prev.underruns), (unsigned)(s.busy - prev.busy),
         (unsigned)(s.reqs - prev.reqs), act, act ? (int)lo : -1,
         (unsigned)s.fs_fail, (unsigned)(s.errors - prev.errors), (unsigned)(s.seeks - prev.seeks),
-        (unsigned)(s.direct - prev.direct), pfon, (unsigned)pfe, engine_env_on());
+        (unsigned)(s.direct - prev.direct), pfon, engine_env_on());
     {
         uint32_t lus, lpg, lfl;
         lcd_stats(&lus, &lpg, &lfl);

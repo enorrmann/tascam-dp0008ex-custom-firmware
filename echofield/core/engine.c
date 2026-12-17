@@ -25,14 +25,29 @@
 #include "ef.h"
 #include "efmath.h"
 #include "fxk.h"
+#include "cfint.h"
+
+/* the control code's products (M16: 138 of them, compute_ctl, spawn, schedule ...) on the EMAC: kernel
+ * cfint.h's cf_esmulshz, = smul (towards zero) word for word, ~half its cycles (one mac.l and one muls.l for
+ * dsp_umulh's four muls.l). It needs the fractional mode: ef_render sets it for its whole run (its EMAC loops
+ * save and restore it). M16C: the C form, in the functions called outside ef_render (ef_post, the UI's
+ * ef_window). On the PC (no EMAC) cf_esmulshz is the C model. CHECK=1 builds check it at boot: ef_emac_check. */
+#undef M16
+#define M16(a, b) cf_esmulshz((a), (b), 16)
+#define smule(a, b, s) cf_esmulshz((a), (b), (s))
+#define M16C(a, b) smul((a), (b), 16)
 
 #if defined(__mcoldfire__)
 #define EF_HOT __attribute__((section(".sram.text"), noinline, optimize("O2")))
+/* the per-block code (ef_render's control loop, its divisions) in SRAM0 too, at -Os: from SDRAM it refilled the
+ * I-cache every block (PORTING.md rules 18, 23: code in SRAM is worth 10-25 % measured on the chip) */
+#define EF_WARM __attribute__((section(".sram.text"), noinline))
 #define EF_FASTD __attribute__((section(".sram.data"), aligned(4)))
 #define EF_S1 __attribute__((section(".sram1.bss"), aligned(16)))      /* NOLOAD: cleared in ef_init */
 #define EF_S1H __attribute__((section(".sram1hi.bss"), aligned(16)))
 #else
 #define EF_HOT __attribute__((noinline))
+#define EF_WARM __attribute__((noinline))
 #define EF_FASTD
 #define EF_S1
 #define EF_S1H
@@ -157,7 +172,10 @@ static inline int32_t sin_sram(uint32_t ph)   /* dsp_sin */
 static int16_t *rec_buf;
 static uint32_t rec_cap, rec_n, rec_half;
 static volatile uint8_t rec_on;
+static uint8_t rec_in;                    /* the take comes from the codec's input (ef_rec_input), not ef_post */
 static int32_t rec_acc;
+static int32_t rec_x1, rec_y;             /* the input's DC blocker: the last sample, the output Q8 */
+static volatile int32_t rec_pk[2];   /* the input's peaks, L and R */
 static uint32_t post_sumsq, post_n;   /* ef_post -> auto_level: what the mix measured */
 
 static const char *const EVENT_NAME[6] = {"BLOOM", "SCATTER", "REVERSE SWELL", "OCTAVE FLICKER", "LEAP", "HUSH"};
@@ -184,7 +202,7 @@ const uint16_t ef_lg2_tab[65] = {
 /* (a << sh) / b, unsigned, quotient < 2^32: long division with the
  * hardware's 32-bit divide, as many bits a step as b leaves room for (one
  * or two steps; dsp_udiv64 takes a bit a step) */
-static uint32_t udivs(uint32_t a, int sh, uint32_t b)
+static EF_WARM uint32_t udivs(uint32_t a, int sh, uint32_t b)
 {
     uint32_t q, r, t;
     int z, k;
@@ -212,7 +230,7 @@ static uint32_t udivs(uint32_t a, int sh, uint32_t b)
     return q;
 }
 /* a / b, both Q16, a >= 0, b > 0 */
-static int32_t divq(int32_t a, int32_t b)
+static EF_WARM int32_t divq(int32_t a, int32_t b)
 {
     uint32_t q;
     if (a <= 0 || b <= 0) return 0;
@@ -228,7 +246,7 @@ static int32_t win_perc(int32_t x)
     const int32_t att = F16(0.03);
     int32_t v;
     if (x < att) v = dsp_sin((uint32_t)divq(x, att) << 14);              /* sin(pi/2 x/att) */
-    else v = expn(M16(F16(5.0), divq(x - att, 65536 - att))) >> 1;
+    else v = expn(M16C(F16(5.0), divq(x - att, 65536 - att))) >> 1;
     if (x > F16(0.92))
         v = (v * ((32768 + dsp_sin(((uint32_t)divq(x - F16(0.92), F16(0.08)) << 15) + 0x40000000u)) >> 1)) >> 15;
     return v;
@@ -252,7 +270,7 @@ int32_t ef_window(int w, int32_t x)
     case WIN_SWELL:
         return win_perc(65536 - x);
     case WIN_GAUSS: {
-        int32_t d = divq(absi(x - 32768), F16(0.16)), g = expn(M16(32768, M16(d, d)));
+        int32_t d = divq(absi(x - 32768), F16(0.16)), g = expn(M16C(32768, M16C(d, d)));
         const int32_t e = F16(0.00752);
         return clampi(divq(g - e > 0 ? g - e : 0, 65536 - e) >> 1, 0, 32767);
     }
@@ -360,7 +378,12 @@ static inline __attribute__((always_inline)) void grain_load(grain_t *g, uint32_
     uint32_t first = b * BLK, n = s->frames - first, k;
     uint32_t *d = (uint32_t *)g->cache;
     const uint32_t *p = (const uint32_t *)(s->pcm + first);
-    if (n > BLK) {
+    if (n > BLK && !((uint32_t)p & 15u)) {  /* on a line (the pool's sources: 16-aligned, blocks of 512 B): movem
+                                          * bursts, 32 lines ~1,300 cycles against ~3,100 a long at a time
+                                          * (OPTIMIZATIONS.md: 36 cycles 4 longs, 24 one) */
+        cf_lines(d, p, BLK * 2u / 16u);
+        g->cache[BLK] = s->pcm[first + BLK];
+    } else if (n > BLK) {
         for (k = 0; k < BLK / 2; k += 8) {
             uint32_t a0 = p[k], a1 = p[k + 1], a2 = p[k + 2], a3 = p[k + 3];
             uint32_t a4 = p[k + 4], a5 = p[k + 5], a6 = p[k + 6], a7 = p[k + 7];
@@ -471,7 +494,7 @@ static void oracle_update(uint32_t m)
             meter.oracle_moves++;
         }
         /* a chance event: act^1.5 * 0.35 / s (drone 0.3 x), as a probability over m samples, Q32 */
-        p32 = (uint32_t)smul(powq(act, F16(1.5)) * (int32_t)m, (drone ? 10226 : 34087) * SRX, 16);
+        p32 = (uint32_t)smule(powq(act, F16(1.5)) * (int32_t)m, (drone ? 10226 : 34087) * SRX, 16);
         if (act > 0 && xs(&rng_s) < p32) {
             int k = (int)((uint32_t)rnd16() * 6u >> 16);
             if (k > 5)
@@ -531,7 +554,7 @@ static void euclid(int k, int n, int rot, uint16_t *pat)
 static int32_t region_seconds(void)     /* Q16 */
 {
     int32_t a = mini(sm[P_START], sm[P_END]), b = maxi(sm[P_START], sm[P_END]);
-    return src ? smul(b - a, (int32_t)udivs(src->frames, 16, src->rate), 16) : 65536;
+    return src ? smule(b - a, (int32_t)udivs(src->frames, 16, src->rate), 16) : 65536;
 }
 
 static void compute_ctl(ctl_t *c, uint32_t m)
@@ -608,7 +631,7 @@ static void compute_ctl(ctl_t *c, uint32_t m)
     case MODE_TAPE: {
         int32_t target = M16(semis(s[P_PITCH]), 65536 - M16(F16(0.7), powq(T, F16(1.2))));
         target = M16(target, 65536 + M16(M16(F16(0.03), M), lfo2_cur) + M16(M16(F16(0.02), D), walk_pitch));
-        if (!frozen() && tape_stop <= 0 && xs(&rng_s) < (uint32_t)smul(M, (int32_t)m * 1948 * SRX, 16))
+        if (!frozen() && tape_stop <= 0 && xs(&rng_s) < (uint32_t)smule(M, (int32_t)m * 1948 * SRX, 16))
             tape_stop = TSTOP;            /* 1.6 s */
         if (tape_stop > 0) {
             int32_t ph;
@@ -872,7 +895,7 @@ static struct grun gp EF_FASTD;           /* SRAM: the asm reads ta from it */
 void ef_grain_none(struct grun *r);
 void ef_grain_lp(struct grun *r);
 void ef_grain_hp(struct grun *r);
-void ef_grain_none_e(struct grun *r);           /* grain_emac.S: the EMAC (ef_emac_select) */
+void ef_grain_none_e(struct grun *r);           /* grain_emac.S: the EMAC (in use: EF_EMAC) */
 void ef_grain_lp_e(struct grun *r);
 void ef_grain_hp_e(struct grun *r);
 #else
@@ -880,7 +903,14 @@ static void ef_grain_none(struct grun *r) { grain_run_c(r, 0); }
 static void ef_grain_lp(struct grun *r) { grain_run_c(r, 1); }
 static void ef_grain_hp(struct grun *r) { grain_run_c(r, 2); }
 #endif
+#if defined(__mcoldfire__) && !defined(EF_GRAIN_C) && !defined(EF_BENCH)
+/* the EMAC loops on the unit, with no choice: they gave the C models' words on the chip (OPTIMIZATIONS.md §2c; CHECK=1
+ * builds check them at boot, ef_emac_check).  EF_BENCH (tools/bench): the integer loops, as qemu can run them */
+#define EF_EMAC 1
+static void (*grain_run[3])(struct grun *) EF_FASTD = { ef_grain_none_e, ef_grain_lp_e, ef_grain_hp_e };
+#else
 static void (*grain_run[3])(struct grun *) EF_FASTD = { ef_grain_none, ef_grain_lp, ef_grain_hp };
+#endif
 
 /* window x pan at window phase wph: Q14 (as gl / gr) */
 static inline __attribute__((always_inline)) int32_t win_at(const int16_t *w, uint32_t wph)
@@ -1201,40 +1231,47 @@ static EF_HOT void tape_ctl(uint32_t n, uint32_t w, int wear)
 }
 
 #ifdef FXK_ASM
-/* fx_cf.S, or fx_emac.S once the unit's EMAC gave the C models' words (ef_emac_select) */
+#ifdef EF_EMAC                            /* fx_emac.S (fxk_t: fx_cf.S, it has no products) */
+static void (*fxk_in_f)(struct fxk *) EF_FASTD = ef_fxk_in_e;
+static void (*fxk_tape_f)(struct fxk *) EF_FASTD = ef_fxk_tape_e;
+static void (*fxk_hiss_f)(struct fxk *) EF_FASTD = ef_fxk_hiss_e;
+static void (*fxk_out_f)(struct fxk *) EF_FASTD = ef_fxk_out_e;
+static void (*fxk_post_f)(struct fxkp *) EF_FASTD = ef_fxk_post_e;
+#else                                     /* fx_cf.S */
 static void (*fxk_in_f)(struct fxk *) EF_FASTD = ef_fxk_in;
 static void (*fxk_tape_f)(struct fxk *) EF_FASTD = ef_fxk_tape;
 static void (*fxk_hiss_f)(struct fxk *) EF_FASTD = ef_fxk_hiss;
-static void (*fxk_t_f)(struct fxk *) EF_FASTD = ef_fxk_t;
 static void (*fxk_out_f)(struct fxk *) EF_FASTD = ef_fxk_out;
 static void (*fxk_post_f)(struct fxkp *) EF_FASTD = ef_fxk_post;
+#endif
+static void (*fxk_t_f)(struct fxk *) EF_FASTD = ef_fxk_t;
 #define FXK(f, p) fxk_##f##_f(p)
 #else
 #define FXK(f, p) fxk_##f##_c(p)
 #endif
 
-/* the EMAC loops (grain_emac.S, fx_emac.S) checked on this chip against
- * the C models (core/fxk_check.c), each one used if it gives their words;
- * bad[]: failed blocks of in, tape, hiss, out, post, grain */
-void ef_emac_select(uint32_t bad[6])
+#if defined(EF_EMAC) && defined(DM_BOOTCHECK)
+#include "kernel.h"
+/* CHECK=1 builds, at boot: the EMAC loops (grain_emac.S, fx_emac.S) against their C models (core/fxk_check.c) and
+ * cfint.h's EMAC forms (the control's M16) against theirs, on this chip; a mismatch stops the app */
+void ef_emac_check(void)
 {
-    uint32_t k;
-    for (k = 0; k < 6; k++) bad[k] = 0;
-#if defined(FXK_ASM) && !defined(EF_GRAIN_C)
-    {
-        static const struct fxk_fns e = {
-            ef_fxk_in_e, ef_fxk_tape_e, ef_fxk_hiss_e, ef_fxk_out_e, ef_fxk_post_e,
-            { ef_grain_none_e, ef_grain_lp_e, ef_grain_hp_e } };
-        fxk_check(&e, 300, bad);
-        if (!bad[0]) fxk_in_f = e.in;
-        if (!bad[1]) fxk_tape_f = e.tape;
-        if (!bad[2]) fxk_hiss_f = e.hiss;
-        if (!bad[3]) fxk_out_f = e.out;
-        if (!bad[4]) fxk_post_f = e.post;
-        if (!bad[5]) for (k = 0; k < 3; k++) grain_run[k] = e.grain[k];
-    }
-#endif
+    static const struct fxk_fns e = {
+        ef_fxk_in_e, ef_fxk_tape_e, ef_fxk_hiss_e, ef_fxk_out_e, ef_fxk_post_e,
+        { ef_grain_none_e, ef_grain_lp_e, ef_grain_hp_e } };
+    uint32_t bad[6];
+    fxk_check(&e, 300, bad);
+    BOOTCHECK("fx in emac", bad[0]);
+    BOOTCHECK("fx tape emac", bad[1]);
+    BOOTCHECK("fx hiss emac", bad[2]);
+    BOOTCHECK("fx out emac", bad[3]);
+    BOOTCHECK("fx post emac", bad[4]);
+    BOOTCHECK("grain emac", bad[5]);
+    BOOTCHECK("cfint emac", cf_check(300));
 }
+#else
+void ef_emac_check(void) {}
+#endif
 
 /* from the bus (the grains, Q15) to the output: the play gain ramp gg (Q14,
  * + dgg a frame), DC blocker (20 Hz), tape stage, filter, drive, then the
@@ -1281,7 +1318,7 @@ static void fx_chain(uint32_t n, int32_t gg, int32_t dgg, int32_t *lr, int32_t *
     FXK(t, &fk);
     {
         int fty = fp.ftype == 1 ? FSVF_BPF : fp.ftype == 2 ? FSVF_HPF : FSVF_LPF;
-        flt_svf_fn f = flt_svf ? flt_svf : flt_svf_c;
+        flt_svf_fn f = flt_svf;
         struct flt_svf k;
         for (j = 0; j + 8u <= n; j += 8u) {   /* (the filter gives a quarter: fltemac.h, mixed back x 4) */
             fx.cut_smooth += M16(fp.cut_target - fx.cut_smooth, CUT_SM);
@@ -1302,7 +1339,7 @@ static void fx_chain(uint32_t n, int32_t gg, int32_t dgg, int32_t *lr, int32_t *
 }
 
 /* ------------------------------------------------------------------ RESAMPLE */
-void ef_rec_start(int16_t *buf, uint32_t cap)
+void ef_rec_start(int16_t *buf, uint32_t cap, int input)
 {
     rec_on = 0;
     rec_buf = buf;
@@ -1310,7 +1347,41 @@ void ef_rec_start(int16_t *buf, uint32_t cap)
     rec_n = 0;
     rec_half = 0;
     rec_acc = 0;
+    rec_in = (uint8_t)(input != 0);
     rec_on = buf && cap;
+}
+/* the codec's input (the kernel's audio_input_start, the audio task), at the engine's rate: a stereo pair, each
+ * channel with its own gain; mono (L + R) / 2, no DC (one pole at ~14 Hz), into the take while one from the input
+ * runs; the meter: each channel's peak (set each knob, see what clips in the ADC) */
+void ef_rec_input(const int32_t *lr, uint32_t n)
+{
+    uint32_t i;
+    int32_t pl = rec_pk[0], pr = rec_pk[1], x1 = rec_x1, y = rec_y;
+    int rec = rec_on && rec_in;
+    for (i = 0; i < n; i++) {
+        int32_t l = lr[2 * i] >> 8, r = lr[2 * i + 1] >> 8, x = (l + r) >> 1, o;   /* 24-bit scale -> 16 bits */
+        y += ((x - x1) << 8) - (y >> 8);
+        x1 = x;
+        o = clampi(y >> 8, -32767, 32767);
+        if (absi(l) > pl) pl = absi(l);
+        if (absi(r) > pr) pr = absi(r);
+        if (rec) {
+            rec_buf[rec_n] = (int16_t)o;
+            if (++rec_n >= rec_cap) {
+                rec_on = 0;
+                rec = 0;
+            }
+        }
+    }
+    rec_x1 = x1;
+    rec_y = y;
+    rec_pk[0] = pl;
+    rec_pk[1] = pr;
+}
+void ef_rec_peak(int32_t *l, int32_t *r)
+{
+    *l = rec_pk[0], *r = rec_pk[1];
+    rec_pk[0] = rec_pk[1] = 0;
 }
 uint32_t ef_rec_stop(void)
 {
@@ -1439,7 +1510,7 @@ static void auto_level(uint32_t n)
         int32_t ms = (int32_t)((ss / (2u * pn)) << 6);
         post_sumsq = 0;
         post_n = 0;
-        fx.agc_ms += smul(ms - fx.agc_ms, (int32_t)(pn * 38u * SRX) >> 6, 16);   /* 1 - e^(-n/sr/2.5) */
+        fx.agc_ms += smule(ms - fx.agc_ms, (int32_t)(pn * 38u * SRX) >> 6, 16);   /* 1 - e^(-n/sr/2.5) */
     }
     target = g;
     if (fx.agc_ms > 67) {                 /* 1e-6 */
@@ -1449,7 +1520,7 @@ static void auto_level(uint32_t n)
     if (!sounding && target > g)
         target = g;
     tc = (target < g ? 238 : 38) * SRX;   /* 0.4 s, 2.5 s (per 64 frames at 44.1 kHz) */
-    g += smul(target - g, (tc * (int32_t)n) >> 6, 16);
+    g += smule(target - g, (tc * (int32_t)n) >> 6, 16);
     fx.agc_gain = g >> 4;
     meter.agc = fx.agc_gain;
 }
@@ -1464,7 +1535,8 @@ EF_HOT void ef_post(int32_t *lr, uint32_t n, int32_t gain_q15)
     const ef_source_t *s = src;
     int lis = aud_on || aud_gain > 0 || duck > 0;
     gain_q15 = (clampi(gain_q15, 0, 32768) * 32440) >> 15;   /* x 0.99 */
-    if (!lis && !rec_on) {                /* (fxk.h: the same loop without LISTEN and RESAMPLE) */
+    int rec = rec_on && !rec_in;          /* RESAMPLE (a take from the input: ef_rec_input) */
+    if (!lis && !rec) {                   /* (fxk.h: the same loop without LISTEN and RESAMPLE) */
         fkp.lr = lr;
         fkp.n = n;
         fkp.agt = agt;
@@ -1484,8 +1556,8 @@ EF_HOT void ef_post(int32_t *lr, uint32_t n, int32_t gain_q15)
     lim = fkp.lim;
     agc = fkp.agc;
     if (lis && s) {
-        ra = M16(mini(ctl.p[P_START], ctl.p[P_END]), (int32_t)s->frames - 2);
-        rb = M16(maxi(ctl.p[P_START], ctl.p[P_END]), (int32_t)s->frames - 2);
+        ra = M16C(mini(ctl.p[P_START], ctl.p[P_END]), (int32_t)s->frames - 2);
+        rb = M16C(maxi(ctl.p[P_START], ctl.p[P_END]), (int32_t)s->frames - 2);
         if (rb < ra + 64) rb = ra + 64;
         last = s->frames > 2u ? s->frames - 2u : 0u;
         if ((uint32_t)rb > last) rb = (int32_t)last;
@@ -1554,12 +1626,12 @@ EF_HOT void ef_post(int32_t *lr, uint32_t n, int32_t gain_q15)
         l = clampi(l, -32767, 32767);
         r = clampi(r, -32767, 32767);
         pk_out = maxi(pk_out, maxi(absi(l), absi(r)));
-        if (rec_on) {                     /* RESAMPLE: 22 050 Hz mono */
+        if (rec) {                        /* RESAMPLE: 22 050 Hz mono */
             int32_t mo = (l + r) >> 1;
             if (EF_SR_HZ == 22050) {      /* (the engine's own rate) */
                 rec_buf[rec_n] = (int16_t)mo;
                 if (++rec_n >= rec_cap)
-                    rec_on = 0;
+                    rec_on = 0, rec = 0;
             } else if (!rec_half) {
                 rec_acc = mo;
                 rec_half = 1;
@@ -1567,7 +1639,7 @@ EF_HOT void ef_post(int32_t *lr, uint32_t n, int32_t gain_q15)
                 rec_half = 0;
                 rec_buf[rec_n] = (int16_t)((rec_acc + mo) >> 1);
                 if (++rec_n >= rec_cap)
-                    rec_on = 0;
+                    rec_on = 0, rec = 0;
             }
         }
         lr[2 * i] = mq15(l, gain_q15) << 8;
@@ -1580,9 +1652,9 @@ EF_HOT void ef_post(int32_t *lr, uint32_t n, int32_t gain_q15)
     post_n += n;
 }
 
-void ef_render(int32_t *lr, int32_t *send, uint32_t n)
+EF_WARM void ef_render(int32_t *lr, int32_t *send, uint32_t n)
 {
-    uint32_t done = 0, i;
+    uint32_t done = 0, i, emac = cf_emac_frac();   /* M16 (cf_esmulshz) in fractional mode */
     ctl_t c;
     c.center = c.scatter = 0;
     c.tape = 0;
@@ -1659,4 +1731,5 @@ void ef_render(int32_t *lr, int32_t *send, uint32_t n)
         done += m;
     }
     write_vis(&c);
+    cf_emac_restore(emac);
 }

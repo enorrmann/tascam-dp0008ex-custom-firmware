@@ -28,31 +28,31 @@ Guión del enlazador y mapa de memoria
                 0x00095810                kboot_entry
                 0x00095844                kboot_launch
 
-.payload2       0x000958b8     0xb1c0
+.payload2       0x000958b8     0xb1a8
  kboot__kboot.o(.ext.payload)
- .ext.payload   0x000958b8     0xb1c0 kboot__kboot.o
+ .ext.payload   0x000958b8     0xb1a8 kboot__kboot.o
                 0x000958b8                kernel_payload
 
-.o3             0x000a0a78       0xc4
+.o3             0x000a0a60       0xc4
  kboot__keyscan.o(.text.scan)
- .text.scan     0x000a0a78       0xc4 kboot__keyscan.o
+ .text.scan     0x000a0a60       0xc4 kboot__keyscan.o
 
-.o4             0x000a0b3c       0x30
+.o4             0x000a0b24       0x30
  kboot__keyscan.o(.text.kboot_update_requested)
  .text.kboot_update_requested
-                0x000a0b3c       0x30 kboot__keyscan.o
-                0x000a0b3c                kboot_update_requested
+                0x000a0b24       0x30 kboot__keyscan.o
+                0x000a0b24                kboot_update_requested
 
-.o5             0x000a0b6c       0x64
+.o5             0x000a0b54       0x64
  kboot__keyscan.o(.text.kboot_check)
  .text.kboot_check
-                0x000a0b6c       0x64 kboot__keyscan.o
-                0x000a0b6c                kboot_check
+                0x000a0b54       0x64 kboot__keyscan.o
+                0x000a0b54                kboot_check
 
-.o6             0x000a0bd0       0x10
+.o6             0x000a0bb8       0x10
  kboot__keyscan.o(.rodata.colmask.0)
  .rodata.colmask.0
-                0x000a0bd0       0x10 kboot__keyscan.o
+                0x000a0bb8       0x10 kboot__keyscan.o
 
 /DISCARD/
  *(.comment)

@@ -98,7 +98,7 @@ void engine_set_env(int on);
  * (they reread the settings only after this) */
 void engine_params_changed(void);
 int  engine_env_on(void);
-int  engine_prefetch_state(uint32_t *errors, uint32_t *hits);   /* 1 = on */
+int  engine_prefetch_state(uint32_t *hits);   /* 1 = on */
 
 /* platform hook: sleep about 1 ms (engine_sync) */
 void dm_sleep_ms(uint32_t ms);

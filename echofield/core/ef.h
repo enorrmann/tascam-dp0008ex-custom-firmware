@@ -96,7 +96,7 @@ typedef struct {
 } ef_meter_t;
 
 void ef_init(void);
-void ef_emac_select(uint32_t bad[6]);    /* boot: the EMAC loops checked on the chip, used where exact */
+void ef_emac_check(void);                /* CHECK=1 builds, at boot: the EMAC loops and cfint forms; a mismatch stops the app */
 ef_ctl_t *ef_ctl(void);
 const ef_meter_t *ef_meter(void);
 void ef_meter_peak_reset(void);
@@ -115,8 +115,11 @@ int ef_listening(void);
 void ef_reset_time(void);
 
 /* RESAMPLE: the output (dry + the DSP's return) as heard before MASTER,
- * 22 050 Hz mono 16-bit (ef_post) */
-void ef_rec_start(int16_t *buf, uint32_t cap);
+ * 22 050 Hz mono 16-bit (ef_post); input = 1: the codec's input instead (the
+ * INPUT jacks or the built-in mics), from ef_rec_input */
+void ef_rec_start(int16_t *buf, uint32_t cap, int input);
+void ef_rec_input(const int32_t *lr, uint32_t n);   /* the kernel's audio_input_start callback (the engine's rate) */
+void ef_rec_peak(int32_t *l, int32_t *r);           /* the input's peaks (L = A, R = B) since the last call, 16-bit */
 uint32_t ef_rec_stop(void);
 uint32_t ef_rec_frames(void);
 int ef_rec_on(void);

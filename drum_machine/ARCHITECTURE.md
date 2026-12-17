@@ -305,8 +305,9 @@ in scheduler passes: a pass can come right after the previous one.
   (11.7k a second); the panel task 5.5 %.
 - The half-band now runs on the EMAC (`dsplib/halfband.h`,
   `hb_up_emac`): both channels at once, MAC.W on the halves of the packed
-  history, 32 MACs a frame. It is checked at boot against its C model
-  (`hb_check`, C fallback). The packed history also halves its SRAM.
+  history, 32 MACs a frame. It gave its C model's words on the unit and is
+  used with no fallback (`make CHECK=1`: `hb_check` at boot, a mismatch
+  stops the app; OPTIMIZATIONS.md §2c). The packed history also halves its SRAM.
   `tools/halfband/check.sh` checks it word for word against 1.55.
 - The panel task runs every 2 ms (`PANEL_MS`; it was 1 ms). The jog's
   quadrature moved to the tick interrupt (`vApplicationTickHook`,
@@ -397,15 +398,11 @@ Fractional mode was dropped: the manuals do not say whether a fractional
 32×32 product is shifted left by one, and qemu (no shift) is not a
 reference.
 
-At boot `mixspan_select()` (`app/ui/mixspan_sel.c`) runs `mixspan_check()`
-(20,000 cases against the C reference) on both versions, times both, and
-logs:
-```
-mixspan emac fallas <n> <us>
-mixspan muls fallas <n> <us>
-mixspan usa emac|muls
-```
-The EMAC version is used only if it has 0 mismatches. MACSR is restored on
+The EMAC version is in use, with no check and no fallback: on the unit it
+gave 0 mismatches (below). `make CHECK=1` builds run `mixspan_check()` and
+`mixspan_check_unity()` at boot (`app/ui/mixspan_sel.c`, 2,000 cases each
+against the C reference); a mismatch stops the app (`check mixspan emac: n
+bad`). MACSR is restored on
 return (`muls` does not depend on MACSR). The context switch saves MACSR,
 ACC0–3, ACCEXT01/23 and MASK (32 bytes per task, `EMAC_SAVE` /
 `EMAC_RESTORE` in `portasm.S`; new tasks start with them zeroed): the
@@ -443,10 +440,10 @@ needed. The SVF adds +2 after each `<<2` integrator product: without it
 the floor's mean bias gave a DC offset ~1/g at low cutoffs. The noise
 floor is a xorshift32. `fltemac.c` holds the C model (64-bit accumulator in
 32-bit arithmetic, since there is no `__muldi3`). The PC build uses the
-model, and the unit checks the assembly against it bit for bit at every
-boot (`fltemac probe <p> fallas ladder <n> svf <n> mix <n>`; the probe
-0.5 × 0.5 must read 0x20000000). Each loop falls back to the integer code
-on its own mismatch.
+model; on the unit the assembly is used, with no fallback (the integer
+loops are gone). A `make CHECK=1` build checks it against the model bit for
+bit at boot (`check fltemac probe` must be 0: 0.5 × 0.5 reads 0x20000000;
+`check flt_ladder|flt_mix|flt_svf: n`), a mismatch stops the app.
 
 Against a float reference (same input, 35 SVF and 21 ladder settings,
 loud and −36 dB halves), with the old integer loops as the baseline:
@@ -682,15 +679,53 @@ Shared: `ps.h` (pitch shifter), `fxlib.h` `udiv` (no divide instruction:
 the Makefile check now matches objdump's `divul` / `remul`; before 1.52 it
 never matched).
 
-**DSP side (`dsp/fx/`).** `rt.c` (runtime, 3.9 KB at 0x70B000, sent to
-dsp_own's loader) polls PDIR2 frame by frame like the 1.07 probe, runs
-the module, polls both UARTs for commands and sends a status report
-about once a second. Modules are C files linked at `FX_SLOT` (0x700400,
+**By blocks (kernel 1.58; on the unit with the 1.59 link, 2026-12-16).** The
+runtime ran the module a frame at a time. Now it works on blocks of
+`FX_BLOCK` = 48 link frames (24 at 22.05 kHz): the link goes to and from two
+rings, the UART's bytes to a third, and the loop processes a block while the
+next one comes in. Wet latency: + 96 frames
+(2.2 ms), in what `dspfx_boot` measures and `FXF_TIMECOMP` takes off.
+- `FXH_BLOCK` modules get the whole block and call `host->io()` between
+  their stages; the others are called a frame at a time as before (+1 to 2
+  points of load).
+- **The link is an interrupt (1.59).** "PDIR2 full" (secondary interrupt 1,
+  INTBASE 64 -> vector 65, level 6, `link_isr`) stores each frame that comes
+  in and writes the output frame of that slot to PDOR3 at once. On the unit
+  the DSP's TX FIFO does not take a frame written late: the 1.58 runtime,
+  polling between the module's stages (up to ~25 us after the frame came),
+  lost ~2,800 frames a second whenever a module ran (`tu` in ECHOFIELD's
+  CPU.LOG; the fritura on the echo and reverb return), none in pass-through.
+  More slack written ahead (3 or 5 frames), spacing the reads 2 us apart
+  and looks every 23 us did not help. The 1.56 runtime (a frame a pass)
+  wrote right after each read and was clean. The emulator does not
+  reproduce the loss (`dspbench -S` models the FIFO by samples).
+- Before it lowers the mask, `rt_main` silences what the DSP's resident
+  loader left on (IMR all masked, INTPRI 0, INTERRUPTEN / INTERRUPTEN3 /
+  GPIO_INT_EN 0, the UARTs' UIMR 0) and points the spurious vectors (24,
+  SPURVEC) at an `rte`; vectors 2..255 go to `exc_catch`. The first 1.59
+  image did not, and the runtime never answered (`dspfx runtime NO`): the
+  kernel's `hw_early_init` rule (v0.41) holds on the DSP too.
+- `host->io()` now drains the UARTs only: no stretch of code over
+  `FX_IO_CYCLES` (2700) without it, `set_param()` included.
+- Commands run between blocks. Before, a burst of parameters (a preset
+  change) made the runtime miss UART bytes and audio frames: echofx 12
+  bytes and 3 frames, sloopfx's Freeze 53 frames (`dspbench`); both 0 now.
+- echofx by stages on the EMAC, the same words as before: 63.5 % of the DSP
+  -> 35.6 % at 22.05 kHz, runtime included (`emu/out/dspbench`; OPTIMIZATIONS.md §2d).
+- `make CHECK=1`: the runtime checks the DSP's own EMAC at boot and the
+  main CPU panics on a mismatch (`check dsp emac: n bad`; 999 = no answer).
+  `check dsp emac: 0` on `dp8` (1.58 and 1.59).
+
+**DSP side (`dsp/fx/`).** `rt.c` (runtime, under 8 KB at 0x70B000, its rings at 0x70D000, sent to
+dsp_own's loader) takes PDIR2 by interrupt, polls both UARTs, runs the module by blocks
+and (FX_STATS builds) sends a status report about once a second, a byte every third block (one a block lost
+bytes in the main CPU's polled UART1 receiver: nearly every report failed its sum). Modules are C files linked at `FX_SLOT` (0x700400,
 8 KB) with a `struct fx_module` header (`fxapi.h`: name, up to 8
 parameters with range / default / unit, `init`, `set_param`,
 `process`). Memory for delay lines comes from `host->alloc`: pool A
 0x70E000..0x720000 (72 KB, SRAM0 and SRAM1 are contiguous) and pool B
-0x703C00..0x708000 (17 KB; the module slot grew to 10 KB in 1.51, 14 KB in 1.52). The rate divider (1..4) is the runtime's:
+0x703C00..0x708000 (17 KB; the module slot grew to 10 KB in 1.51, 14 KB in 1.52). A block's scratch, `host->work`
+(1.58, fxapi 6), is the 1 KB at 0x708000..0x708400 below the loaders. The rate divider (1..4) is the runtime's:
 input averaged over `div` frames, output interpolated back, so a module
 only sees `fs` and gets the same room / delay time in less memory.
 
@@ -758,6 +793,76 @@ Delay Type stereo / ping-pong / mono / tape (wow +-3 ms, soft
 saturation, darker) / multitap (1/4 L, 1/2 R, 1 both) / slapback (one
 repeat, Time / 4, at most 120 ms).
 
+### 5.7 The codec's input: INPUT A / B and the built-in mics (kernel 1.59)
+
+Not checked on the unit yet: written from the stock firmware and the
+manual, to be confirmed with the first image (ECHOFIELD's REC from the
+input, its meter on the SAMPLE page).
+
+**Path.**
+
+```
+ codec ADC -> main IIS1 RX -> PDIR1 -IRQ-> in_ring (SDRAM, 2048 fr) -audio task-> [hb_down_emac at 22.05 kHz] -> app fn
+```
+
+- PDIR1 already listens to `iis1RcvData` (DataInControl 2:0 = 100, the
+  stock value); nobody read it before 1.59 (it ran over all the time).
+  It has no DMA (UM 17.5; DMA1 is busy with the DSP return on PDIR2), so
+  its "full" interrupt reads it: secondary interrupt 0 (vector 64),
+  level 6, full = 3 frames of 6 (DataInControl 7:6 = 10). The interrupt
+  reads 3 frames, and 3 more if the flag is still set (6 at most): ~14,700
+  interrupts a second, and 3 frames (68 us) of slack for whatever delays
+  it (the send interrupt has one). Overruns (`PDIR1UNOV`, InterruptStat
+  bit 12) are counted in `audio_input_over`; the hardware keeps L and R
+  in step (UM 17.4.4).
+- Format: Table 17-26, the 20-bit sample in bits 29:10 with `~s s` above;
+  the ring keeps 16 bits packed `L:R` (`(w << 1) >> 16`), as PDIR2 / the
+  DAC words.
+- The audio task (each pass, after the render) hands the new frames to the
+  application's function, `audio_input_start(fn, ctx)`, up to 64 at a
+  time, 24-bit scale, at `audio_rate()`. Not in step with the render
+  (the render runs up to 512 frames ahead of real time, the input is real
+  time). At 22.05 kHz through `hb_down_emac` (`dsplib/halfband.h`, the
+  output's half-band read the other way, 31 taps, Q15: flat to 8.6 kHz,
+  -6 dB at 11 kHz, the aliases under -55 dB above 13.5 kHz; MAC.W on the
+  packed halves, the C model `hb_down_c` and `tools/halfband/check.sh`
+  word for word; `BOOTCHECK("half-band down")` in CHECK=1 builds).
+- Costs: SRAM0 ~170 B (the interrupt, `in_w`, its counter); the ring,
+  the decimator's history and buffers ~9 KB in SDRAM. CPU only while an
+  application listens.
+
+**The input mode** (`audio_input_source(mode_a, mode_b)`): the input is
+a stereo pair (the two built-in mics, or the jacks A / B), A = left,
+B = right, each channel with its own gain (its knob, and its own mode
+here). The stock INPUT SETTING per channel (`FUN_0000db10(ch, mode)`,
+strings at `0x7245c`):
+
+| Mode | stock text | GPIO_OUT 14 (A) / 17 (B) | codec 0x4F / 0x50 |
+|---|---|---|---|
+| `AUDIO_IN_MIC_LOW` | Internal MIC / Low | 1 (built-in mic) | 0x0C |
+| `AUDIO_IN_MIC_HIGH` | Internal MIC / High | 1 | 0x16 |
+| `AUDIO_IN_LINE_LOW` | Ext.Input,LINE / Low | 0 (the jack) | 0x0C |
+| `AUDIO_IN_LINE_MID` | Ext. Input / Mid | 0 | 0x16 |
+| `AUDIO_IN_LINE_HIGH` | Ext. Input / High | 0 | 0x20 |
+
+Every mode also writes 0x57 = 0x11 (`FUN_0000d8a8(ch, 1)`) and 0x5A = 0
+(`FUN_0000d9bc(ch, 0)`), as the stock does. On the jacks the hardware
+comes first: a two-position LINE / MIC switch (the preamp's level) and
+the gain knobs A / B; the codec's gain of the mode comes after them. The pins are set as GPIO outputs (FUNCTION /
+ENABLE bits 14, 17: as the stock firmware leaves them, `AUDSTATE.TXT`).
+
+**The codec.** On QSPI CS2 (`QSPI_CODEC`, kernel.h): the stock set-up
+`FUN_0000d35c` (QMR 0xa012: 8 bit, mode 0, baud 18; QDLYR 0x1500; command
+0xdb00: CONT, CS2 low), a queue `FUN_0000d4c0` of bytes: the register
+(0x40..0x5A, 0x7D), then one or more values (the register increments).
+The kernel keeps no shadow and writes only the input's registers: the
+rest is the stock set-up, which `app_entry` runs before kboot
+(`FUN_0000e5e4`, `FUN_0000e150`). It matches the stock firmware's
+running state register for register (`AUDSTATE.TXT`, shadow at
+0x219a88), so the ADC is powered (0x4A = 3) when the kernel starts.
+`FUN_0000dfe8` is the codec's power-down (volumes and 0x4A to 0, then
+0x49 / 0x48): the kernel never calls it.
+
 ## 6. Leaving the kernel: audio state reset
 
 A jump to the flash (`hw_reboot_stock`, used by "Modo update" and
@@ -785,7 +890,7 @@ they are used for sizing.
 
 | # | Item | Expected gain | Notes |
 |---|---|---|---|
-| P1 | Check the SDRAM controller set-up left by the flash loader (timing, page mode) against MCF5249 UM ch. 8 | everything that touches SDRAM | Cheapest first step: read the registers, compare with the manual. |
+| P1 | Check the SDRAM controller set-up left by the flash loader (timing, page mode) against MCF5249 UM ch. 8 | everything that touches SDRAM | **Checked (2026-12-15), nothing to gain:** the loader writes DACR0 = 0xA264 and DCR = 0x8244, so continuous page mode is already on, with the CAS setting this bus needs. |
 | P2 | Sample data into SRAM1 by DMA ahead of the voice loop | most of the ~140 cycles per voice-frame (0.61 measurement) | The DMA reaches SRAM1 only. The read-ahead per voice depends on pitch (step). |
 | P3 | Audio output by DMA through PDOR3 | the ~8 % of the TX-empty interrupt | 16-bit output; PDOR1 (send to the DSP) no longer fed (§5.1). |
 | P4 | DSP second-stage loader | programs larger than the 0x20D8-byte part 0 | UART1 at ~36 KB/s, can be fed by DMA3 (§5.3). |
@@ -1738,6 +1843,7 @@ services now:
 | Files | `kernel/src/kfile.c` (`kfile.h`) | whole-file read, safe write (`.TMP` then rename), `mkdir -p`, sorted listing by extension. |
 | Panel controls | `kernel/src/ctl.c` (`ctl.h`) | the 25 faders / knobs as one numbered set with change detection ("jump" mode). |
 | Output stage (1.54) | `kernel/src/audio.c` (`audio_post`) | a hook on the whole mix: called in the audio task after the effects return is added, before the output is packed; it may change the samples (24-bit scale). ECHOFIELD runs its automatic level, limiter, output level and RESAMPLE there, so they see the dry signal and the DSP's echo / reverb together. Nobody else sets it. |
+| Audio input (1.59) | `kernel/src/audio.c` (`audio_input_*`) | the codec's input (INPUT A / B or the built-in mics, the stock input modes) to a function of the application, at the audio rate (§5.7). ECHOFIELD records its takes from it. |
 | FX editor | `kernel/src/fxui.c` (`fxui.h`) | the DSP effect screen of `scr_fx.c` without the project, plus a binary snapshot of the effect settings. The drum machine still uses its own `scr_fx.c` (the snapshot lives in its project file). |
 
 The drum machine's image is unchanged in behaviour: only the place of the

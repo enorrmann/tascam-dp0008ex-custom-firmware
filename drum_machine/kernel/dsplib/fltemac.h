@@ -75,7 +75,7 @@ typedef void (*flt_ladder_fn)(int32_t *t, uint32_t m, int32_t *st, const struct 
 typedef void (*flt_mix_fn)(const int32_t *t, int32_t *mix, uint32_t m, int stereo,
                            int32_t gl, int32_t dgl, int32_t gr, int32_t dgr);
 
-/* in use; 0 = the old integer ladder (engine.c) / its output loop */
+/* in use: the EMAC loops on the unit, the C models on the PC */
 extern flt_ladder_fn flt_ladder;
 extern flt_mix_fn flt_mix;
 

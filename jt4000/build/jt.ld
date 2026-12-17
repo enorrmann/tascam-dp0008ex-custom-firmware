@@ -15,15 +15,16 @@ SECTIONS
     .header : { KEEP(*(.header)) } > RAM
     .text : {
         *(.text.start)
-        *(EXCLUDE_FILE(*eng/acid.o *eng/wavetable.o *eng/soundbox.o) .text EXCLUDE_FILE(*eng/acid.o *eng/wavetable.o *eng/soundbox.o) .text.*)
+        *(EXCLUDE_FILE(*eng/acid.o *eng/acid2.o *eng/wavetable.o *eng/soundbox.o) .text EXCLUDE_FILE(*eng/acid.o *eng/acid2.o *eng/wavetable.o *eng/soundbox.o) .text.*)
         *eng/acid.o(.text.*_draw .text.*_event .text.*_status .text.*_key .text.*_preset .text.*_fx .text.*_stop .text.*_init .text.*_busy .text.*_load .text.*_save .text.*_reset .text.*_pad_leds .text.show_* .text.toggle .text.value .text.line_*)
+        *eng/acid2.o(.text.*_draw .text.*_event .text.*_status .text.*_key .text.*_preset .text.*_fx .text.*_stop .text.*_init .text.*_busy .text.*_load .text.*_save .text.*_reset .text.*_pad_leds .text.show_* .text.toggle .text.value .text.line_*)
         *eng/wavetable.o(.text.*_draw .text.*_event .text.*_status .text.*_key .text.*_preset .text.*_fx .text.*_stop .text.*_init .text.*_busy .text.*_load .text.*_save .text.*_reset .text.*_pad_leds .text.show_* .text.toggle .text.value .text.line_*)
         *eng/soundbox.o(.text.*_draw .text.*_event .text.*_status .text.*_key .text.*_preset .text.*_fx .text.*_stop .text.*_init .text.*_busy .text.*_load .text.*_save .text.*_reset .text.*_pad_leds .text.show_* .text.toggle .text.value .text.line_*)
         *(.rodata .rodata.*)
         . = ALIGN(4);
     } > RAM
     .data : SUBALIGN(4) {
-        *(EXCLUDE_FILE(*eng/acid.o *eng/wavetable.o *eng/soundbox.o *eng/trance.o *eng/xdsp.o *eng/xhost.o) .data EXCLUDE_FILE(*eng/acid.o *eng/wavetable.o *eng/soundbox.o *eng/trance.o *eng/xdsp.o *eng/xhost.o) .data.*)
+        *(EXCLUDE_FILE(*eng/acid.o *eng/acid2.o *eng/wavetable.o *eng/soundbox.o *eng/trance.o *eng/xdsp.o *eng/xhost.o) .data EXCLUDE_FILE(*eng/acid.o *eng/acid2.o *eng/wavetable.o *eng/soundbox.o *eng/trance.o *eng/xdsp.o *eng/xhost.o) .data.*)
         . = ALIGN(4);
     } > RAM
     /* Hot audio code + data run from the on-chip SRAM0 (RAMBAR0 = 0xA0000021:
@@ -47,11 +48,12 @@ SECTIONS
         .oc_jt { *core/synth.o(.ovl.text .ovl.text.* .ovl.data .ovl.data.*) . = ALIGN(4); }
         .oc_trance { *eng/trance*.o(.ovl.text .ovl.text.* .ovl.data .ovl.data.* .data .data.*) . = ALIGN(4); }
         .oc_acid { *eng/acid.o(.text .text.* .ovl.text .ovl.text.* .ovl.data .ovl.data.* .data .data.*) . = ALIGN(4); }
+        .oc_acid2 { *eng/acid2.o(.text .text.* .ovl.text .ovl.text.* .ovl.data .ovl.data.* .data .data.*) . = ALIGN(4); }
         .oc_wavetable { *eng/wavetable.o(.text .text.* .ovl.text .ovl.text.* .ovl.data .ovl.data.* .data .data.*) . = ALIGN(4); }
         .oc_soundbox { *eng/soundbox.o(.text .text.* .ovl.text .ovl.text.* .ovl.data .ovl.data.* .data .data.*) . = ALIGN(4); }
     }
     _ovlc_start = ADDR(.oc_jt);
-    _ovlc_end = _ovlc_start + MAX(MAX(MAX(MAX(SIZEOF(.oc_jt), SIZEOF(.oc_trance)), SIZEOF(.oc_acid)), SIZEOF(.oc_wavetable)), SIZEOF(.oc_soundbox));
+    _ovlc_end = _ovlc_start + MAX(MAX(MAX(MAX(MAX(SIZEOF(.oc_jt), SIZEOF(.oc_trance)), SIZEOF(.oc_acid)), SIZEOF(.oc_acid2)), SIZEOF(.oc_wavetable)), SIZEOF(.oc_soundbox));
     ASSERT(_ovlc_end <= 0xA0008000, "SRAM0 engine code overlay overflow")
     _ovlc_load_end = LOADADDR(.oc_soundbox) + SIZEOF(.oc_soundbox);
 
@@ -66,10 +68,11 @@ SECTIONS
      * words and a code change moved the heap, pools and SD/DMA buffers off
      * long-word alignment (1.0 NOLOG: slow boot, hang on restart). */
     /* ---- tools/mkld.py: JT-4000 SRAM1 areas ---- */
+    .ov_acid2 0xA0012200 (NOLOAD) : SUBALIGN(4) { *eng/acid2.o(.bss .bss.* COMMON) . = ALIGN(4); }
     .ov_soundbox 0xA0012200 (NOLOAD) : SUBALIGN(4) { *eng/soundbox.o(.bss .bss.* COMMON) . = ALIGN(4); }
     .ov_wavetable 0xA0012200 (NOLOAD) : SUBALIGN(4) { *eng/wavetable.o(.bss .bss.* COMMON) . = ALIGN(4); }
     _ovl_start = 0xA0012200;
-    _ovl_end = _ovl_start + MAX(SIZEOF(.ov_soundbox), SIZEOF(.ov_wavetable));
+    _ovl_end = _ovl_start + MAX(MAX(SIZEOF(.ov_acid2), SIZEOF(.ov_soundbox)), SIZEOF(.ov_wavetable));
     ASSERT(_ovl_end <= 0xA0017000, "SRAM1 engine overlay overflow")
     .xsram 0xA001A200 (NOLOAD) : SUBALIGN(4) {
         _xsram_start = .;
@@ -82,6 +85,8 @@ SECTIONS
 
     .bss ALIGN(_image_end, 16) (NOLOAD) : SUBALIGN(4) {
         _bss_start = .;
+        *(.bss.a16 .bss.a16.*)  /* first, at the 16-aligned start: SUBALIGN would undo their own alignment (16-byte multiples:
+                             * movem bursts a 16-byte SDRAM line, KBSS16) */
         *(.bss .bss.*)
         *(COMMON)
         . = ALIGN(4);

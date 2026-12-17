@@ -226,6 +226,7 @@ int dm_stat(const char *path, uint32_t *size, uint32_t *stamp)
 int dm_remove(const char *path) { return f_unlink(path) == FR_OK ? 0 : -1; }
 int dm_rename(const char *a, const char *b) { return f_rename(a, b) == FR_OK ? 0 : -1; }
 
+void dm_fatal(const char *what, int code) { panic("%s: %d", what, code); }
 void *dm_alloc(uint32_t n)  { return pool_alloc(n); }
 void dm_free(void *p)       { pool_free(p); }
 uint32_t dm_mem_free(void)  { return pool_free_bytes(); }

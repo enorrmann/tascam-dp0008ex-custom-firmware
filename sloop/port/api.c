@@ -11,15 +11,19 @@ _Static_assert(FXP_N == SL_FXP_N, "the DSP's parameters");
 
 static uint32_t ms_frac;
 
+/* (DP-008EX) a voice's cycles a block by engine until the chip has measured it (CPU.LOG "eng", 2026-12-12/14;
+ * FORMANT, DRAWBAR, GRAIN, NOISE: the bench's instructions x 2.3, rounded up); core/voice.c voice_cost_cap */
+static const uint32_t VCOST0[NENGINES] = {
+    10500, 8800, 7400, 4400, 11000, 26000, 12000, 8000, 26000, 15600, 41500, 11500,
+};
+_Static_assert(NELEM(VCOST0) == NENGINES && NENGINES == 12, "VCOST0: one per engine");
+
 void sl_init(void)
 {
     /* SRAM1 is not cleared at boot (NOLOAD): the buffers moved there from SRAM0 (port/README: the SRAM) */
-    memset(cho_buf, 0, sizeof cho_buf);
     memset(drum_buf, 0, sizeof drum_buf);
     memset(acc, 0, sizeof acc);
     memset(part_buf, 0, sizeof part_buf);
-    memset(wet_l, 0, sizeof wet_l);
-    memset(wet_r, 0, sizeof wet_r);
     memset(ds_buf, 0, sizeof ds_buf);
     memset(sl_dbuf, 0, sizeof sl_dbuf);
     memset(sl, 0, sizeof sl);
@@ -28,6 +32,7 @@ void sl_init(void)
     memset(&lim_dac, 0, sizeof lim_dac);
     memset(ins, 0, sizeof ins);
     lim_dac.env = LIM_T, lim_dac.g = 32768;
+    memcpy(eng_vcost, VCOST0, sizeof VCOST0);
 #if defined(__mcoldfire__)
     slk_tables(SINE, IMA_STEP, IMA_IDX, TANH_Q15);
     slk_select();                                /* port/slk.h: the EMAC loops checked on the chip, or the integer */
@@ -41,14 +46,16 @@ void sl_init(void)
 }
 
 /* ---- audio */
-void sl_render(int32_t *lr, int32_t *send, uint32_t frames)
+void sl_render(int32_t *lr, int32_t *send, int32_t *aux, uint32_t frames)
 {
     while (frames) {
         uint32_t n = frames > CTL ? CTL : frames;
-        if (voices_busy() > voice_budget)
-            shed_voice();
-        mix_render(lr, send, n);
+        if (voices_over())
+            shed_voice();                       /* (one a block: it fades out over KILL_BLOCKS) */
+        mix_render(lr, send, aux, n);
         lr += 2u * n, send += 2u * n, frames -= n;
+        if (aux)
+            aux += n;
         ms_frac += n * 1000u;
         while (ms_frac >= FS)
             ms_frac -= FS, fm1_ms++;
@@ -64,6 +71,12 @@ void sl_post(int32_t *lr, uint32_t frames)
 }
 _Static_assert((int)SL_PR_N == (int)SLP_N && (int)SL_PR_OUT == (int)SLP_OUT, "sl_prof: port/plat.h's sections");
 void sl_prof(uint32_t *us) { memcpy(us, sl_prof_us, sizeof sl_prof_us); }
+_Static_assert(NENGINES <= 16 && SLE_N == SL_EP_N, "sl_ep: port/plat.h");
+void sl_eprof(uint32_t *t, uint32_t *n, uint32_t *ph)
+{
+    memcpy(t, sl_ep.t, sizeof sl_ep.t), memcpy(n, sl_ep.n, sizeof sl_ep.n), memcpy(ph, sl_ep.ph, sizeof sl_ep.ph);
+}
+const char *sl_engine_name_i(int e) { return (unsigned)e < NENGINES ? ENGINES[e]->name : "?"; }
 int sl_voices(int tr)
 {
     uint32_t i, n = 0;
@@ -78,6 +91,26 @@ int sl_voices(int tr)
 }
 void sl_poll(void) { fm6_poll(); }          /* (the FM-1's ui_input calls it each frame) */
 void sl_shed(uint32_t v) { voice_budget = v && v < NVOICE ? v : NVOICE; }
+void sl_vcap(uint32_t cycles) { voice_cost_cap = cycles ? cycles : 0xFFFFFFFFu; }
+uint32_t sl_vcost_now(void) { return voices_cost(); }
+uint32_t sl_vcost(int engine) { return eng_vcost[(uint32_t)engine % NENGINES]; }
+/* each engine's voice cost from what it took since the last call (sl_ep): up at once, down by a quarter a call
+ * (a held chord's blocks and a note-on's are both in it). The engines' cycles since the last call */
+uint32_t sl_vcost_update(void)
+{
+    static uint32_t t0[16], n0[16];
+    uint32_t k, all = 0;
+    for (k = 0; k < NENGINES; k++) {
+        uint32_t dt = sl_ep.t[k] - t0[k], dn = sl_ep.n[k] - n0[k];
+        t0[k] = sl_ep.t[k], n0[k] = sl_ep.n[k];
+        all += dt;
+        if (dn >= 8u) {
+            uint32_t c = dt / dn * 16u, e = eng_vcost[k];
+            eng_vcost[k] = c > e ? c : e - (e - c) / 4u;
+        }
+    }
+    return all * 16u;
+}
 void sl_master(int v)
 {
     uint32_t k10 = (uint32_t)clamp(v, 0, 127) * 1024u / 127u;   /* (main.c: the knob 0..1023, squared) */
@@ -463,3 +496,8 @@ void sl_fx_params(int16_t *v, int32_t lat)
 /* ---- samples */
 uint32_t sl_samples_len(void) { return SMP_DATA_LEN; }
 void sl_samples_set(const uint8_t *data) { SMP_DATA = data; }
+uint32_t sl_pcm_len(void) { return smp_pcm_len(); }
+void sl_pcm_build(void *buf) { smp_pcm_build((int16_t *)buf); }
+void sl_grain_cap(uint32_t q16) { gr_lcap = q16 < (1u << 16) ? 1u << 16 : q16 > GR_LOAD_MAX ? GR_LOAD_MAX : q16; }
+uint32_t sl_grain_cap_get(void) { return gr_lcap; }
+uint32_t sl_grain_cap_max(void) { return GR_LOAD_MAX; }

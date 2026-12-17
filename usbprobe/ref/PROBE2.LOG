@@ -1,0 +1,67 @@
+usbprobe capture 2 (USBPROBE 1.0)
+cable USB (GPIO_READ bit 12): connected
+pins before: GPIO_FUNCTION d09f79f7 GPIO_ENABLE df03efa9 GPIO_OUT c0000320
+             GPIO1_FUNCTION 823f70f2 GPIO1_ENABLE 034e52f0 GPIO1_OUT 00841080 PLLCR 92dbcc71
+lines start             GPIO_READ e9f812ba GPIO1_READ 05d514f4  CLK 0 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+lines bit 6 = 1         GPIO_READ e9f812ba GPIO1_READ 05d514b6  CLK 0 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+lines before bit 7 = 0  GPIO_READ e9f812b8 GPIO1_READ 05d514f6  CLK 0 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+lines after bit 7 = 0   GPIO_READ e9f812b8 GPIO1_READ 0dd514b6  CLK 0 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+lines end               GPIO_READ e9f892b8 GPIO1_READ 05d514f6  CLK 1 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+lines remounted         GPIO_READ e9f812ba GPIO1_READ 05d514f4  CLK 0 CMD 1 D0 1 D1 1 D3 1  USB_DET 1
+bits that moved during the capture: GPIO_READ 01008202 GPIO1_READ 09400046 (SD: CLK yes CMD yes D0 yes D1 yes D3 yes)
+
+capture: 2097148 records, 2096905 clock edges seen, 19416064 loop passes, 4992 ms, 3889 passes/ms (one sample every 257 ns)
+  158115 us  -- GPIO1 bit 6 = 1 (stock USB ON, first step)
+  346775 us  -- GPIO1 bit 7 = 0 (the card handed to the USB chip)
+ 2854238 us   144 kHz  ->  CMD0  arg 00000000  GO_IDLE_STATE
+ 2855935 us   144 kHz  ->  CMD8  arg 000001aa  SEND_IF_COND
+ 2856344 us   144 kHz      <- R7 000001aa
+ 2859398 us   138 kHz  ->  CMD55 arg 00000000  APP_CMD
+ 2859779 us   144 kHz      <- R1 00000120
+ 2861507 us   138 kHz  -> ACMD41 arg 40fc0000  SD_SEND_OP_COND
+ 2861881 us   144 kHz      <- R3 OCR 40ff8000
+ 2863611 us   138 kHz  ->  CMD55 arg 00000000  APP_CMD
+ 2864006 us   138 kHz      <- R1 00000120
+ 2865734 us   138 kHz  -> ACMD41 arg 40fc0000  SD_SEND_OP_COND
+ 2866107 us   138 kHz      <- R3 OCR 40ff8000
+ 2867838 us   138 kHz  ->  CMD55 arg 00000000  APP_CMD
+ 2868233 us   138 kHz      <- R1 00000120
+ 2869961 us   138 kHz  -> ACMD41 arg 40fc0000  SD_SEND_OP_COND
+ 2870334 us   138 kHz      <- R3 OCR 40ff8000
+ 2872066 us   138 kHz  ->  CMD55 arg 00000000  APP_CMD
+ 2872462 us   138 kHz      <- R1 00000120
+ 2874190 us   144 kHz  -> ACMD41 arg 40fc0000  SD_SEND_OP_COND
+ 2874563 us   144 kHz      <- R3 OCR 40ff8000
+ 2876294 us   138 kHz  ->  CMD55 arg 00000000  APP_CMD
+ 2876689 us   138 kHz      <- R1 00000120
+ 2880523 us   144 kHz  -> ACMD2  arg 00000000  ?
+ 2883232 us   138 kHz  ->  CMD3  arg 00000000  SEND_RELATIVE_ADDR
+ 2883619 us   138 kHz      <- R6 aaaa0520
+ 2885347 us   138 kHz  ->  CMD9  arg aaaa0000  SEND_CSD
+ 2885764 us   144 kHz      <- R2 400e0032 5b590000 edc87f80 0a4040c3 (CSD)
+ 2888122 us   138 kHz  ->  CMD7  arg aaaa0000  SELECT_CARD
+ 2888524 us   138 kHz      <- R1 00000700
+ 2890248 us   138 kHz  ->  CMD13 arg aaaa0000  SEND_STATUS
+ 2890665 us   144 kHz      <- R1 00000900
+ 2892400 us   144 kHz  ->  CMD55 arg aaaa0000  APP_CMD
+ 2892810 us   144 kHz      <- R1 00000920
+ 2893205 us   144 kHz  -> ACMD51 arg 00000000  SEND_SCR
+ 2893654 us   144 kHz      <- R1 00000920
+ 2927541 us   144 kHz  ->  CMD6  arg 00fffff1  SWITCH_FUNC
+ 2927976 us   144 kHz      <- R1 00000900
+ 2963875 us   144 kHz  ->  CMD6  arg 80fffff1  SWITCH_FUNC
+ 2964277 us   144 kHz      <- R1 00000900
+ 3053915 us  -- 24 frames in a row with a bad CRC: the clock is past the sampling, listing stops (counted on)
+frames: 38 good, 35 bad CRC, 67 stray (a good CRC no command waited for: noise) (140 total)
+commands in order: 0 8 55 A41 55 A41 55 A41 55 A41 55 A2 3 9 7 13 55 A51 6 6
+first clock edge at 2759877 us; 0 edges before the card was handed, 2096905 after
+clock periods < 100 kHz                                236
+clock periods 100-200 kHz                              32322
+clock periods 200-300 kHz                              1527
+clock periods 300-450 kHz                              221
+clock periods 450 kHz-1 MHz                            1573485
+clock periods 1-2 MHz                                  488945
+DAT0 start bits (high -> low at an edge): 3688, the first at 2898503 us
+
+CAPn.BIN: this header (sddec.h cap_hdr_t, big endian) then the 16-bit records; usbprobe/host/sddump decodes it on the PC (every frame)
+CAP2.BIN: 4194372 bytes written in 1064 ms

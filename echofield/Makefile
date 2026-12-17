@@ -29,7 +29,7 @@ INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/port \
        -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs -I$(K)/dsplib \
        -I$(FXD) -Icore -Iui
 
-CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
+CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
           -isystem $(GCCINC) $(INC) \
           -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
           -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \
@@ -38,10 +38,23 @@ ASFLAGS := -mcpu=5249 $(INC) -Wa,-Icore -Wa,-I$(K)/dsplib -MMD -MP
 
 ifneq ($(LOG),1)
 CFLAGS += -DDM_NOLOG
+else
+# /CPU.LOG (the card's root), a line a second (ui/cpulog.c), each task's time, the DSP's reports (its FX_STATS, the kernel's
+# DM_FXSTATS).  Not with CHECK=1: the DSP runtime does not fit its 8 KB with both FX_STATS and FX_BOOTCHECK.
+# The checks are ok on the unit (2026-12-16, kernel 1.59: half-band, half-band down, dsp emac all 0)
+CFLAGS += -DEF_CPULOG -DDM_RTSTATS -DDM_FXSTATS
+DSPFX_DEF += -DFX_STATS
+CHECK :=
+endif
+# CHECK=1: the boot checks of the EMAC loops (kernel.h BOOTCHECK): after a change to a loop or to the compiler flags,
+# once on the unit; a mismatch stops the app.  "make clean" after switching.
+ifeq ($(CHECK),1)
+CFLAGS += -DDM_BOOTCHECK
+DSPFX_DEF += -DFX_BOOTCHECK
 endif
 
 # ---- kernel (shared with the drum machine) ----
-KERNEL_C := main.c cpu.c log.c printf.c libc.c panic.c qspi.c lcd.c gfx.c panel.c \
+KERNEL_C := main.c cpu.c log.c printf.c libc.c dmacopy.c panic.c qspi.c lcd.c gfx.c panel.c \
             sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspfx.c uikit.c sys.c \
             dsplib_init.c kfile.c ctl.c fxui.c
 DSPLIB_C := fltemac.c flttab.c dsptab.c dsputil.c
@@ -54,13 +67,15 @@ KSRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S $(K)/dsplib/
 
 # ---- application ----
 # core/engine.c: -Os, its per-sample functions (EF_HOT) at -O2 in SRAM0
-APP_C := core/engine.c core/params.c core/fxk_check.c ui/app.c ui/sounds.c ui/browse.c
+APP_C := core/engine.c core/params.c core/fxk_check.c ui/app.c ui/sounds.c ui/browse.c ui/cpulog.c
 APP_S := core/grain_cf.S core/grain_emac.S core/fx_cf.S core/fx_emac.S ui/blobs.S
 GEN   := $(B)/gen/factory.S $(B)/gen/factory.c
 
 KOBJ := $(patsubst $(K)/%.c,$(B)/k/%.o,$(KSRC_C)) $(patsubst $(K)/%.S,$(B)/k/%.o,$(KSRC_S))
 AOBJ := $(patsubst %.c,$(B)/%.o,$(APP_C)) $(patsubst %.S,$(B)/%.o,$(APP_S)) \
         $(B)/gen/factory_s.o $(B)/gen/factory_c.o
+# the kernel's filters (fltemac_cf.S: flt_svf_emac, per sample) in SRAM0: their object's .text renamed
+KOBJ := $(subst $(B)/k/dsplib/fltemac_cf.o,$(B)/k/dsplib/fltemac_cf_sram.o,$(KOBJ))
 OBJ  := $(KOBJ) $(AOBJ)
 
 all: $(B)/ef.bin
@@ -88,19 +103,22 @@ $(B)/%.o: %.S
 $(GEN): factory/factory.json $(wildcard factory/*.efs) tools/gen_factory.py
 	@mkdir -p $(B)/gen
 	python3 tools/gen_factory.py factory $(B)/gen/factory.S $(B)/gen/factory.c
+$(B)/k/dsplib/fltemac_cf_sram.o: $(B)/k/dsplib/fltemac_cf.o
+	$(OBJCOPY) --rename-section .text=.sram.text $< $@
+
 $(B)/gen/factory_s.o: $(B)/gen/factory.S
 	$(CC) $(ASFLAGS) -c $< -o $@
 $(B)/gen/factory_c.o: $(B)/gen/factory.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # DSP blobs: the kernel's prebuilt ones (kernel/blobs) + the effects runtime, built here
-DSPP_CFLAGS := -mcpu=5249 -Os -std=gnu11 -ffreestanding -fno-builtin -nostdlib -fno-pic \
+DSPP_CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdlib -fno-pic \
                -fomit-frame-pointer -fno-asynchronous-unwind-tables -Wall -Wextra
 DSPFX_CFLAGS := $(DSPP_CFLAGS) -O2 -I$(FXD) -I$(K)/dsplib -Icore -fno-tree-loop-distribute-patterns -fno-common
 $(B)/dsp/dsp_fxrt.bin: $(FXD)/rt_start.S $(FXD)/rt.c $(FXD)/rt.ld $(FXD)/fxapi.h
 	@mkdir -p $(B)/dsp
 	$(CC) $(DSPFX_CFLAGS) -c $(FXD)/rt_start.S -o $(B)/dsp/fxrt_start.o
-	$(CC) $(DSPFX_CFLAGS) -c $(FXD)/rt.c -o $(B)/dsp/fxrt.o
+	$(CC) $(DSPFX_CFLAGS) $(DSPFX_DEF) -c $(FXD)/rt.c -o $(B)/dsp/fxrt.o
 	$(LD) -T $(FXD)/rt.ld -o $(B)/dsp/fxrt.elf $(B)/dsp/fxrt_start.o $(B)/dsp/fxrt.o
 	$(OBJCOPY) -O binary $(B)/dsp/fxrt.elf $@
 

@@ -83,6 +83,36 @@ static uint32_t voices_busy(void)                       /* sounding voices of al
     return n;
 }
 
+/* (DP-008EX) the CPU guard's budget in cycles. A part's voice costs its engine's cycles a voice-block (eng_vcost[]:
+ * what the chip measured, port/api.c sl_vcost from sl_ep; a default per engine until then); the voices sounding
+ * may take voice_cost_cap a block (ui/app.c cpu_guard: the block's time less what the rest took, from the worst
+ * block). A note that does not fit gives up a voice at the note-on (voice_room: the victim as for the count), so
+ * a chord on a heavy engine (PHYS ~40 000 cycles a voice: 8 are 1.6 blocks) thins out before a block runs late,
+ * not after (the count alone, at 8, let FM6 x 8 and PHYS x 5 drop out). One voice always sounds */
+static volatile uint32_t voice_cost_cap = 0xFFFFFFFFu;
+static uint32_t eng_vcost[NENGINES];
+static uint32_t voices_cost(void)
+{
+    uint32_t p, i, c = 0;
+    for (p = 0; p < NPART; p++) {
+        uint32_t n = 0;
+        for (i = 0; i < NVOICE; i++)
+            n += trk[p].v[i].active && trk[p].v[i].stage != 4u;
+        c += n * eng_vcost[trk[p].engine % NENGINES];
+    }
+    return c;
+}
+static int voice_fits(const track_t *t)                 /* one more voice for t within the count and the cycles */
+{
+    uint32_t n = voices_busy();
+    return !n || (n < voice_budget && voices_cost() + eng_vcost[t->engine % NENGINES] <= voice_cost_cap);
+}
+static int voices_over(void)                            /* the voices sounding take more than both budgets allow */
+{
+    uint32_t n = voices_busy();
+    return n > voice_budget || (n > 1u && voices_cost() > voice_cost_cap);
+}
+
 static uint32_t lowest_held(const track_t *t)           /* index of the lowest held note (the bass), NVOICE = none */
 {
     uint32_t i, low = NVOICE;
@@ -175,17 +205,18 @@ static void shed_voice(void)
     }
 }
 
-/* the budget is full: free a voice for part t. 0 = nothing to take (soft) */
+/* the budget is full: free a voice for part t. 0 = nothing to take (soft). (DP-008EX) as many as the cycles need
+ * (voice_fits: a heavy part's note may take two light voices) */
 static int voice_room(track_t *t, int soft)
 {
-    track_t *vp = 0;
-    uint32_t k;
-    if (voices_busy() < voice_budget)
-        return 1;
-    k = voice_victim(t, soft, &vp);
-    if (k == NVOICE)
-        return !soft;                                   /* hard: over the budget (cannot happen with 3 parts) */
-    voice_kill(&vp->v[k]);
+    uint32_t n;
+    for (n = 0; n < NPART * NVOICE && !voice_fits(t); n++) {
+        track_t *vp = 0;
+        uint32_t k = voice_victim(t, soft, &vp);
+        if (k == NVOICE)
+            return !soft;                               /* hard: over the budget (the bass and the leads stay) */
+        voice_kill(&vp->v[k]);
+    }
     return 1;
 }
 
@@ -202,20 +233,21 @@ static voice_t *voice_alloc(track_t *t, uint32_t note)
     int32_t bd = 0x7FFFFFFF;
     for (i = 0; i < np; i++) {
         if (t->v[i].active && t->v[i].note == note) {
-            if (t->v[i].stage == 4u && voices_busy() >= voice_budget)
+            if (t->v[i].stage == 4u && !voice_fits(t))
                 voice_room(t, 0);                       /* (2.8.3) a voice fading out (given up) sounds again: within the
                                                          * budget of NVOICE, as a new one (after Melodee's voice_reuse) */
             return &t->v[i];
         }
         nfree += !t->v[i].active;
     }
-    if (nfree && voices_busy() >= voice_budget) {
+    for (i = 0; nfree && i < NPART * NVOICE && !voice_fits(t); i++) {   /* (DP-008EX: until the cycles fit too) */
         track_t *vp = 0;
         uint32_t k = voice_victim(t, 0, &vp);
         if (k < np && vp == t)
             return &t->v[k];                            /* our own: restart it in place (no click) */
-        if (k < NVOICE)
-            voice_kill(&vp->v[k]);
+        if (k >= NVOICE)
+            break;
+        voice_kill(&vp->v[k]);
     }
     if (t->p[P_ALLOC] || t->p[P_GLIDE]) {
         for (i = 0; i < np; i++) {
@@ -797,8 +829,12 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     t->bend_s = (int16_t)(t->bend_s + ((t->bend - t->bend_s) >> 2) + (t->bend > t->bend_s) - (t->bend < t->bend_s));
     bendq = ((int32_t)t->bend_s * clamp(song.g[G_BEND], 1, 12)) >> 1;   /* MIDI pitch bend (2.6): 1/4096 semitone,
                                                                          * gliding (a quarter of the way a block) */
+    uint16_t ept0 = (uint16_t)SL_PT();                  /* (DP-008EX: sl_ep, port/plat.h) */
+    uint32_t ept = 0;
+    eng_render_t rf = 0;
     if (e->block)                                       /* the engine's per-part work (DRAWBAR: bars, rotor) */
         e->block(t);
+    ept += (uint16_t)((uint16_t)SL_PT() - ept0);
     for (i = 0; i < NVOICE; i++) {
         voice_t *v = &t->v[i];
         vmod_t m;
@@ -876,9 +912,15 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         if (v->vel > 110)                               /* accent opens the filter with the env */
             m.cutoff += (m.envq15 * 24) >> 7;
         m.shape = (64 << 8) + ((lfo * p[P_LD_SHP]) >> 7) + ((m.envq15 * p[P_ED_SHP]) >> 7);
-        e->render(t, v, out, n, &m);
+        ept0 = (uint16_t)SL_PT();
+        if (!rf)                                        /* (DP-008EX) its code's copy in SRAM (engines.c eng_code) */
+            rf = eng_render_of(t, e);
+        rf(t, v, out, n, &m);
+        ept += (uint16_t)((uint16_t)SL_PT() - ept0);
         nr++;
     }
+    sl_ep.t[t->engine & 15u] += ept;
+    sl_ep.n[t->engine & 15u] += nr;
     if (fade) {
         for (i = 0; i < 8u; i++)
             t->p[P_E0 + i] = pe_new[i];

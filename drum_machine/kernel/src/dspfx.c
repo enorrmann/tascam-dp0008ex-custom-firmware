@@ -49,21 +49,87 @@ int dspfx_add(const uint8_t *b, const uint8_t *e)
 
 struct dspfx_state dspfx = { .cur = -1, .div = 1, .ret = 100, .lat = -1 };
 
+/* ---- the link's transmit side (2.0): a queue sent by the UART's TXRDY interrupt (level UART_IPL), so a command
+ * costs no CPU waiting on the bus (polled: ~27 us a byte at 364 kbaud: a parameter ~300 us, a module ~110 ms).
+ * The UART's DMA would only reach SRAM1 (UM 1.2): full in SLOOP. Polled before the scheduler or with the
+ * interrupt masked. */
+#define UART_IPL 5
+#define UIMR_TXRDY 0x01
+#define TXQ 512u
+static uint8_t txq[TXQ];
+static volatile uint32_t q_r, q_w;
+static int q_on;
+
+__attribute__((interrupt_handler)) void dspfx_uart_isr(void)
+{
+    uint32_t r = q_r;
+    if (r != q_w && (USR1 & USR_TXRDY)) {
+        UTB1 = txq[r];
+        q_r = r = (r + 1) & (TXQ - 1);
+    }
+    if (r == q_w)
+        UIMR1 = 0;
+}
+
+static void q_init(void)
+{
+    volatile uint32_t *vbr = (volatile uint32_t *)KERNEL_BASE;
+    if (q_on)
+        return;
+    q_r = q_w = 0;
+    UIMR1 = 0;
+    vbr[24 + UART_IPL] = (uint32_t)dspfx_uart_isr;
+    ICR(4) = ICR_AVEC | ICR_IL(UART_IPL) | ICR_IP(0);
+    IMR &= ~IMR_UART0;
+    q_on = 1;
+}
+
+static int q_usable(void)
+{
+    uint32_t sr;
+    __asm volatile ("move.w %%sr,%0" : "=d"(sr));
+    return q_on && scheduler_running() && ((sr >> 8) & 7) < UART_IPL;
+}
+
 static int tx(const uint8_t *d, uint32_t n)
 {
     uint32_t i;
-    for (i = 0; i < n; i++) {
-        uint32_t spin = 200000;
-        while (!(USR1 & USR_TXRDY))
-            if (!--spin) return -1;
-        UTB1 = d[i];
+    if (!q_usable()) {
+        while (q_r != q_w)                       /* (the queue first, by hand) */
+            dspfx_uart_isr();
+        for (i = 0; i < n; i++) {
+            uint32_t spin = 200000;
+            while (!(USR1 & USR_TXRDY))
+                if (!--spin) return -1;
+            UTB1 = d[i];
+        }
+        return 0;
     }
+    for (i = 0; i < n; i++) {
+        uint32_t w = q_w, nw = (w + 1) & (TXQ - 1), t0;
+        if (nw == q_r) {                         /* full: the interrupt drains ~37 bytes a ms */
+            UIMR1 = UIMR_TXRDY;
+            for (t0 = uptime_ms(); nw == q_r; ) {
+                if (uptime_ms() - t0 > 200) return -1;
+                delay_ms(1);
+            }
+        }
+        txq[w] = d[i];
+        q_w = nw;
+    }
+    UIMR1 = UIMR_TXRDY;
     return 0;
 }
 
+/* everything queued is out of the UART */
 static int tx_done(void)
 {
-    uint32_t spin = 200000;
+    uint32_t spin = 200000, t0 = uptime_ms();
+    while (q_r != q_w) {
+        if (!q_usable()) { dspfx_uart_isr(); continue; }
+        if (uptime_ms() - t0 > 500) return -1;
+        delay_ms(1);
+    }
     while (!(USR1 & USR_TXEMP))
         if (!--spin) return -1;
     return 0;
@@ -78,19 +144,36 @@ static int cmd(uint8_t c, const uint8_t *d, uint32_t n)
     for (k = 0; k < n; k++) sum = (uint16_t)(sum + d[k]);
     s[0] = (uint8_t)(sum >> 8);
     s[1] = (uint8_t)sum;
-    if (tx(h, 6) || tx(d, n) || tx(s, 2)) return -1;
-    return tx_done();
+    return (tx(h, 6) || tx(d, n) || tx(s, 2)) ? -1 : 0;   /* queued: tx_done() where the bytes must be out */
 }
 
-/* ---- status reports from the runtime ('D' 'S' 64 bytes sum8) ---- */
+/* ---- status reports from the runtime ('D' 'S' 4 * FXS_WORDS bytes sum8, a byte every 3.3 ms) ---- */
 static uint32_t ps, pk, psum;
 static uint8_t pb[4 * FXS_WORDS];
+
+#ifdef DM_BOOTCHECK
+/* the runtime's check of the DSP's EMAC (rt.c FX_BOOTCHECK): 'C' n ~n; the mismatches, 999 = it did not say */
+static volatile int chk_wait;
+static uint32_t dsp_emac_check(void)
+{
+    uint32_t t0 = uptime_ms(), w = 0;
+    while (uptime_ms() - t0 < 300)
+        if (USR1 & USR_RXRDY) {
+            w = (w << 8 | UTB1) & 0xffffff;
+            if (w >> 16 == 'C' && ((w >> 8 ^ w) & 0xff) == 0xff) return w >> 8 & 0xff;
+        }
+    return 999;
+}
+#endif
 
 void dspfx_poll(void)
 {
     int lim = 16;
-#ifndef DM_TEST
-    return;                                      /* status reports: test build only */
+#ifdef DM_BOOTCHECK
+    if (chk_wait) return;                        /* dspfx_boot reads the UART itself */
+#endif
+#if !defined(DM_TEST) && !defined(DM_FXSTATS)
+    return;                                      /* status reports: test builds and an app's log (DM_FXSTATS) */
 #endif
     while (lim-- && (USR1 & USR_RXRDY)) {
         uint32_t b = UTB1;
@@ -267,14 +350,17 @@ int dspfx_load(int i)
         uint8_t d = (uint8_t)m->min_div;
         dspfx.div = d;
         cmd(FXC_RATE, &d, 1);                    /* the old module re-inits at the new rate */
+        tx_done();
         delay_ms(15);
     }
     t0 = uptime_ms();
     r = cmd(FXC_LOAD, mods[i].b, n);
+    if (!r) r = tx_done();
     dspfx.load_ms = uptime_ms() - t0;
     dspfx.load_bytes = n;
     delay_ms(15);                                /* init clears the pools: the DSP polls nothing meanwhile */
     dspfx.cur = r ? -1 : i;
+    audio_send_mux(!r && (m->hflags & FXH_MUX));   /* (1.58) the third send on the link */
     defaults(i);
     memcpy(dspfx.par, dspfx.mpar[i], sizeof dspfx.par);
     if (!r) dspfx_resend();                      /* this module's last values */
@@ -294,6 +380,7 @@ void dspfx_rate(int div)
     audio_fx_return(0);
     d = (uint8_t)div;
     cmd(FXC_RATE, &d, 1);
+    tx_done();
     delay_ms(15);
     dspfx_return(dspfx.ret);
 }
@@ -320,6 +407,7 @@ void dspfx_boot(void)
     int32_t lat, mute;
     int err;
     klog_uart_off = 1;                           /* the UART is the DSP link from now on */
+    q_init();
     while (USR1 & USR_RXRDY) (void)UTB1;
     h[0] = 0xa5; h[1] = 0x5a; h[2] = 0x4c;
     h[3] = (uint8_t)(n >> 24); h[4] = (uint8_t)(n >> 16); h[5] = (uint8_t)(n >> 8); h[6] = (uint8_t)n;
@@ -328,13 +416,21 @@ void dspfx_boot(void)
     s[0] = (uint8_t)(sum >> 8);
     s[1] = (uint8_t)sum;
     t0 = uptime_ms();
+#ifdef DM_BOOTCHECK
+    chk_wait = 1;
+#endif
     err = tx(h, 11) || tx(dsp_fxrt, n) || tx(s, 2) || tx_done();
     klog("dspfx rt %uB %ums %s", (unsigned)n, (unsigned)(uptime_ms() - t0), err ? "UART ERR" : "ok");
     klog("dspfx snd irq%u st%u", (unsigned)audio_send_irqs, (unsigned)audio_send_storm);
+    BOOTCHECK("dsp emac", dsp_emac_check());
+#ifdef DM_BOOTCHECK
+    chk_wait = 0;
+#endif
     delay_ms(20);
     lat = audio_fx_calibrate(300);               /* the runtime starts in pass-through */
     dspfx.up = 1;                                /* commands allowed for the check */
     dspfx_mode(FXM_MUTE);
+    tx_done();
     delay_ms(5);
     mute = audio_fx_calibrate(150);              /* must not come back now */
     dspfx.up = lat >= 0 && mute < 0;
@@ -351,14 +447,14 @@ void dspfx_boot(void)
 
 void dspfx_stats(char *b, size_t n)
 {
-#ifndef DM_TEST
+#if !defined(DM_TEST) && !defined(DM_FXSTATS)
     if (n) b[0] = 0;
     return;
 #endif
     const uint32_t *s = dspfx.st;
     uint32_t busy = s[FXS_BUSY], tk = s[FXS_TICKS], pm = tk ? busy * 1000 / tk : 0;
     snprintf(b, n,
-             " | fx %s %.4s d%u m%u st%u L%u.%u%% mx%uus ov%u un%u in%u out%u c%u/%u ld%u/%u f%u pool%u stl%u x%08x@%08x rx%u/%u"
+             " | fx %s %.4s d%u m%u st%u L%u.%u%% mx%uus ov%u un%u in%u out%u c%u/%u ld%u/%u f%u pool%u gap%uus@%u fr%u held%u tu%u@%u cn%u stl%u x%08x@%08x rx%u/%u"
              " | snd i%u u%u d%u x%u sr%u rr%u st%u lat%d",
              dspfx.up ? "up" : "DOWN", (const char *)&s[FXS_NAME], (unsigned)((s[FXS_STATE] >> 8) & 0xff),
              (unsigned)((s[FXS_STATE] >> 1) & 3), (unsigned)dspfx.st_n, (unsigned)(pm / 10), (unsigned)(pm % 10),
@@ -366,7 +462,9 @@ void dspfx_stats(char *b, size_t n)
              (unsigned)(s[FXS_INPK] >> 16), (unsigned)(s[FXS_OUTPK] >> 16),
              (unsigned)(s[FXS_CMDS] >> 16), (unsigned)(s[FXS_CMDS] & 0xffff),
              (unsigned)(s[FXS_STATE] >> 24), (unsigned)(s[FXS_STALL] >> 16), (unsigned)((s[FXS_STATE] >> 16) & 0xff),
-             (unsigned)s[FXS_POOL], (unsigned)(s[FXS_STALL] & 0xffff), (unsigned)s[FXS_EXCFMT], (unsigned)s[FXS_EXCPC],
+             (unsigned)((s[FXS_POOL] & 0xffff) << 4), (unsigned)(((s[FXS_POOL] >> 16) & 0xfff) * 433u / 100u),
+             (unsigned)(s[FXS_POOL] >> 28), (unsigned)s[FXS_IOFR], (unsigned)(s[FXS_HELD] & 0xffffff),
+             (unsigned)s[FXS_UNDIO], (unsigned)(s[FXS_HELD] >> 24), (unsigned)s[FXS_CANARY], (unsigned)(s[FXS_STALL] & 0xffff), (unsigned)s[FXS_EXCFMT], (unsigned)s[FXS_EXCPC],
              (unsigned)dspfx.rx_bytes, (unsigned)dspfx.rx_bad,
              (unsigned)audio_send_irqs, (unsigned)audio_send_under, (unsigned)audio_send_drop,
              (unsigned)audio_send_unov, (unsigned)audio_send_resync, (unsigned)audio_ret_resync, (unsigned)audio_send_storm, (int)dspfx.lat);

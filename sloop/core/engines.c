@@ -62,8 +62,9 @@ static void *eng_arena_of(const track_t *t, uint32_t eng)
         eng_arena_bad++;
 #endif
     if (eng_arena_own[p] != eng + 1u) {
-        memset(eng_arena_p[p], 0, sizeof(eng_arena_t));
+        memset(eng_arena_p[p], 0, sizeof(eng_arena_t));   /* (its code area too: eng_code's header zeroed, empty) */
         eng_arena_own[p] = (uint8_t)(eng + 1u);
+        phys_lay[p] = 0;                                /* (PHYS's slots: none, whatever it left) */
 #ifdef ARENA_STATS
         eng_arena_claims++;
 #endif
@@ -71,17 +72,117 @@ static void *eng_arena_of(const track_t *t, uint32_t eng)
     return eng_arena_p[p];
 }
 
+/* (DP-008EX) the engines' code in SRAM (PORTING.md rule 24). The code runs from SDRAM through the 8 KB I-cache; SRAM
+ * is full. A part's arena holds its engine's state at its start, and most engines use little of it (ANALOG,
+ * DIGITAL ... none, PHYS MODAL ~1.5 KB of 8.4): eng_code copies the engine's per-sample function into the rest, from
+ * the arena's end down, and returns the copy to call. The functions are position independent (relative branches,
+ * PC-relative switch tables; calls out go to absolute addresses, which stay valid): tools/ovl.py checks each one at
+ * the build and gives its size (OVL_SZ: a weak symbol, 0 when unknown -> the SDRAM function). A new owner of the arena
+ * (eng_arena_of's memset) empties it; so does PHYS's change of layout (eng_code_reset). The PC and the bench run the
+ * functions where they are (no SRAM, no executable .bss): the arena is claimed all the same */
+#if defined(__mcoldfire__) && !defined(SL_NO_OVL)
+#define ENG_CODE_ON 1
+#else
+#define ENG_CODE_ON 0
+#endif
+#define OVL_DECL(fn) extern const char ovl_sz_##fn[] __attribute__((weak))
+#define OVL_SZ(fn) ((uint32_t)(uintptr_t)ovl_sz_##fn)
+#define ENG_CODE_N 4u
+typedef struct {
+    uint32_t n;                          /* copies */
+    uint8_t *low;                        /* the lowest, 0 = none */
+    const void *fn[ENG_CODE_N];          /* the function in SDRAM */
+    void *at[ENG_CODE_N];                /* its copy */
+} eng_code_hdr_t;
+static eng_code_hdr_t *eng_code_hdr(uint32_t p)
+{
+    return (eng_code_hdr_t *)((uint8_t *)eng_arena_p[p] + sizeof(eng_arena_t) - sizeof(eng_code_hdr_t));
+}
+static void eng_code_reset(const track_t *t)
+{
+    uint32_t p = (uint32_t)(t - trk);
+    if (p < NPART)
+        memset(eng_code_hdr(p), 0, sizeof(eng_code_hdr_t));
+}
+/* fn of size bytes (OVL_SZ) for t's engine eng, whose state takes the arena's first used bytes: its copy in SRAM, or
+ * fn when it does not fit (or is not known) */
+static __attribute__((noinline)) const void *eng_code(const track_t *t, uint32_t eng, const void *fn, uint32_t size, uint32_t used)
+{
+    uint32_t p = (uint32_t)(t - trk), i;
+    eng_code_hdr_t *h;
+    uint8_t *a, *at;
+    if (p >= NPART || !(a = (uint8_t *)eng_arena_of(t, eng)))
+        return fn;
+    if (used > sizeof(eng_arena_t) - sizeof(eng_code_hdr_t))
+        return fn;                                      /* (the state reaches the header: PHYS SYMP, STRNG) */
+    h = eng_code_hdr(p);
+    for (i = 0; i < h->n && i < ENG_CODE_N; i++)
+        if (h->fn[i] == fn)
+            return h->at[i];
+    if (!ENG_CODE_ON || !size || h->n >= ENG_CODE_N)
+        return fn;
+    at = (uint8_t *)((uintptr_t)((h->low ? h->low : (uint8_t *)h) - size) & ~(uintptr_t)3);
+    if (at < a + used)
+        return fn;
+    memcpy(at, fn, size);
+    h->fn[h->n] = fn, h->at[h->n] = at, h->low = at, h->n++;
+    return at;
+}
+#define ENG_CODE(t, eng, fn, used) ((__typeof__(&fn))eng_code((t), (eng), (const void *)&fn, OVL_SZ(fn), (used)))
+OVL_DECL(analog_render_f);
+OVL_DECL(analog_lp_saw);
+OVL_DECL(analog_lp_pulse);
+OVL_DECL(analog_lp_tri);
+OVL_DECL(analog_lp_sine);
+OVL_DECL(analog_lp_pwm);
+OVL_DECL(digital_render);
+OVL_DECL(phase_render);
+OVL_DECL(lofi_render);
+OVL_DECL(sample_render);
+OVL_DECL(formant_render);
+OVL_DECL(trio_render);
+OVL_DECL(drawbar_render);
+OVL_DECL(noise_render);
+OVL_DECL(px_modal_run);
+typedef void (*eng_render_t)(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m);
+/* the render voice.c calls for t this block: the engine's own, or its per-sample function's copy in SRAM */
+static __attribute__((noinline)) eng_render_t eng_render_of(track_t *t, const engine_t *e)
+{
+    switch (t->engine) {
+    case 0:                                             /* ANALOG: analog_render's choice, made here */
+        if (t->p[P_FTYPE])
+            return ENG_CODE(t, 0, analog_render_f, 0);
+        switch ((uint32_t)t->p[P_E0]) {
+        case 1: return ENG_CODE(t, 0, analog_lp_pulse, 0);
+        case 2: return ENG_CODE(t, 0, analog_lp_tri, 0);
+        case 3: return ENG_CODE(t, 0, analog_lp_sine, 0);
+        case 4: return ENG_CODE(t, 0, analog_lp_pwm, 0);
+        default: return ENG_CODE(t, 0, analog_lp_saw, 0);
+        }
+    case 1: return ENG_CODE(t, 1, digital_render, 0);
+    case 2: return ENG_CODE(t, 2, phase_render, 0);
+    case 3: return ENG_CODE(t, 3, lofi_render, 0);
+    case 4: return ENG_CODE(t, 4, sample_render, 0);
+    case 5: return ENG_CODE(t, 5, formant_render, 0);
+    case 6: return ENG_CODE(t, 6, trio_render, 0);
+    case 7: return ENG_CODE(t, 7, drawbar_render, sizeof(drw_part_t));
+    case 11: return ENG_CODE(t, 11, noise_render, 0);
+    default: return e->render;                          /* GRAIN (its grain loop: eng_grain.c GR_RUN), FM6 (in SRAM1
+                                                         * already), PHYS (phys_render: its own, by MODEL) */
+    }
+}
+
 /* fx.c units_split: rendering t this block would draw rng() (libc.c), so t stays on core 0, where the draws
  * keep their order: a sounding voice's slot is not on the part's MODEL (phys_render resets it with a draw).
  * When the arena or the layout is not PHYS's yet, every slot starts over (phys_slot_of): taken as a draw */
 static int phys_render_draws(const track_t *t, int32_t model)   /* model: the MODEL this block renders with (fx.c) */
 {
-    uint32_t p = (uint32_t)(t - trk), md = (uint32_t)model % PM_COUNT, big = md == PM_SYMP, i;
-    uint32_t sz = big ? PHYS_SLOT_BIG : PHYS_SLOT_SMALL;
+    uint32_t p = (uint32_t)(t - trk), md = (uint32_t)model % PM_COUNT, lay = phys_layout(md), i;
+    uint32_t sz = phys_slot_size(lay);
     const uint8_t *a = (const uint8_t *)eng_arena_p[p % NPART];
     if (p >= NPART)
         return 0;
-    if (eng_arena_own[p] != ENGI_PHYS + 1u || phys_lay[p] != big + 1u)
+    if (eng_arena_own[p] != ENGI_PHYS + 1u || phys_lay[p] != lay + 1u)
         return 1;
     for (i = 0; i < phys_poly(t); i++)
         if (t->v[i].active && ((const phys_slot_t *)(a + i * sz))->model != md)

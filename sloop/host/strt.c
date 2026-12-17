@@ -4,7 +4,8 @@
 #include <math.h>
 #include <stdlib.h>
 
-#include "phys_dsp.c"   /* (-I../core, -DFS=...: see the Makefile) */
+#include "plat.h"       /* (the port's: cfint.h, sl_ep) */
+#include "phys_dsp.c"   /* (-I../port -I../core, -DFS=...: see the Makefile) */
 static px_string_t S;
 int main(int c, char **v)
 {

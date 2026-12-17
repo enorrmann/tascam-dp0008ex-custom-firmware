@@ -131,9 +131,9 @@ Secciones de salida descartadas
  .text.xTaskCatchUpTicks
                 0x00000000       0x4a build/third_party/freertos/tasks.o
  .text.vTaskPlaceOnUnorderedEventList
-                0x00000000       0xb0 build/third_party/freertos/tasks.o
+                0x00000000       0xae build/third_party/freertos/tasks.o
  .text.vTaskRemoveFromUnorderedEventList
-                0x00000000       0xfc build/third_party/freertos/tasks.o
+                0x00000000       0xf6 build/third_party/freertos/tasks.o
  .text.vTaskSetTimeOutState
                 0x00000000       0x3c build/third_party/freertos/tasks.o
  .text.xTaskGetCurrentTaskHandle
@@ -147,11 +147,11 @@ Secciones de salida descartadas
  .text.xTaskGenericNotifyWait
                 0x00000000      0x130 build/third_party/freertos/tasks.o
  .text.xTaskGenericNotify
-                0x00000000      0x19a build/third_party/freertos/tasks.o
+                0x00000000      0x196 build/third_party/freertos/tasks.o
  .text.xTaskGenericNotifyFromISR
-                0x00000000      0x1f8 build/third_party/freertos/tasks.o
+                0x00000000      0x1f2 build/third_party/freertos/tasks.o
  .text.vTaskGenericNotifyGiveFromISR
-                0x00000000      0x16a build/third_party/freertos/tasks.o
+                0x00000000      0x164 build/third_party/freertos/tasks.o
  .text.xTaskGenericNotifyStateClear
                 0x00000000       0x84 build/third_party/freertos/tasks.o
  .text.ulTaskGenericNotifyValueClear
@@ -193,7 +193,7 @@ Secciones de salida descartadas
  .data          0x00000000        0x0 build/third_party/freertos/list.o
  .bss           0x00000000        0x0 build/third_party/freertos/list.o
  .text.vListInsertEnd
-                0x00000000       0x32 build/third_party/freertos/list.o
+                0x00000000       0x30 build/third_party/freertos/list.o
  .comment       0x00000000       0x20 build/third_party/freertos/list.o
  .note.GNU-stack
                 0x00000000        0x0 build/third_party/freertos/list.o
@@ -262,7 +262,7 @@ Guión del enlazador y mapa de memoria
  .header        0x00600400       0x10 build/src/start.o
                 0x00600400                _kernel_header
 
-.text           0x00600410     0xad08
+.text           0x00600410     0xacec
  *(.text.start)
  .text.start    0x00600410       0x30 build/src/start.o
                 0x00600410                _start
@@ -668,546 +668,550 @@ Guión del enlazador y mapa de memoria
  .text.prvAddCurrentTaskToDelayedList.isra.0
                 0x0060561c       0x7c build/third_party/freertos/tasks.o
  .text.xTaskCreate
-                0x00605698      0x234 build/third_party/freertos/tasks.o
+                0x00605698      0x232 build/third_party/freertos/tasks.o
                 0x00605698                xTaskCreate
  .text.vTaskStartScheduler
-                0x006058cc       0x9a build/third_party/freertos/tasks.o
-                0x006058cc                vTaskStartScheduler
+                0x006058ca       0x9a build/third_party/freertos/tasks.o
+                0x006058ca                vTaskStartScheduler
  .text.vTaskSuspendAll
-                0x00605966       0x10 build/third_party/freertos/tasks.o
-                0x00605966                vTaskSuspendAll
+                0x00605964       0x10 build/third_party/freertos/tasks.o
+                0x00605964                vTaskSuspendAll
  .text.xTaskGetTickCount
-                0x00605976        0x8 build/third_party/freertos/tasks.o
-                0x00605976                xTaskGetTickCount
+                0x00605974        0x8 build/third_party/freertos/tasks.o
+                0x00605974                xTaskGetTickCount
  .text.pcTaskGetName
-                0x0060597e       0x32 build/third_party/freertos/tasks.o
-                0x0060597e                pcTaskGetName
+                0x0060597c       0x32 build/third_party/freertos/tasks.o
+                0x0060597c                pcTaskGetName
  .text.xTaskIncrementTick
-                0x006059b0      0x1a8 build/third_party/freertos/tasks.o
-                0x006059b0                xTaskIncrementTick
+                0x006059ae      0x1a2 build/third_party/freertos/tasks.o
+                0x006059ae                xTaskIncrementTick
  .text.xTaskResumeAll
-                0x00605b58      0x176 build/third_party/freertos/tasks.o
-                0x00605b58                xTaskResumeAll
+                0x00605b50      0x170 build/third_party/freertos/tasks.o
+                0x00605b50                xTaskResumeAll
  .text.xTaskDelayUntil
-                0x00605cce       0xaa build/third_party/freertos/tasks.o
-                0x00605cce                xTaskDelayUntil
+                0x00605cc0       0xaa build/third_party/freertos/tasks.o
+                0x00605cc0                xTaskDelayUntil
  .text.vTaskDelay
-                0x00605d78       0x4a build/third_party/freertos/tasks.o
-                0x00605d78                vTaskDelay
+                0x00605d6a       0x4a build/third_party/freertos/tasks.o
+                0x00605d6a                vTaskDelay
  .text.vTaskSwitchContext
-                0x00605dc2       0xc6 build/third_party/freertos/tasks.o
-                0x00605dc2                vTaskSwitchContext
+                0x00605db4       0xc6 build/third_party/freertos/tasks.o
+                0x00605db4                vTaskSwitchContext
  .text.vTaskPlaceOnEventList
-                0x00605e88       0x44 build/third_party/freertos/tasks.o
-                0x00605e88                vTaskPlaceOnEventList
+                0x00605e7a       0x44 build/third_party/freertos/tasks.o
+                0x00605e7a                vTaskPlaceOnEventList
  .text.xTaskRemoveFromEventList
-                0x00605ecc      0x120 build/third_party/freertos/tasks.o
-                0x00605ecc                xTaskRemoveFromEventList
+                0x00605ebe      0x118 build/third_party/freertos/tasks.o
+                0x00605ebe                xTaskRemoveFromEventList
  .text.vTaskInternalSetTimeOutState
-                0x00605fec       0x18 build/third_party/freertos/tasks.o
-                0x00605fec                vTaskInternalSetTimeOutState
+                0x00605fd6       0x18 build/third_party/freertos/tasks.o
+                0x00605fd6                vTaskInternalSetTimeOutState
  .text.xTaskCheckForTimeOut
-                0x00606004       0x88 build/third_party/freertos/tasks.o
-                0x00606004                xTaskCheckForTimeOut
+                0x00605fee       0x88 build/third_party/freertos/tasks.o
+                0x00605fee                xTaskCheckForTimeOut
  .text.vTaskMissedYield
-                0x0060608c        0xa build/third_party/freertos/tasks.o
-                0x0060608c                vTaskMissedYield
+                0x00606076        0xa build/third_party/freertos/tasks.o
+                0x00606076                vTaskMissedYield
  .text.xTaskGetSchedulerState
-                0x00606096       0x20 build/third_party/freertos/tasks.o
-                0x00606096                xTaskGetSchedulerState
+                0x00606080       0x20 build/third_party/freertos/tasks.o
+                0x00606080                xTaskGetSchedulerState
  .text.xTaskPriorityInherit
-                0x006060b6       0xde build/third_party/freertos/tasks.o
-                0x006060b6                xTaskPriorityInherit
+                0x006060a0       0xdc build/third_party/freertos/tasks.o
+                0x006060a0                xTaskPriorityInherit
  .text.xTaskPriorityDisinherit
-                0x00606194       0xce build/third_party/freertos/tasks.o
-                0x00606194                xTaskPriorityDisinherit
+                0x0060617c       0xcc build/third_party/freertos/tasks.o
+                0x0060617c                xTaskPriorityDisinherit
  .text.vTaskPriorityDisinheritAfterTimeout
-                0x00606262       0xec build/third_party/freertos/tasks.o
-                0x00606262                vTaskPriorityDisinheritAfterTimeout
+                0x00606248       0xea build/third_party/freertos/tasks.o
+                0x00606248                vTaskPriorityDisinheritAfterTimeout
  .text.pvTaskIncrementMutexHeldCount
-                0x0060634e       0x12 build/third_party/freertos/tasks.o
-                0x0060634e                pvTaskIncrementMutexHeldCount
+                0x00606332       0x12 build/third_party/freertos/tasks.o
+                0x00606332                pvTaskIncrementMutexHeldCount
  .text.prvIsQueueEmpty
-                0x00606360       0x22 build/third_party/freertos/queue.o
+                0x00606344       0x22 build/third_party/freertos/queue.o
  .text.prvCopyDataToQueue
-                0x00606382       0xb0 build/third_party/freertos/queue.o
+                0x00606366       0xb0 build/third_party/freertos/queue.o
  .text.prvCopyDataFromQueue
-                0x00606432       0x36 build/third_party/freertos/queue.o
+                0x00606416       0x36 build/third_party/freertos/queue.o
  .text.prvUnlockQueue
-                0x00606468       0x92 build/third_party/freertos/queue.o
+                0x0060644c       0x92 build/third_party/freertos/queue.o
  .text.xQueueGenericReset
-                0x006064fa       0xfc build/third_party/freertos/queue.o
-                0x006064fa                xQueueGenericReset
+                0x006064de       0xfc build/third_party/freertos/queue.o
+                0x006064de                xQueueGenericReset
  .text.xQueueGenericCreate
-                0x006065f6       0xb2 build/third_party/freertos/queue.o
-                0x006065f6                xQueueGenericCreate
+                0x006065da       0xb2 build/third_party/freertos/queue.o
+                0x006065da                xQueueGenericCreate
  .text.xQueueGenericSend
-                0x006066a8      0x1ac build/third_party/freertos/queue.o
-                0x006066a8                xQueueGenericSend
+                0x0060668c      0x1ac build/third_party/freertos/queue.o
+                0x0060668c                xQueueGenericSend
  .text.xQueueCreateMutex
-                0x00606854       0x44 build/third_party/freertos/queue.o
-                0x00606854                xQueueCreateMutex
+                0x00606838       0x44 build/third_party/freertos/queue.o
+                0x00606838                xQueueCreateMutex
  .text.xQueueReceive
-                0x00606898      0x18c build/third_party/freertos/queue.o
-                0x00606898                xQueueReceive
+                0x0060687c      0x18c build/third_party/freertos/queue.o
+                0x0060687c                xQueueReceive
  .text.xQueueSemaphoreTake
-                0x00606a24      0x1c4 build/third_party/freertos/queue.o
-                0x00606a24                xQueueSemaphoreTake
+                0x00606a08      0x1c4 build/third_party/freertos/queue.o
+                0x00606a08                xQueueSemaphoreTake
  .text.uxQueueSpacesAvailable
-                0x00606be8       0x38 build/third_party/freertos/queue.o
-                0x00606be8                uxQueueSpacesAvailable
+                0x00606bcc       0x38 build/third_party/freertos/queue.o
+                0x00606bcc                uxQueueSpacesAvailable
  .text.vQueueDelete
-                0x00606c20       0x58 build/third_party/freertos/queue.o
-                0x00606c20                vQueueDelete
+                0x00606c04       0x58 build/third_party/freertos/queue.o
+                0x00606c04                vQueueDelete
  .text.vListInitialise
-                0x00606c78       0x1e build/third_party/freertos/list.o
-                0x00606c78                vListInitialise
+                0x00606c5c       0x1e build/third_party/freertos/list.o
+                0x00606c5c                vListInitialise
  .text.vListInitialiseItem
-                0x00606c96        0xa build/third_party/freertos/list.o
-                0x00606c96                vListInitialiseItem
+                0x00606c7a        0xa build/third_party/freertos/list.o
+                0x00606c7a                vListInitialiseItem
  .text.vListInsert
-                0x00606ca0       0x48 build/third_party/freertos/list.o
-                0x00606ca0                vListInsert
+                0x00606c84       0x48 build/third_party/freertos/list.o
+                0x00606c84                vListInsert
  .text.uxListRemove
-                0x00606ce8       0x38 build/third_party/freertos/list.o
-                0x00606ce8                uxListRemove
+                0x00606ccc       0x36 build/third_party/freertos/list.o
+                0x00606ccc                uxListRemove
  .text.pvPortMalloc
-                0x00606d20      0x214 build/third_party/freertos/portable/MemMang/heap_4.o
-                0x00606d20                pvPortMalloc
+                0x00606d02      0x214 build/third_party/freertos/portable/MemMang/heap_4.o
+                0x00606d02                pvPortMalloc
  .text.vPortFree
-                0x00606f34      0x12c build/third_party/freertos/portable/MemMang/heap_4.o
-                0x00606f34                vPortFree
+                0x00606f16      0x12c build/third_party/freertos/portable/MemMang/heap_4.o
+                0x00606f16                vPortFree
  .text.xPortGetFreeHeapSize
-                0x00607060        0x8 build/third_party/freertos/portable/MemMang/heap_4.o
-                0x00607060                xPortGetFreeHeapSize
- .text.ld_32    0x00607068       0x2c build/third_party/fatfs/ff.o
+                0x00607042        0x8 build/third_party/freertos/portable/MemMang/heap_4.o
+                0x00607042                xPortGetFreeHeapSize
+ .text.ld_32    0x0060704a       0x2c build/third_party/fatfs/ff.o
  .text.clst2sect
-                0x00607094       0x28 build/third_party/fatfs/ff.o
- .text.sum_sfn  0x006070bc       0x28 build/third_party/fatfs/ff.o
+                0x00607076       0x28 build/third_party/fatfs/ff.o
+ .text.sum_sfn  0x0060709e       0x28 build/third_party/fatfs/ff.o
  .text.get_ldnumber
-                0x006070e4       0x40 build/third_party/fatfs/ff.o
+                0x006070c6       0x40 build/third_party/fatfs/ff.o
  .text.sync_window
-                0x00607124       0x86 build/third_party/fatfs/ff.o
+                0x00607106       0x86 build/third_party/fatfs/ff.o
  .text.get_fileinfo
-                0x006071aa      0x1ce build/third_party/fatfs/ff.o
+                0x0060718c      0x1ce build/third_party/fatfs/ff.o
  .text.st_clust
-                0x00607378       0x3a build/third_party/fatfs/ff.o
+                0x0060735a       0x3a build/third_party/fatfs/ff.o
  .text.move_window
-                0x006073b2       0x52 build/third_party/fatfs/ff.o
+                0x00607394       0x52 build/third_party/fatfs/ff.o
  .text.check_fs
-                0x00607404      0x118 build/third_party/fatfs/ff.o
- .text.put_fat  0x0060751c      0x186 build/third_party/fatfs/ff.o
+                0x006073e6      0x118 build/third_party/fatfs/ff.o
+ .text.put_fat  0x006074fe      0x186 build/third_party/fatfs/ff.o
  .text.dir_clear
-                0x006076a2      0x118 build/third_party/fatfs/ff.o
+                0x00607684      0x118 build/third_party/fatfs/ff.o
  .text.unlock_volume
-                0x006077ba       0x30 build/third_party/fatfs/ff.o
+                0x0060779c       0x30 build/third_party/fatfs/ff.o
  .text.validate
-                0x006077ea       0x7a build/third_party/fatfs/ff.o
+                0x006077cc       0x7a build/third_party/fatfs/ff.o
  .text.mount_volume
-                0x00607864      0x37c build/third_party/fatfs/ff.o
+                0x00607846      0x37c build/third_party/fatfs/ff.o
  .text.ld_clust.isra.0
-                0x00607be0       0x3e build/third_party/fatfs/ff.o
+                0x00607bc2       0x3e build/third_party/fatfs/ff.o
  .text.get_fat.isra.0
-                0x00607c1e      0x12c build/third_party/fatfs/ff.o
+                0x00607c00      0x12c build/third_party/fatfs/ff.o
  .text.remove_chain
-                0x00607d4a       0xb6 build/third_party/fatfs/ff.o
+                0x00607d2c       0xb6 build/third_party/fatfs/ff.o
  .text.create_chain
-                0x00607e00      0x150 build/third_party/fatfs/ff.o
+                0x00607de2      0x150 build/third_party/fatfs/ff.o
  .text.dir_next
-                0x00607f50      0x106 build/third_party/fatfs/ff.o
+                0x00607f32      0x106 build/third_party/fatfs/ff.o
  .text.dir_read.constprop.0
-                0x00608056      0x180 build/third_party/fatfs/ff.o
- .text.dir_sdi  0x006081d6       0xd8 build/third_party/fatfs/ff.o
+                0x00608038      0x180 build/third_party/fatfs/ff.o
+ .text.dir_sdi  0x006081b8       0xd8 build/third_party/fatfs/ff.o
  .text.dir_find
-                0x006082ae      0x1ca build/third_party/fatfs/ff.o
+                0x00608290      0x1ca build/third_party/fatfs/ff.o
  .text.follow_path
-                0x00608478      0x384 build/third_party/fatfs/ff.o
+                0x0060845a      0x384 build/third_party/fatfs/ff.o
  .text.dir_register
-                0x006087fc      0x378 build/third_party/fatfs/ff.o
- .text.sync_fs  0x00608b74       0xf4 build/third_party/fatfs/ff.o
- .text.f_mount  0x00608c68       0xa4 build/third_party/fatfs/ff.o
-                0x00608c68                f_mount
- .text.f_open   0x00608d0c      0x2d0 build/third_party/fatfs/ff.o
-                0x00608d0c                f_open
- .text.f_read   0x00608fdc      0x250 build/third_party/fatfs/ff.o
-                0x00608fdc                f_read
- .text.f_write  0x0060922c      0x29c build/third_party/fatfs/ff.o
-                0x0060922c                f_write
- .text.f_sync   0x006094c8      0x110 build/third_party/fatfs/ff.o
-                0x006094c8                f_sync
- .text.f_close  0x006095d8       0x4e build/third_party/fatfs/ff.o
-                0x006095d8                f_close
+                0x006087de      0x378 build/third_party/fatfs/ff.o
+ .text.sync_fs  0x00608b56       0xf4 build/third_party/fatfs/ff.o
+ .text.f_mount  0x00608c4a       0xa4 build/third_party/fatfs/ff.o
+                0x00608c4a                f_mount
+ .text.f_open   0x00608cee      0x2d0 build/third_party/fatfs/ff.o
+                0x00608cee                f_open
+ .text.f_read   0x00608fbe      0x250 build/third_party/fatfs/ff.o
+                0x00608fbe                f_read
+ .text.f_write  0x0060920e      0x29c build/third_party/fatfs/ff.o
+                0x0060920e                f_write
+ .text.f_sync   0x006094aa      0x110 build/third_party/fatfs/ff.o
+                0x006094aa                f_sync
+ .text.f_close  0x006095ba       0x4e build/third_party/fatfs/ff.o
+                0x006095ba                f_close
  .text.f_opendir
-                0x00609626       0xe2 build/third_party/fatfs/ff.o
-                0x00609626                f_opendir
+                0x00609608       0xe2 build/third_party/fatfs/ff.o
+                0x00609608                f_opendir
  .text.f_closedir
-                0x00609708       0x3e build/third_party/fatfs/ff.o
-                0x00609708                f_closedir
+                0x006096ea       0x3e build/third_party/fatfs/ff.o
+                0x006096ea                f_closedir
  .text.f_readdir
-                0x00609746       0xd8 build/third_party/fatfs/ff.o
-                0x00609746                f_readdir
+                0x00609728       0xd8 build/third_party/fatfs/ff.o
+                0x00609728                f_readdir
  .text.f_getfree
-                0x0060981e      0x11a build/third_party/fatfs/ff.o
-                0x0060981e                f_getfree
+                0x00609800      0x11a build/third_party/fatfs/ff.o
+                0x00609800                f_getfree
  .text.ff_uni2oem
-                0x00609938       0x62 build/third_party/fatfs/ffunicode.o
-                0x00609938                ff_uni2oem
+                0x0060991a       0x62 build/third_party/fatfs/ffunicode.o
+                0x0060991a                ff_uni2oem
  .text.ff_oem2uni
-                0x0060999a       0x42 build/third_party/fatfs/ffunicode.o
-                0x0060999a                ff_oem2uni
+                0x0060997c       0x42 build/third_party/fatfs/ffunicode.o
+                0x0060997c                ff_oem2uni
  .text.ff_wtoupper
-                0x006099dc       0xe0 build/third_party/fatfs/ffunicode.o
-                0x006099dc                ff_wtoupper
- .text          0x00609abc       0x16 build/src/start.o
-                0x00609abc                exc_default
- *fill*         0x00609ad2        0x2 
- .text          0x00609ad4       0xe0 build/port/portasm.o
-                0x00609ad4                ulPortSetIPL
-                0x00609afc                vPortYieldTrap
-                0x00609b38                vPortTickISR
-                0x00609b96                vPortStartFirstTask
+                0x006099be       0xe0 build/third_party/fatfs/ffunicode.o
+                0x006099be                ff_wtoupper
+ *fill*         0x00609a9e        0x2 
+ .text          0x00609aa0       0x16 build/src/start.o
+                0x00609aa0                exc_default
+ *fill*         0x00609ab6        0x2 
+ .text          0x00609ab8       0xe0 build/port/portasm.o
+                0x00609ab8                ulPortSetIPL
+                0x00609ae0                vPortYieldTrap
+                0x00609b1c                vPortTickISR
+                0x00609b7a                vPortStartFirstTask
  *(.rodata .rodata.*)
  .rodata.main.str1.1
-                0x00609bb4      0xca4 build/src/main.o
+                0x00609b98      0xca4 build/src/main.o
                                 0x121 (tamaño antes de la relajación)
  .rodata.flash_probe.str1.1
-                0x0060a858       0x94 build/src/cpu.o
+                0x0060a83c       0x94 build/src/cpu.o
  .rodata.klog.str1.1
-                0x0060a858       0x10 build/src/log.o
+                0x0060a83c       0x10 build/src/log.o
  .rodata.vsnprintf.str1.1
-                0x0060a858       0x29 build/src/printf.o
+                0x0060a83c       0x29 build/src/printf.o
  .rodata.screen.str1.1
-                0x0060a858        0xe build/src/panic.o
+                0x0060a83c        0xe build/src/panic.o
  .rodata.panic.str1.1
-                0x0060a858       0x13 build/src/panic.o
- .rodata        0x0060a858       0x42 build/src/panic.o
+                0x0060a83c       0x13 build/src/panic.o
+ .rodata        0x0060a83c       0x42 build/src/panic.o
  .rodata.panic_exception.str1.1
-                0x0060a89a       0xe6 build/src/panic.o
+                0x0060a87e       0xe6 build/src/panic.o
  .rodata.vAssertCalled.str1.1
-                0x0060a89a        0xd build/src/panic.o
+                0x0060a87e        0xd build/src/panic.o
  .rodata.vApplicationStackOverflowHook.str1.1
-                0x0060a89a       0x13 build/src/panic.o
+                0x0060a87e       0x13 build/src/panic.o
  .rodata.vApplicationMallocFailedHook.str1.1
-                0x0060a89a       0x13 build/src/panic.o
- .rodata.setup  0x0060a89a       0x12 build/src/qspi.o
- .rodata.off.0  0x0060a8ac        0x3 build/src/lcd.o
+                0x0060a87e       0x13 build/src/panic.o
+ .rodata.setup  0x0060a87e       0x12 build/src/qspi.o
+ .rodata.off.0  0x0060a890        0x3 build/src/lcd.o
  .rodata.init_seq
-                0x0060a8af        0xb build/src/lcd.o
+                0x0060a893        0xb build/src/lcd.o
  .rodata.font5x7
-                0x0060a8ba      0x1db build/src/gfx.o
+                0x0060a89e      0x1db build/src/gfx.o
  .rodata.panel_task.str1.1
-                0x0060aa95       0x13 build/src/panel.o
+                0x0060aa79       0x13 build/src/panel.o
  .rodata.key_name.str1.1
-                0x0060aa95        0x6 build/src/panel.o
+                0x0060aa79        0x6 build/src/panel.o
  .rodata.panel_init.str1.1
-                0x0060aa95       0x1b build/src/panel.o
+                0x0060aa79       0x1b build/src/panel.o
  .rodata.panel_start.str1.1
-                0x0060aa95        0x6 build/src/panel.o
+                0x0060aa79        0x6 build/src/panel.o
  .rodata.CSWTCH.93
-                0x0060aa95       0x17 build/src/panel.o
+                0x0060aa79       0x17 build/src/panel.o
  .rodata.base.0
-                0x0060aaac        0x3 build/src/panel.o
+                0x0060aa90        0x3 build/src/panel.o
  .rodata.str1.1
-                0x0060aaaf       0xad build/src/panel.o
- *fill*         0x0060aaaf        0x1 
- .rodata.n.1    0x0060aab0       0x38 build/src/panel.o
+                0x0060aa93       0xad build/src/panel.o
+ *fill*         0x0060aa93        0x1 
+ .rodata.n.1    0x0060aa94       0x38 build/src/panel.o
  .rodata.led_bits
-                0x0060aae8       0x1c build/src/panel.o
- .rodata.names  0x0060ab04       0x88 build/src/panel.o
+                0x0060aacc       0x1c build/src/panel.o
+ .rodata.names  0x0060aae8       0x88 build/src/panel.o
  .rodata.adcmap
-                0x0060ab8c       0x28 build/src/panel.o
+                0x0060ab70       0x28 build/src/panel.o
  .rodata.colmask
-                0x0060abb4       0x10 build/src/panel.o
+                0x0060ab98       0x10 build/src/panel.o
  .rodata.keymap
-                0x0060abc4       0x20 build/src/panel.o
+                0x0060aba8       0x20 build/src/panel.o
  .rodata.sd_write_window.str1.1
-                0x0060abe4       0x1d build/src/sd.o
+                0x0060abc8       0x1d build/src/sd.o
  .rodata.sd_init.str1.1
-                0x0060abe4       0x27 build/src/sd.o
+                0x0060abc8       0x27 build/src/sd.o
  .rodata.sd_write.str1.1
-                0x0060abe4       0x25 build/src/sd.o
+                0x0060abc8       0x25 build/src/sd.o
  .rodata.sdh_init.str1.1
-                0x0060abe4       0x88 build/src/sdhost.o
+                0x0060abc8       0x88 build/src/sdhost.o
  .rodata.sdh_recover.str1.1
-                0x0060abe4       0x2b build/src/sdhost.o
+                0x0060abc8       0x2b build/src/sdhost.o
  .rodata.sdh_write.str1.1
-                0x0060abe4       0x28 build/src/sdhost.o
+                0x0060abc8       0x28 build/src/sdhost.o
  .rodata.sdh_read.str1.1
-                0x0060abe4       0x14 build/src/sdhost.o
+                0x0060abc8       0x14 build/src/sdhost.o
  .rodata.usb_on.str1.1
-                0x0060abe4       0x13 build/src/usb.o
+                0x0060abc8       0x13 build/src/usb.o
  .rodata.usb_off.str1.1
-                0x0060abe4       0x17 build/src/usb.o
+                0x0060abc8       0x17 build/src/usb.o
  .rodata.fs_strerror.str1.1
-                0x0060abe4        0x2 build/src/fs.o
+                0x0060abc8        0x2 build/src/fs.o
  .rodata.fs_mount.str1.1
-                0x0060abe4       0x86 build/src/fs.o
+                0x0060abc8       0x86 build/src/fs.o
  .rodata.fs_unmount.str1.1
-                0x0060abe4        0xf build/src/fs.o
+                0x0060abc8        0xf build/src/fs.o
  .rodata.fs_log_append.str1.1
-                0x0060abe4       0x48 build/src/fs.o
+                0x0060abc8       0x48 build/src/fs.o
  .rodata.str1.1
-                0x0060abe4       0xef build/src/fs.o
- .rodata.t.1    0x0060abe4       0x14 build/src/fs.o
+                0x0060abc8       0xef build/src/fs.o
+ .rodata.t.1    0x0060abc8       0x14 build/src/fs.o
  .rodata.fr_names
-                0x0060abf8       0x50 build/src/fs.o
+                0x0060abdc       0x50 build/src/fs.o
  .rodata.leave_kernel.str1.1
-                0x0060ac48       0x21 build/src/ui.o
+                0x0060ac2c       0x21 build/src/ui.o
  .rodata.path_join.str1.1
-                0x0060ac48        0x2 build/src/ui.o
+                0x0060ac2c        0x2 build/src/ui.o
  .rodata.faders_draw.str1.1
-                0x0060ac48       0x5e build/src/ui.o
+                0x0060ac2c       0x5e build/src/ui.o
  .rodata.update_draw.str1.1
-                0x0060ac48       0x6e build/src/ui.o
+                0x0060ac2c       0x6e build/src/ui.o
  .rodata.usb_draw.str1.1
-                0x0060ac48       0xb4 build/src/ui.o
+                0x0060ac2c       0xb4 build/src/ui.o
  .rodata.reboot_draw.str1.1
-                0x0060ac48       0x56 build/src/ui.o
+                0x0060ac2c       0x56 build/src/ui.o
  .rodata.log_draw.str1.1
-                0x0060ac48       0x17 build/src/ui.o
+                0x0060ac2c       0x17 build/src/ui.o
  .rodata.leds_draw.str1.1
-                0x0060ac48       0x62 build/src/ui.o
+                0x0060ac2c       0x62 build/src/ui.o
  .rodata.panel_draw.str1.1
-                0x0060ac48       0x80 build/src/ui.o
+                0x0060ac2c       0x80 build/src/ui.o
  .rodata.status_draw.str1.1
-                0x0060ac48       0xa1 build/src/ui.o
+                0x0060ac2c       0xa1 build/src/ui.o
  .rodata.menu_draw.str1.1
-                0x0060ac48       0x1e build/src/ui.o
+                0x0060ac2c       0x1e build/src/ui.o
  .rodata.boot_line.str1.1
-                0x0060ac48        0xb build/src/ui.o
+                0x0060ac2c        0xb build/src/ui.o
  .rodata.shutdown.str1.1
-                0x0060ac48       0x15 build/src/ui.o
+                0x0060ac2c       0x15 build/src/ui.o
  .rodata.usb_event.str1.1
-                0x0060ac48       0x1c build/src/ui.o
+                0x0060ac2c       0x1c build/src/ui.o
  .rodata.status_event.str1.1
-                0x0060ac48        0xe build/src/ui.o
+                0x0060ac2c        0xe build/src/ui.o
  .rodata.files_draw.str1.1
-                0x0060ac48       0x5c build/src/ui.o
+                0x0060ac2c       0x5c build/src/ui.o
  .rodata.log_event.str1.1
-                0x0060ac48       0x32 build/src/ui.o
+                0x0060ac2c       0x32 build/src/ui.o
  .rodata.ui_task.str1.1
-                0x0060ac48       0x6d build/src/ui.o
+                0x0060ac2c       0x6d build/src/ui.o
  .rodata.ui_start.str1.1
-                0x0060ac48        0x3 build/src/ui.o
+                0x0060ac2c        0x3 build/src/ui.o
  .rodata.event_fn
-                0x0060ac48       0x2c build/src/ui.o
+                0x0060ac2c       0x2c build/src/ui.o
  .rodata.draw_fn
-                0x0060ac74       0x2c build/src/ui.o
+                0x0060ac58       0x2c build/src/ui.o
  .rodata.str1.1
-                0x0060aca0       0x65 build/src/ui.o
+                0x0060ac84       0x65 build/src/ui.o
  .rodata.mode_name
-                0x0060aca0       0x10 build/src/ui.o
+                0x0060ac84       0x10 build/src/ui.o
  .rodata.menu_items
-                0x0060acb0       0x28 build/src/ui.o
+                0x0060ac94       0x28 build/src/ui.o
  .rodata.xTaskCreate.str1.1
-                0x0060acd8       0x1d build/third_party/freertos/tasks.o
+                0x0060acbc       0x1d build/third_party/freertos/tasks.o
  .rodata.vTaskStartScheduler.str1.1
-                0x0060acd8        0x5 build/third_party/freertos/tasks.o
+                0x0060acbc        0x5 build/third_party/freertos/tasks.o
  .rodata.uxTopUsedPriority
-                0x0060acd8        0x4 build/third_party/freertos/tasks.o
+                0x0060acbc        0x4 build/third_party/freertos/tasks.o
  .rodata.xQueueGenericReset.str1.1
-                0x0060acdc       0x1d build/third_party/freertos/queue.o
+                0x0060acc0       0x1d build/third_party/freertos/queue.o
  .rodata.pvPortMalloc.str1.1
-                0x0060acdc       0x2f build/third_party/freertos/portable/MemMang/heap_4.o
+                0x0060acc0       0x2f build/third_party/freertos/portable/MemMang/heap_4.o
  .rodata.check_fs.str1.1
-                0x0060acdc        0x9 build/third_party/fatfs/ff.o
+                0x0060acc0        0x9 build/third_party/fatfs/ff.o
  .rodata.follow_path.str1.1
-                0x0060acdc       0x10 build/third_party/fatfs/ff.o
- .rodata.ExCvt  0x0060acdc       0x80 build/third_party/fatfs/ff.o
+                0x0060acc0       0x10 build/third_party/fatfs/ff.o
+ .rodata.ExCvt  0x0060acc0       0x80 build/third_party/fatfs/ff.o
  .rodata.LfnOfs
-                0x0060ad5c        0xd build/third_party/fatfs/ff.o
- *fill*         0x0060ad69        0x1 
+                0x0060ad40        0xd build/third_party/fatfs/ff.o
+ *fill*         0x0060ad4d        0x1 
  .rodata.cvt2.0
-                0x0060ad6a       0xbc build/third_party/fatfs/ffunicode.o
+                0x0060ad4e       0xbc build/third_party/fatfs/ffunicode.o
  .rodata.cvt1.1
-                0x0060ae26      0x1f2 build/third_party/fatfs/ffunicode.o
- .rodata.uc850  0x0060b018      0x100 build/third_party/fatfs/ffunicode.o
-                0x0060b118                        . = ALIGN (0x4)
+                0x0060ae0a      0x1f2 build/third_party/fatfs/ffunicode.o
+ .rodata.uc850  0x0060affc      0x100 build/third_party/fatfs/ffunicode.o
+                0x0060b0fc                        . = ALIGN (0x4)
 
-.data           0x0060b118       0xa8
+.data           0x0060b0fc       0xac
  *(.data .data.*)
- .data.cur      0x0060b118        0x4 build/src/qspi.o
+ .data.cur      0x0060b0fc        0x4 build/src/qspi.o
  .data.rep_code
-                0x0060b11c        0x1 build/src/panel.o
- *fill*         0x0060b11d        0x1 
+                0x0060b100        0x1 build/src/panel.o
+ *fill*         0x0060b101        0x3 
  .data.led_named
-                0x0060b11e        0x4 build/src/panel.o
+                0x0060b104        0x4 build/src/panel.o
  .data.fader_last
-                0x0060b122        0x4 build/src/panel.o
- .data.dstat    0x0060b126        0x1 build/src/fs.o
- *fill*         0x0060b127        0x1 
+                0x0060b108        0x4 build/src/panel.o
+ .data.dstat    0x0060b10c        0x1 build/src/fs.o
+ *fill*         0x0060b10d        0x3 
  .data.usb_result
-                0x0060b128        0x4 build/src/ui.o
- .data.log_top  0x0060b12c        0x4 build/src/ui.o
- .data.cwd      0x0060b130       0x60 build/src/ui.o
- .data.menu     0x0060b190        0xc build/src/ui.o
- .data.free_mb  0x0060b19c        0x4 build/src/ui.o
+                0x0060b110        0x4 build/src/ui.o
+ .data.log_top  0x0060b114        0x4 build/src/ui.o
+ .data.cwd      0x0060b118       0x60 build/src/ui.o
+ .data.menu     0x0060b178        0xc build/src/ui.o
+ .data.free_mb  0x0060b184        0x4 build/src/ui.o
  .data.last_key
-                0x0060b1a0       0x16 build/src/ui.o
- .data.dirty    0x0060b1b6        0x4 build/src/ui.o
+                0x0060b188       0x16 build/src/ui.o
+ *fill*         0x0060b19e        0x2 
+ .data.dirty    0x0060b1a0        0x4 build/src/ui.o
  .data.ulCriticalNesting
-                0x0060b1ba        0x4 build/port/port.o
-                0x0060b1ba                ulCriticalNesting
-                0x0060b1c0                        . = ALIGN (0x4)
- *fill*         0x0060b1be        0x2 
-                0x0060b1c0                        _image_end = .
-                0x0000b1c0                        _image_size = (_image_end - ADDR (.vectors))
+                0x0060b1a4        0x4 build/port/port.o
+                0x0060b1a4                ulCriticalNesting
+                0x0060b1a8                        . = ALIGN (0x4)
+                0x0060b1a8                        _image_end = .
+                0x0000b1a8                        _image_size = (_image_end - ADDR (.vectors))
 
-.bss            0x0060b1c0   0x107050
-                0x0060b1c0                        _bss_start = .
+.bss            0x0060b1a8   0x107198
+                0x0060b1a8                        _bss_start = .
  *(.bss .bss.*)
- .bss.stock     0x0060b1c0       0x34 build/src/main.o
-                0x0060b1c0                stock
- .bss.total     0x0060b1f4        0x4 build/src/log.o
- .bss.stamps    0x0060b1f8      0x320 build/src/log.o
- .bss.lines     0x0060b518     0x1f40 build/src/log.o
- .bss.mtx       0x0060d458        0x4 build/src/qspi.o
- .bss.lcd_fb    0x0060d45c      0x400 build/src/lcd.o
-                0x0060d45c                lcd_fb
- .bss.foot      0x0060d85c        0xc build/src/panel.o
- .bss.pwr       0x0060d868        0xc build/src/panel.o
- .bss.rep_t     0x0060d874        0x4 build/src/panel.o
- .bss.jog_acc   0x0060d878        0x4 build/src/panel.o
- .bss.jog_cnt   0x0060d87c        0x4 build/src/panel.o
- .bss.jog_cand  0x0060d880        0x4 build/src/panel.o
- .bss.jog_a     0x0060d884        0x4 build/src/panel.o
- .bss.led_mode  0x0060d888        0xe build/src/panel.o
+ .bss.stock     0x0060b1a8       0x34 build/src/main.o
+                0x0060b1a8                stock
+ .bss.total     0x0060b1dc        0x4 build/src/log.o
+ .bss.stamps    0x0060b1e0      0x320 build/src/log.o
+ .bss.lines     0x0060b500     0x1f40 build/src/log.o
+ .bss.mtx       0x0060d440        0x4 build/src/qspi.o
+ .bss.lcd_fb    0x0060d444      0x400 build/src/lcd.o
+                0x0060d444                lcd_fb
+ .bss.foot      0x0060d844        0xc build/src/panel.o
+ .bss.pwr       0x0060d850        0xc build/src/panel.o
+ .bss.rep_t     0x0060d85c        0x4 build/src/panel.o
+ .bss.jog_acc   0x0060d860        0x4 build/src/panel.o
+ .bss.jog_cnt   0x0060d864        0x4 build/src/panel.o
+ .bss.jog_cand  0x0060d868        0x4 build/src/panel.o
+ .bss.jog_a     0x0060d86c        0x4 build/src/panel.o
+ .bss.led_mode  0x0060d870        0xe build/src/panel.o
+ *fill*         0x0060d87e        0x2 
  .bss.adc_state
-                0x0060d896        0x4 build/src/panel.o
- .bss.row       0x0060d89a        0x4 build/src/panel.o
- .bss.scans     0x0060d89e        0x4 build/src/panel.o
- .bss.led_mask  0x0060d8a2        0x2 build/src/panel.o
+                0x0060d880        0x4 build/src/panel.o
+ .bss.row       0x0060d884        0x4 build/src/panel.o
+ .bss.scans     0x0060d888        0x4 build/src/panel.o
+ .bss.led_mask  0x0060d88c        0x2 build/src/panel.o
+ *fill*         0x0060d88e        0x2 
  .bss.adc_rounds
-                0x0060d8a4        0x4 build/src/panel.o
+                0x0060d890        0x4 build/src/panel.o
  .bss.fader_last_t
-                0x0060d8a8        0x4 build/src/panel.o
+                0x0060d894        0x4 build/src/panel.o
  .bss.fader_log_on
-                0x0060d8ac        0x4 build/src/panel.o
+                0x0060d898        0x4 build/src/panel.o
  .bss.fader_log_t
-                0x0060d8b0       0x74 build/src/panel.o
+                0x0060d89c       0x74 build/src/panel.o
  .bss.fader_logged
-                0x0060d924       0x1d build/src/panel.o
- *fill*         0x0060d941        0x1 
- .bss.fader_f   0x0060d942       0x3a build/src/panel.o
- .bss.fader7    0x0060d97c       0x1d build/src/panel.o
- *fill*         0x0060d999        0x1 
+                0x0060d910       0x1d build/src/panel.o
+ *fill*         0x0060d92d        0x1 
+ .bss.fader_f   0x0060d92e       0x3a build/src/panel.o
+ .bss.fader7    0x0060d968       0x1d build/src/panel.o
+ *fill*         0x0060d985        0x1 
  .bss.fader_raw
-                0x0060d99a       0x3a build/src/panel.o
+                0x0060d986       0x3a build/src/panel.o
  .bss.keys_prev
-                0x0060d9d4        0x4 build/src/panel.o
+                0x0060d9c0        0x4 build/src/panel.o
  .bss.keys_stable
-                0x0060d9d8        0x4 build/src/panel.o
+                0x0060d9c4        0x4 build/src/panel.o
  .bss.jog_total
-                0x0060d9dc        0x4 build/src/panel.o
- .bss.evq       0x0060d9e0        0x4 build/src/panel.o
- .bss.wr_hi     0x0060d9e4        0x4 build/src/sd.o
- .bss.wr_lo     0x0060d9e8        0x4 build/src/sd.o
- .bss.n_writes  0x0060d9ec        0x4 build/src/sd.o
- .bss.n_reads   0x0060d9f0        0x4 build/src/sd.o
- .bss.mtx       0x0060d9f4        0x4 build/src/sd.o
- .bss.sd        0x0060d9f8       0x1c build/src/sd.o
-                0x0060d9f8                sd
- .bss.sdh       0x0060da14       0x3c build/src/sdhost.o
-                0x0060da14                sdh
- .bss.on        0x0060da50        0x4 build/src/usb.o
- .bss.s0.0      0x0060da54      0x200 build/src/fs.o
- .bss.ffmtx     0x0060dc54        0x8 build/src/fs.o
- .bss.mounted   0x0060dc5c        0x4 build/src/fs.o
- .bss.fatfs     0x0060dc60      0x234 build/src/fs.o
- .bss.log_msg   0x0060de94       0x16 build/src/ui.o
+                0x0060d9c8        0x4 build/src/panel.o
+ .bss.evq       0x0060d9cc        0x4 build/src/panel.o
+ .bss.wr_hi     0x0060d9d0        0x4 build/src/sd.o
+ .bss.wr_lo     0x0060d9d4        0x4 build/src/sd.o
+ .bss.n_writes  0x0060d9d8        0x4 build/src/sd.o
+ .bss.n_reads   0x0060d9dc        0x4 build/src/sd.o
+ .bss.mtx       0x0060d9e0        0x4 build/src/sd.o
+ .bss.sd        0x0060d9e4       0x1c build/src/sd.o
+                0x0060d9e4                sd
+ .bss.sdh       0x0060da00       0x3c build/src/sdhost.o
+                0x0060da00                sdh
+ .bss.on        0x0060da3c        0x4 build/src/usb.o
+ .bss.s0.0      0x0060da40      0x200 build/src/fs.o
+ .bss.ffmtx     0x0060dc40        0x8 build/src/fs.o
+ .bss.mounted   0x0060dc48        0x4 build/src/fs.o
+ .bss.fatfs     0x0060dc4c      0x234 build/src/fs.o
+ .bss.log_msg   0x0060de80       0x16 build/src/ui.o
+ *fill*         0x0060de96        0x2 
  .bss.led_gpio_on
-                0x0060deaa        0x4 build/src/ui.o
- .bss.led_sel   0x0060deae        0x4 build/src/ui.o
+                0x0060de98        0x4 build/src/ui.o
+ .bss.led_sel   0x0060de9c        0x4 build/src/ui.o
  .bss.fader_raw_mode
-                0x0060deb2        0x4 build/src/ui.o
+                0x0060dea0        0x4 build/src/ui.o
  .bss.view_name
-                0x0060deb6       0x30 build/src/ui.o
- .bss.view_top  0x0060dee6        0x4 build/src/ui.o
+                0x0060dea4       0x30 build/src/ui.o
+ .bss.view_top  0x0060ded4        0x4 build/src/ui.o
  .bss.view_lines
-                0x0060deea        0x4 build/src/ui.o
+                0x0060ded8        0x4 build/src/ui.o
  .bss.view_line
-                0x0060deee     0x1000 build/src/ui.o
- .bss.view_buf  0x0060eeee     0x1001 build/src/ui.o
- *fill*         0x0060feef        0x1 
+                0x0060dedc     0x1000 build/src/ui.o
+ .bss.view_buf  0x0060eedc     0x1001 build/src/ui.o
+ *fill*         0x0060fedd        0x3 
  .bss.files_err
-                0x0060fef0        0x4 build/src/ui.o
- .bss.files     0x0060fef4        0xc build/src/ui.o
- .bss.entries   0x0060ff00     0x21c0 build/src/ui.o
+                0x0060fee0        0x4 build/src/ui.o
+ .bss.files     0x0060fee4        0xc build/src/ui.o
+ .bss.entries   0x0060fef0     0x2300 build/src/ui.o
  .bss.storage_state
-                0x006120c0        0x4 build/src/ui.o
+                0x006121f0        0x4 build/src/ui.o
  .bss.power_seen_up
-                0x006120c4        0x4 build/src/ui.o
+                0x006121f4        0x4 build/src/ui.o
  .bss.power_down_at
-                0x006120c8        0x4 build/src/ui.o
- .bss.screen    0x006120cc        0x4 build/src/ui.o
+                0x006121f8        0x4 build/src/ui.o
+ .bss.screen    0x006121fc        0x4 build/src/ui.o
  .bss.ulPortInterruptNesting
-                0x006120d0        0x4 build/port/port.o
-                0x006120d0                ulPortInterruptNesting
+                0x00612200        0x4 build/port/port.o
+                0x00612200                ulPortInterruptNesting
  .bss.ulPortYieldPending
-                0x006120d4        0x4 build/port/port.o
-                0x006120d4                ulPortYieldPending
+                0x00612204        0x4 build/port/port.o
+                0x00612204                ulPortYieldPending
  .bss.uxSchedulerSuspended
-                0x006120d8        0x4 build/third_party/freertos/tasks.o
+                0x00612208        0x4 build/third_party/freertos/tasks.o
  .bss.xIdleTaskHandles
-                0x006120dc        0x4 build/third_party/freertos/tasks.o
+                0x0061220c        0x4 build/third_party/freertos/tasks.o
  .bss.xNextTaskUnblockTime
-                0x006120e0        0x4 build/third_party/freertos/tasks.o
+                0x00612210        0x4 build/third_party/freertos/tasks.o
  .bss.uxTaskNumber
-                0x006120e4        0x4 build/third_party/freertos/tasks.o
+                0x00612214        0x4 build/third_party/freertos/tasks.o
  .bss.xNumOfOverflows
-                0x006120e8        0x4 build/third_party/freertos/tasks.o
+                0x00612218        0x4 build/third_party/freertos/tasks.o
  .bss.xYieldPendings
-                0x006120ec        0x4 build/third_party/freertos/tasks.o
+                0x0061221c        0x4 build/third_party/freertos/tasks.o
  .bss.xPendedTicks
-                0x006120f0        0x4 build/third_party/freertos/tasks.o
+                0x00612220        0x4 build/third_party/freertos/tasks.o
  .bss.xSchedulerRunning
-                0x006120f4        0x4 build/third_party/freertos/tasks.o
+                0x00612224        0x4 build/third_party/freertos/tasks.o
  .bss.uxTopReadyPriority
-                0x006120f8        0x4 build/third_party/freertos/tasks.o
+                0x00612228        0x4 build/third_party/freertos/tasks.o
  .bss.xTickCount
-                0x006120fc        0x4 build/third_party/freertos/tasks.o
+                0x0061222c        0x4 build/third_party/freertos/tasks.o
  .bss.uxCurrentNumberOfTasks
-                0x00612100        0x4 build/third_party/freertos/tasks.o
+                0x00612230        0x4 build/third_party/freertos/tasks.o
  .bss.xPendingReadyList
-                0x00612104       0x14 build/third_party/freertos/tasks.o
+                0x00612234       0x14 build/third_party/freertos/tasks.o
  .bss.pxOverflowDelayedTaskList
-                0x00612118        0x4 build/third_party/freertos/tasks.o
+                0x00612248        0x4 build/third_party/freertos/tasks.o
  .bss.pxDelayedTaskList
-                0x0061211c        0x4 build/third_party/freertos/tasks.o
+                0x0061224c        0x4 build/third_party/freertos/tasks.o
  .bss.xDelayedTaskList2
-                0x00612120       0x14 build/third_party/freertos/tasks.o
+                0x00612250       0x14 build/third_party/freertos/tasks.o
  .bss.xDelayedTaskList1
-                0x00612134       0x14 build/third_party/freertos/tasks.o
+                0x00612264       0x14 build/third_party/freertos/tasks.o
  .bss.pxReadyTasksLists
-                0x00612148       0xa0 build/third_party/freertos/tasks.o
+                0x00612278       0xa0 build/third_party/freertos/tasks.o
  .bss.pxCurrentTCB
-                0x006121e8        0x4 build/third_party/freertos/tasks.o
-                0x006121e8                pxCurrentTCB
+                0x00612318        0x4 build/third_party/freertos/tasks.o
+                0x00612318                pxCurrentTCB
  .bss.xNumberOfSuccessfulFrees
-                0x006121ec        0x4 build/third_party/freertos/portable/MemMang/heap_4.o
+                0x0061231c        0x4 build/third_party/freertos/portable/MemMang/heap_4.o
  .bss.xNumberOfSuccessfulAllocations
-                0x006121f0        0x4 build/third_party/freertos/portable/MemMang/heap_4.o
+                0x00612320        0x4 build/third_party/freertos/portable/MemMang/heap_4.o
  .bss.xMinimumEverFreeBytesRemaining
-                0x006121f4        0x4 build/third_party/freertos/portable/MemMang/heap_4.o
+                0x00612324        0x4 build/third_party/freertos/portable/MemMang/heap_4.o
  .bss.xFreeBytesRemaining
-                0x006121f8        0x4 build/third_party/freertos/portable/MemMang/heap_4.o
- .bss.pxEnd     0x006121fc        0x4 build/third_party/freertos/portable/MemMang/heap_4.o
- .bss.xStart    0x00612200        0x8 build/third_party/freertos/portable/MemMang/heap_4.o
- .bss.ucHeap    0x00612208   0x100000 build/third_party/freertos/portable/MemMang/heap_4.o
- .bss.Fsid      0x00712208        0x2 build/third_party/fatfs/ff.o
- .bss.FatFs     0x0071220a        0x4 build/third_party/fatfs/ff.o
+                0x00612328        0x4 build/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.pxEnd     0x0061232c        0x4 build/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.xStart    0x00612330        0x8 build/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.ucHeap    0x00612338   0x100000 build/third_party/freertos/portable/MemMang/heap_4.o
+ .bss.Fsid      0x00712338        0x2 build/third_party/fatfs/ff.o
+ *fill*         0x0071233a        0x2 
+ .bss.FatFs     0x0071233c        0x4 build/third_party/fatfs/ff.o
  *(COMMON)
-                0x00712210                        . = ALIGN (0x4)
- *fill*         0x0071220e        0x2 
-                0x00712210                        _bss_end = .
+                0x00712340                        . = ALIGN (0x4)
+                0x00712340                        _bss_end = .
 
-.stack          0x00712210     0x2000
-                0x00712210                        . = ALIGN (0x10)
-                0x00712210                        _stack_bottom = .
-                0x00714210                        . = (. + 0x2000)
- *fill*         0x00712210     0x2000 
-                0x00714210                        _stack_top = .
-                0x00714210                        _end = .
+.stack          0x00712340     0x2000
+                0x00712340                        . = ALIGN (0x10)
+                0x00712340                        _stack_bottom = .
+                0x00714340                        . = (. + 0x2000)
+ *fill*         0x00712340     0x2000 
+                0x00714340                        _stack_top = .
+                0x00714340                        _end = .
 
 /DISCARD/
  *(.comment)

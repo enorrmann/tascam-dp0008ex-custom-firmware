@@ -107,6 +107,7 @@ struct xeng_fx {
     /* an engine whose effect is not a reverb / delay: its own DSP module
      * (dspfx/, by name) and the values for it, by parameter name */
     const char *mod;
+    int rd;                                /* 1: mod takes revdly's parameters too (set from the fields above), then p[] */
     int np;
     struct { const char *name; int v; } p[8];
 };
@@ -134,6 +135,7 @@ extern volatile uint32_t xeng_overloads;
 
 extern const struct xeng xeng_trance;
 extern const struct xeng xeng_acid;
+extern const struct xeng xeng_acid2;
 extern const struct xeng xeng_wavetable;
 extern const struct xeng xeng_drone;
 extern const struct xeng xeng_soundbox;

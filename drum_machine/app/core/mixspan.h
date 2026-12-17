@@ -87,8 +87,7 @@ uint32_t mix_span_mono_u_emac(const int16_t *, uint32_t, uint32_t, int32_t *, ui
 uint32_t mix_span_stereo_u_emac(const int16_t *, uint32_t, uint32_t, int32_t *, uint32_t, int32_t, int32_t, int32_t, int32_t);
 /* native rate (step 0x10000, fraction 0): the same result, no interpolation */
 extern mix_span_fn mix_span_mono_u, mix_span_stereo_u;
-/* chosen at boot by mixspan_select() (EMAC if it matches the C reference
- * on this chip, else MULS.L) */
+/* the EMAC loops (mixspan_sel.c: checked on the chip; CHECK=1 builds check them at boot) */
 extern mix_span_fn mix_span_mono, mix_span_stereo;
 #else
 #define mix_span_mono   mix_span_mono_c

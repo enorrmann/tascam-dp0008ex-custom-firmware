@@ -31,7 +31,7 @@ Each port builds with `make image` in its folder and writes
 
 ## The engine: kernel and audio platform
 
-The shared platform is `drum_machine/kernel/` (kernel **1.56**). It grew
+The shared platform is `drum_machine/kernel/` (kernel **1.59**). It grew
 out of `from_scratch/` (boot and drivers) and every port builds against it.
 
 **Base system** (`from_scratch/ARCHITECTURE.md`)
@@ -60,7 +60,8 @@ out of `from_scratch/` (boot and drivers) and every port builds against it.
 - **`audio_post` hook**: a stage on the whole mix after the DSP return
   (ECHOFIELD's automatic gain, limiter and resample live there).
 - **Effects DSP, send / return**: an I²S send bus to the second processor,
-  which runs our own runtime and one effect module at a time; its output is
+  which runs our own runtime and one effect module at a time, by blocks,
+  with the audio link on its own interrupt (1.59); its output is
   mixed back in with the measured latency compensated. Modules in
   `drum_machine/dsp/fx/`: reverb, delay, reverb + delay, granular,
   resonator, tape stop. Ports add their own (`echofield/dspfx`,
@@ -78,11 +79,11 @@ out of `from_scratch/` (boot and drivers) and every port builds against it.
   editor screen), `uikit` / `gfx` (screens and drawing).
 
 **How a port is made fast** — the rules in [`PORTING.md`](PORTING.md),
-all from measurements on the unit:
-- Hot code and data in SRAM; everything else in SDRAM.
+all from measurements on the unit (the figures: [`OPTIMIZATIONS.md`](OPTIMIZATIONS.md), **very important**):
+- Hot code and data in SRAM; everything else in SDRAM, moved by 16-byte lines (`movem` bursts) and 16-aligned.
 - Multiplies on the EMAC.
-- Each hot loop in assembly with a C model, checked in qemu and again on
-  the chip at boot, with an integer fallback.
+- Each hot loop in assembly with a C model, checked in qemu and once on
+  the chip (`make CHECK=1`); then used with no fallback, a fault stops the app.
 - Run at 22.05 kHz where possible.
 - Measure the worst block, not the mean, and shed voices under a CPU guard.
 - Prove the sound did not change with golden renders on the PC.
@@ -153,7 +154,7 @@ A port of [ECHOFIELD FM-1](https://github.com/Philip-Bos/echofield-fm1)
   140 MHz ColdFire.
 - Up to 24 grains at 22.05 kHz. Each grain caches 256-sample blocks in
   SRAM, and the grains share those caches.
-- Grain and effect loops in EMAC assembly, checked at boot.
+- Grain and effect loops in EMAC assembly, checked on the chip (`make CHECK=1`).
 - Echo, FDN reverb and shimmer run as a DSP module.
 - Factory presets match the original within ~1 dB RMS.
 
@@ -182,6 +183,7 @@ Docs: [`sloop/README.md`](sloop/README.md).
 | `from_scratch/` | the original bare kernel and its architecture notes |
 | `drum_machine/kernel/` | the shared kernel every port builds against |
 | `PORTING.md` | how to make a port fast on this chip |
+| `OPTIMIZATIONS.md` | **very important**: what memory, DMA and I/O cost on the chip (measured), and the kernel tools for it |
 | `tracker/` | the tracker library (chords, phrases, player) |
 | `decompiled/`, `ghidra_*` | decompiled stock firmware and Ghidra projects |
 | `docs/` | MCF5249 / ColdFire manuals |

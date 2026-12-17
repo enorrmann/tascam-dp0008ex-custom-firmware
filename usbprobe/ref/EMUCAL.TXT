@@ -1,0 +1,66 @@
+# usbprobe calibration: PLLCR 92dbcc71, boot 3085 ms
+boot_ms        3085 ms # uptime when the app starts (kernel boot, SD init, mount)
+sd_read_1      456 us # sd_read of that many blocks, one call
+sd_read_8      895 us # sd_read of that many blocks, one call
+sd_read_64     4378 us # sd_read of that many blocks, one call
+loop           5.6 cyc # the loop alone (move.l a2,a0; subq.l; bne.w): cycles a pass, the baseline
+tpf            1.0 cyc # tpf (the 1-cycle filler)
+nop            3.5 cyc # nop (waits for the pipeline)
+add            1.0 cyc # add.l Dn,Dn
+addi           2.0 cyc # addi.l #imm32,Dn (6 bytes)
+lsl            1.0 cyc # lsl.l Dn,Dn
+mulw           4.0 cyc # mulu.w Dn,Dn
+mull           4.0 cyc # muls.l Dn,Dn
+divw           20.0 cyc # divu.w Dn,Dn
+divl           35.0 cyc # divu.l Dn,Dn
+reml           35.0 cyc # remu.l Dn,Dw:Dx
+bra            2.0 cyc # bra.s taken (forward) + the tpf it skips is not run
+bne_nt         2.0 cyc # bne.w forward, not taken (predicted)
+beq_t          3.5 cyc # beq.w forward, taken (mispredicted)
+bsr            46.4 cyc # bsr.w + rts
+jsr            46.4 cyc # jsr (An) + rts
+macl           1.5 cyc # mac.l (EMAC) back to back
+macw           1.5 cyc # mac.w back to back
+mac_ld_sram    2.0 cyc # mac.l with a load, SRAM
+mac_ld_sdram   24.2 cyc # mac.l with a load, SDRAM
+mac_movclr     5.0 cyc # mac.l then movclr.l (the pair)
+mac_movacc     5.0 cyc # mac.l then move.l acc0 (the pair)
+mac4_movclr    8.5 cyc # 4 mac.l then movclr.l (one group)
+rd_sram_l      2.0 cyc # load long, SRAM0
+rd_sram_w      3.0 cyc # load word, SRAM0
+rd_sram_dep    3.0 cyc # load long SRAM0 + add using it (the pair)
+rd_sdram_l     24.2 cyc # load long, SDRAM, same address
+rd_sdram_w     22.2 cyc # load word, SDRAM
+rd_sdram_b     22.2 cyc # load byte, SDRAM
+rd_sdram_seq   24.2 cyc # load long, SDRAM, sequential
+rd_sdram_dep   24.2 cyc # load long SDRAM + add using it (the pair)
+rd_sdram_s1k   24.2 cyc # load long SDRAM, 1 KB stride (+ lea)
+rd_sdram_s4k   24.2 cyc # load long SDRAM, 4 KB stride (+ lea)
+lea            1.5 cyc # lea d16(An),An (for the strides)
+movem_sram     5.0 cyc # movem.l of 4 longs, SRAM0
+movem_sdram    36.3 cyc # movem.l of 4 longs, SDRAM
+wr_sram_l      3.0 cyc # store long, SRAM0, back to back
+wr_sdram_l     18.1 cyc # store long, SDRAM, back to back
+wr_sdram_seq   18.1 cyc # store long, SDRAM, sequential
+wr_sdram_w     18.1 cyc # store word, SDRAM
+wr_sdram_sp4   18.0 cyc # store long SDRAM + 4 adds (the group: the write buffer)
+wr_sdram_sp16  17.9 cyc # store long SDRAM + 16 adds (the group)
+wr_rd_sdram    42.9 cyc # store then load SDRAM (the pair)
+rmw_sdram      42.3 cyc # add.l Dn,(An) SDRAM
+rmw_sram       4.3 cyc # add.l Dn,(An) SRAM0
+rd_mbar_w      12.0 cyc # read word, MBAR (TCN0)
+rd_mbar2_l     12.0 cyc # read long, MBAR2 (GPIO_READ)
+wr_mbar2_l     8.0 cyc # write long, MBAR2 (GPIO_OUT, its own value)
+blk4k          1.1 cyc # add.l, 4 KB of code from SDRAM, warm (I-cache hits): cycles an instruction
+blk16k         4.3 cyc # add.l, 16 KB of code from SDRAM (each 16-byte line misses): cycles an instruction
+blk16k_line    34.5 cyc # the same, cycles a 16-byte line
+blk_sram       1.2 cyc # add.l, 512 bytes of code copied to SRAM0: cycles an instruction
+sd_read_1_after 468 us # sd_read of that many blocks, one call
+sd_read_8_after 911 us # sd_read of that many blocks, one call
+sd_read_64_after 4395 us # sd_read of that many blocks, one call
+lcd_frame_us   1960 us # lcd_raw_flush: 8 pages x (3 command bytes + 64 data words), polled QSPI
+lcd_flush_same_us 649 us # lcd_flush with nothing changed (the compare)
+tcn0_per_ms    8718 counts # TIMER0 counts a ms of cpu_us (8750 expected)
+poll_per_ms    367 loops # that loop's passes a ms (cpu_us + TCN0 reads)
+audio_blk_hz   43947 Hz # audio DMA blocks x 128 frames a second of cpu_us (44100 expected)
+audio_frames_s 44076 frames # audio_frames a second (the render rate)

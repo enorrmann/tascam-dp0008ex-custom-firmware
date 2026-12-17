@@ -34,7 +34,7 @@ extern struct app A;
 
 /* app.c */
 void app_redraw(void);
-void mixspan_select(void);                 /* mixspan_sel.c: EMAC or MULS.L voice loop */
+void mixspan_select(void);                 /* mixspan_sel.c: CHECK=1 builds: the EMAC voice loops checked */
 int  app_common_event(const struct panel_event *e);   /* 1 = consumed */
 void app_kit_path(char *dst, size_t n, const char *kitname);
 void app_set_slot(int i, const char *src);   /* kit sample i: "" clears, else copies src into the project and uses it */

@@ -9,7 +9,7 @@ R=$H/../../..
 K=$R/drum_machine/kernel
 O=${TMPDIR:-/tmp}/effc.$$
 mkdir -p "$O"
-CC="m68k-linux-gnu-gcc -mcpu=5249 -nostdlib -static -ffreestanding -fno-builtin -w -Os -I$R/echofield/core -Wa,-I$R/echofield/core -Wa,-I$K/dsplib"
+CC="m68k-linux-gnu-gcc -mcpu=5249 -malign-int -nostdlib -static -ffreestanding -fno-builtin -w -Os -I$R/echofield/core -Wa,-I$R/echofield/core -Wa,-I$K/dsplib"
 $CC -o "$O/f" "$R/jt4000/tools/bench/rt.c" "$H/fx_check.c" "$R/echofield/core/fx_cf.S" -lgcc
 $CC -DCHECK_EMAC -Wa,--defsym,EMAC_SIM=1 -o "$O/fe" "$R/jt4000/tools/bench/rt.c" "$H/fx_check.c" \
     "$R/echofield/core/fx_emac.S" "$R/echofield/core/fx_cf.S" "$K/tools/emacsim/emac_sim.c" -lgcc

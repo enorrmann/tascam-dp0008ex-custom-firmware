@@ -13,7 +13,7 @@ run: test_jt
 	./test_jt
 
 clean:
-	rm -rf test_jt test_trance test_xdsp test_acid out
+	rm -rf test_jt test_trance test_xdsp test_acid test_acid2 test_sbgrains out
 .PHONY: run clean
 
 # TRANCE port vs. the SDK's float original
@@ -35,8 +35,17 @@ test_xdsp: test_xdsp.c $(XLIB) ../eng/xdsp.h
 	$(CC) $(XFLAGS) -o $@ test_xdsp.c $(XLIB) -lm
 test_acid: test_acid.c ../eng/acid.c ../eng/xhost.c ../eng/xport.c ../eng/xhost.h $(XLIB) ../eng/xdsp.h ../engines/sdk/examples/acid/main.c
 	$(CC) $(XFLAGS) -o $@ test_acid.c ../eng/acid.c ../eng/xhost.c ../eng/xport.c $(XLIB) -lm
-ports: test_xdsp test_acid
+test_acid2: test_acid2.c ../eng/acid2.c ../eng/xhost.c ../eng/xport.c ../eng/xhost.h $(XLIB) ../eng/xdsp.h
+	$(CC) $(XFLAGS) -o $@ test_acid2.c ../eng/acid2.c ../eng/xhost.c ../eng/xport.c $(XLIB) -lm
+# SOUNDBOX's grains on the DSP (dspfx/sbgrains.c) against xd_grains_next, word for word
+FXD := ../../drum_machine/dsp/fx
+test_sbgrains: test_sbgrains.c ../dspfx/sbgrains.c $(XLIB) ../eng/xdsp.h $(FXD)/rev_core.h $(FXD)/dly_core.h $(DSPLIB)/cfint.h
+	$(CC) -O1 -g -DFX_HOST -I$(FXD) -I$(DSPLIB) -fsanitize=address,undefined -c ../dspfx/sbgrains.c -o sbgrains_host.o
+	$(CC) $(XFLAGS) -I$(FXD) -o $@ test_sbgrains.c sbgrains_host.o $(XLIB) -lm
+	rm -f sbgrains_host.o
+ports: test_xdsp test_acid test_acid2
 	mkdir -p out
 	./test_xdsp
 	./test_acid
+	./test_acid2
 .PHONY: ports

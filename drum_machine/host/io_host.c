@@ -126,6 +126,7 @@ int dm_rename(const char *a, const char *b)
     return rename(p, q);
 }
 
+void dm_fatal(const char *what, int code) { fprintf(stderr, "fatal: %s: %d\n", what, code); abort(); }
 void *dm_alloc(uint32_t n) { return malloc(n); }
 void dm_free(void *p) { free(p); }
 uint32_t dm_mem_free(void) { return 1u << 30; }

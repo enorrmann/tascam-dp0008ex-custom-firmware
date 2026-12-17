@@ -42,6 +42,11 @@
 #define QSPI_LED_QMR       0x8004          /* master, 16 bit, mode 0, baud 4 */
 #define QSPI_LED_QDLYR     0x1500
 #define QSPI_LED_QCR       0x5e00          /* BITSE DSCK, CS0 low */
+/* (1.59) the audio codec on CS2: the stock FUN_0000d35c set-up, queue start FUN_0000d4c0 (a register byte, then
+ * its value(s), the register auto-incremented) */
+#define QSPI_CODEC_QMR     0xa012          /* master, 8 bit, mode 0, baud 18 */
+#define QSPI_CODEC_QDLYR   0x1500
+#define QSPI_CODEC_QCR     0xdb00          /* CONT BITSE DSCK, CS2 low */
 
 /* ---- key matrix: 8 rows x 4 columns (FUN_0003314c, FUN_000337d8) ----
  * row select = 3 bits on GPIO1_OUT (bit0 -> 18, bit1 -> 12, bit2 -> 14),
@@ -65,6 +70,10 @@
 
 /* ---- audio output mute: GPIO_OUT bit 7, 1 = muted (FUN_0000d6cc) ---- */
 #define AUDIO_MUTE_BIT  (1UL << 7)
+/* ---- (1.59) the codec's input: GPIO_OUT bit 14 (channel A) / 17 (channel B), 1 = the built-in mic, 0 = the
+ *      INPUT jack (FUN_0000db10, the stock INPUT SETTING) ---- */
+#define MIC_A_BIT       (1UL << 14)
+#define MIC_B_BIT       (1UL << 17)
 /* ---- effects DSP reset: GPIO_OUT bit 5, 0 = held in reset (FUN_0000d2dc,
  *      loader FUN_ffe01300 writes GPIO_OUT = 0x380) ---- */
 #define DSP_RUN_BIT     (1UL << 5)

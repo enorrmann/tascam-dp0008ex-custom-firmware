@@ -4,10 +4,10 @@
 #include <string.h>
 #include "fltemac.h"
 
-#if defined(__mcoldfire__)
-flt_ladder_fn flt_ladder;            /* chosen at boot (fltemac_sel.c) */
-flt_mix_fn flt_mix;
-flt_svf_fn flt_svf;
+#if defined(__mcoldfire__) && !defined(CF_NO_EMAC)   /* (CF_NO_EMAC: the qemu benches' C-model runs) */
+flt_ladder_fn flt_ladder = flt_ladder_emac;   /* the EMAC loops (fltemac_cf.S), checked on the chip: OPTIMIZATIONS.md §2c */
+flt_mix_fn flt_mix = flt_mix_emac;
+flt_svf_fn flt_svf = flt_svf_emac;
 #else
 flt_ladder_fn flt_ladder = flt_ladder_c;   /* PC: the model */
 flt_mix_fn flt_mix = flt_mix_c;
@@ -17,8 +17,10 @@ flt_svf_fn flt_svf = flt_svf_c;
 typedef struct { uint32_t lo; int32_t hi; } acc_t;   /* signed 64-bit, 1/256 units */
 #define NEG_THIRD ((int32_t)-715827883)                 /* -1/3, Q31 */
 
-/* exact signed 32 x 32 -> 64 */
-static void smul(int32_t a, int32_t b, acc_t *r)
+/* exact signed 32 x 32 -> 64.  The acc_* helpers are inlined: the accumulator stays in registers (a call each was
+ * ~640 cycles, its acc_t on the SDRAM stack; the boot check spent 0.4 s in them: OPTIMIZATIONS.md §2b) */
+#define ACC_INL static inline __attribute__((always_inline))
+ACC_INL void smul(int32_t a, int32_t b, acc_t *r)
 {
     uint32_t ua = a < 0 ? 0u - (uint32_t)a : (uint32_t)a, ub = b < 0 ? 0u - (uint32_t)b : (uint32_t)b;
     uint32_t a0 = ua & 0xffff, a1 = ua >> 16, b0 = ub & 0xffff, b1 = ub >> 16;
@@ -33,7 +35,7 @@ static void smul(int32_t a, int32_t b, acc_t *r)
     r->hi = (int32_t)hi;
 }
 
-static void acc_mac(acc_t *acc, int32_t a, int32_t b)   /* += floor(a b / 2^23) */
+ACC_INL void acc_mac(acc_t *acc, int32_t a, int32_t b)   /* += floor(a b / 2^23) */
 {
     acc_t p;
     uint32_t lo;
@@ -45,13 +47,13 @@ static void acc_mac(acc_t *acc, int32_t a, int32_t b)   /* += floor(a b / 2^23) 
     acc->hi += hi + (acc->lo < lo);
 }
 
-static void acc_load(acc_t *acc, int32_t v)
+ACC_INL void acc_load(acc_t *acc, int32_t v)
 {
     acc->lo = (uint32_t)v << 8;
     acc->hi = v >> 24;
 }
 
-static int32_t acc_clr(acc_t *acc)                      /* floor(ACC / 256), cleared */
+ACC_INL int32_t acc_clr(acc_t *acc)                      /* floor(ACC / 256), cleared */
 {
     int32_t r = (int32_t)((acc->lo >> 8) | ((uint32_t)acc->hi << 24));
     acc->lo = 0;
@@ -151,14 +153,27 @@ void flt_mix_c(const int32_t *t, int32_t *mix, uint32_t m, int stereo,
 
 /* ---------------------------------------------------------------- */
 static uint32_t ck_rng = 12345;
-static uint32_t ck_rand(void)
+ACC_INL uint32_t ck_rand(void)                         /* xorshift32: good low bits, for ck_below's mask; inlined, one load and
+                                                         * one store of the state (a call was ~200 cycles from the SDRAM) */
 {
-    ck_rng = ck_rng * 1664525u + 1013904223u;
-    return ck_rng;
+    uint32_t x = ck_rng;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    ck_rng = x;
+    return x;
 }
-static int32_t ck_range(int32_t lim)                    /* -lim .. lim */
+ACC_INL uint32_t ck_below(uint32_t n)                    /* 0 .. n - 1 with no divide (divu.l: 35 cycles) */
 {
-    return (int32_t)(ck_rand() % (2u * (uint32_t)lim + 1)) - lim;
+    uint32_t m = n - 1, v;
+    if (!n) return ck_rand();
+    m |= m >> 1; m |= m >> 2; m |= m >> 4; m |= m >> 8; m |= m >> 16;
+    do v = ck_rand() & m; while (v >= n);              /* < 2 tries on average */
+    return v;
+}
+ACC_INL int32_t ck_range(int32_t lim)                    /* -lim .. lim */
+{
+    return (int32_t)ck_below(2u * (uint32_t)lim + 1) - lim;
 }
 
 #define CK_N 32
@@ -170,11 +185,11 @@ uint32_t flt_ladder_check(flt_ladder_fn f, uint32_t cases)
     for (c = 0; c < cases; c++) {
         struct flt_lad k;
         int32_t sa[4], sb[4], big = c & 1 ? 1 << 23 : 1 << 12;
-        uint32_t na, nb, m = 1 + ck_rand() % CK_N, i;
+        uint32_t na, nb, m = 1 + ck_below(CK_N), i;
         int acid = (int)(c >> 1 & 1);
-        k.g = (int32_t)(ck_rand() % 1700000000u) + 3000000;     /* G 0.0014 .. 0.79 */
-        k.ax = (int32_t)(ck_rand() % 1480000000u) + 100000000;  /* A/8 0.05 .. 0.74 */
-        k.c4 = -(int32_t)(ck_rand() % 76000000u);               /* -KB/128 0 .. -0.035 */
+        k.g = (int32_t)(ck_below(1700000000u)) + 3000000;     /* G 0.0014 .. 0.79 */
+        k.ax = (int32_t)(ck_below(1480000000u)) + 100000000;  /* A/8 0.05 .. 0.74 */
+        k.c4 = -(int32_t)(ck_below(76000000u));               /* -KB/128 0 .. -0.035 */
         k.c3 = (k.c4 / 32768) * (k.g / 65536);                   /* ~ c4 G, c4 G^2, c4 G^3 */
         k.c2 = (k.c3 / 32768) * (k.g / 65536);
         k.c1 = (k.c2 / 32768) * (k.g / 65536);
@@ -192,7 +207,7 @@ uint32_t flt_mix_check(flt_mix_fn f, uint32_t cases)
 {
     uint32_t bad = 0, c, i;
     for (c = 0; c < cases; c++) {
-        uint32_t m = 1 + ck_rand() % CK_N;
+        uint32_t m = 1 + ck_below(CK_N);
         int st = (int)(c & 1);
         int32_t gl = (int32_t)(ck_rand() & 0x7fffffff), gr = (int32_t)(ck_rand() & 0x7fffffff);
         int32_t dgl = ck_range(1 << 20), dgr = ck_range(1 << 20);
@@ -217,14 +232,14 @@ uint32_t flt_svf_check(flt_svf_fn f, uint32_t cases)
     for (c = 0; c < cases; c++) {
         struct flt_svf k;
         int32_t sa[2], sb[2], big = c & 8 ? 1 << 23 : 1 << 12;
-        uint32_t m = 1 + ck_rand() % CK_N;
+        uint32_t m = 1 + ck_below(CK_N);
         int type = (int)(c % 5);
-        int32_t h = (int32_t)(ck_rand() % 32000u) + 700;            /* Q15 */
+        int32_t h = (int32_t)(ck_below(32000u)) + 700;            /* Q15 */
         k.ax = h << 14;
         k.a2 = -(h << 14);
-        k.a1 = -(int32_t)(ck_rand() % (1u << 30));                  /* -h (k + g) / 4: to -1/2 */
-        k.g4 = (int32_t)(ck_rand() % 2000000000u) + 3000000;
-        k.ob = (int32_t)(ck_rand() % 805000000u);
+        k.a1 = -(int32_t)(ck_below((1u << 30)));                  /* -h (k + g) / 4: to -1/2 */
+        k.g4 = (int32_t)(ck_below(2000000000u)) + 3000000;
+        k.ob = (int32_t)(ck_below(805000000u));
         for (i = 0; i < 2; i++) sa[i] = sb[i] = ck_range(c & 16 ? 1 << 27 : 1 << 16);
         for (i = 0; i < 2 * CK_N; i++) ck_a[i] = ck_b[i] = ck_range(big);
         flt_svf_c(ck_a, m, sa, &k, type);

@@ -13,6 +13,8 @@
  *            master + DC + limiter + knee
  *   v        voices sounding: parts 1-3, drums;  e  the parts' engines;  pl  playing;  pg  the open page
  *   ov un    audio overloads / underruns (totals)
+ *   wb cap   the CPU guard (ui/app.c cpu_guard): the worst block of the second (render + post, % of its 1.45 ms),
+ *            the voices' budget (k cycles a block) and what the voices sounding take now at their engines' costs
  *   fx       the DSP module's report (dspfx_stats)
  *   late     the panel's row reads put off until the row settled (kernel 1.56: the panel task ran late), total
  *   k hb irq the kernel's audio profile (audio_prof, kernel 1.56): k the audio task's loop without SLOOP's render +
@@ -133,6 +135,27 @@ static void pc(const char *name, uint32_t us, uint32_t el)
     put(" %s%u.%u", name, (unsigned)(m / 10), (unsigned)(m % 10));
 }
 
+/* (port/plat.h sl_ep) " | eng NAME vb c ..." each engine that rendered in the second: voice-blocks and core cycles a
+ * voice-block; " phys blk run out" PHYS's phases in cycles a voice-block, its modes' cache hits / misses */
+static void eprof(void)
+{
+    static uint32_t t0[16], n0[16], ph0[SL_EP_N];
+    uint32_t t[16], n[16], ph[SL_EP_N], k, sep = 0;
+    sl_eprof(t, n, ph);
+    for (k = 0; k < 16u; k++) {
+        uint32_t dn = n[k] - n0[k], dt = t[k] - t0[k];
+        if (!dn)
+            continue;
+        put("%s %s %u c%u", sep++ ? "" : " | eng", sl_engine_name_i((int)k), (unsigned)dn, (unsigned)(dt * 16u / dn));
+        if (k == 10u) {                          /* PHYS (ENGI_PHYS) */
+            put(" phys blk%u run%u out%u hit%u miss%u", (unsigned)((ph[SL_EP_BLK] - ph0[SL_EP_BLK]) * 16u / dn),
+                (unsigned)((ph[SL_EP_RUN] - ph0[SL_EP_RUN]) * 16u / dn), (unsigned)((ph[SL_EP_OUT] - ph0[SL_EP_OUT]) * 16u / dn),
+                (unsigned)(ph[SL_EP_HIT] - ph0[SL_EP_HIT]), (unsigned)(ph[SL_EP_MISS] - ph0[SL_EP_MISS]));
+        }
+    }
+    memcpy(t0, t, sizeof t0), memcpy(n0, n, sizeof n0), memcpy(ph0, ph, sizeof ph0);
+}
+
 void cpulog_init(void)
 {
     uint32_t a, t;
@@ -144,8 +167,8 @@ void cpulog_init(void)
     cal = (uint32_t)(((uint64_t)(spin_n - a) * 1000000u) / (cpu_us() - t));
     t_last = cpu_us();
     s_last = spin_n;
-    put("=== SLOOP %s: cpu log, 1 line/s (ui/cpulog.c); free spins/s %u; loops %s (port/slk.h); half-band %s\r\n",
-        app_name, (unsigned)cal, slk_status, audio_hb_mode());
+    put("=== SLOOP %s: cpu log, 1 line/s (ui/cpulog.c); free spins/s %u; loops %s (port/slk.h)\r\n",
+        app_name, (unsigned)cal, slk_status);
 }
 
 void cpulog_ui(uint32_t us) { ui_us += us; }
@@ -169,6 +192,13 @@ static void context(char *b, size_t n, const char *page)
     if (l < n)
         snprintf(b + l, n - l, " %s pg %s punch %d tx %d", sl_playing() ? "PLAY" : "stop", page, sl_punch_on(),
                  sl_get(0, SL_GLOBAL | SL_G_TXSRC));
+}
+
+static uint32_t g_worst, g_cap;
+void cpulog_guard(uint32_t worst_pct, uint32_t cap)
+{
+    if (worst_pct > g_worst) g_worst = worst_pct;
+    g_cap = cap;
 }
 
 void cpulog_poll(uint32_t app_us, const char *page)
@@ -201,8 +231,11 @@ void cpulog_poll(uint32_t app_us, const char *page)
     put(" | v%d/%d/%d/%d e %s/%s/%s pl%d pg %s | ov%u un%u |", sl_voices(0), sl_voices(1), sl_voices(2),
         sl_voices(3), sl_engine_name(0), sl_engine_name(1), sl_engine_name(2), sl_playing(), page,
         (unsigned)audio_overloads, (unsigned)audio_underruns);
+    put(" wb%u cap%uk/%uk |", (unsigned)g_worst, (unsigned)(g_cap / 1000u), (unsigned)(sl_vcost_now() / 1000u));
+    g_worst = 0;
     dspfx_stats(fx, sizeof fx);
     put("%s", fx);
+    eprof();
     kprof(el);
     tasks(el);
     put("\r\n");
@@ -228,6 +261,7 @@ void cpulog_ctl(int ctl, int v, int id)
 void cpulog_init(void) {}
 void cpulog_ui(uint32_t us) { (void)us; }
 void cpulog_poll(uint32_t app_us, const char *page) { (void)app_us; (void)page; }
+void cpulog_guard(uint32_t worst_pct, uint32_t cap) { (void)worst_pct; (void)cap; }
 void cpulog_flush(void) {}
 void cpulog_ctl(int ctl, int v, int id) { (void)ctl; (void)v; (void)id; }
 #endif

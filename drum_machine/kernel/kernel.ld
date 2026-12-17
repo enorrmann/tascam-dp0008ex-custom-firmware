@@ -48,6 +48,8 @@ SECTIONS
      * long-word alignment (1.0 NOLOG: slow boot, hang on restart). */
     .bss ALIGN(_image_end, 16) (NOLOAD) : SUBALIGN(4) {
         _bss_start = .;
+        *(.bss.a16 .bss.a16.*)  /* first, at the 16-aligned start: SUBALIGN would undo their own alignment (16-byte multiples:
+                             * movem bursts a 16-byte SDRAM line, KBSS16) */
         *(.bss .bss.*)
         *(COMMON)
         . = ALIGN(4);

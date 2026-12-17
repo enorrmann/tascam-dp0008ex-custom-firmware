@@ -1,0 +1,59 @@
+---- DP-008EX kernel 1.56, 58 lines logged ----
+[    0.000] stock: TMR0 0017 TRR0 0396 -> 0703 ffff
+[    0.000] DP-008EX kernel 1.56
+[    0.000] FreeRTOS V11.3.3, FatFs R0.16
+[    0.000] stock: CS2 ffba 5f9f0016 2d68
+[    0.000] stock: IDE 00000000 00000000
+[    0.000] stock: GO 800003a0 GE df03efa9
+[    0.000] stock: GF d09f79f7
+[    0.000] stock: G1O 02800080 G1E 034e52f0
+[    0.000] stock: G1F 823f70f2
+[    0.000] stock: IMR ffffbfff PLL 92dbcc71
+[    0.000] ADCONFIG 0483 ADVALUE 0534
+[    0.000] pool 6016K @010000
+[    0.000] scheduler start
+[    0.869] dsp propio: 8408 B err 0 ack 1 237ms la
+[    1.090] audio s0: out 35 in 35
+[    1.091] audio: dsp ok -> dma
+[    1.174] audio: half-band emac (check 0)
+[    1.176] audio: IIS 6390 8190 8090 8090
+[    1.177]  EBU 00004034 DIN 0005002c
+[    1.179]  GLOB 17dc IEN 00000008
+[    1.180]  ISTAT 009015a1
+[    1.181]  DMA rt 00008180 cf 01 mp 41
+[    1.182]  D0 f0707fff s00 b512
+[    1.183]  D1 e0087fff s02 b280
+[    1.185]  irq 73/73 und 9344
+[    1.186]  err d0 t0 k0
+[    1.275] dspfx rt 2948B 88ms ok
+[    1.275] dspfx snd irq3360 st0
+[    1.471] dspfx lat 781fr 18ms mute-1
+[    1.471] dspfx runtime ok st0 rx0
+[    1.700] fx reverb 7068B 211ms ok
+[    1.703] SD: FMCFG 00380f0f INT 00000a00
+[    1.707] sdh: CMD8 r0 1aa
+[    1.845] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[    1.845] SD: SS32G 62333952 sect
+[    1.847] CMD6 q mA200 sop8003 sel1 v0
+[    1.848] CMD6 c mA200 sop8003 sel1 v0
+[    1.848] sdh: High Speed, 35 MHz
+[    1.872] P1 tipo 0b 63+8385867
+[    1.872] FS: FAT32 @63, 32 KB/clu
+[    1.873] SD: escritura solo en 63..8385887
+[    1.919] AUDIO.LOG: OK
+[    3.085] fltemac probe 20000000 fallas ladder 0 
+[    3.085] app start
+[    4.272] sdh: ACMD23 ok (64 blocks)
+[    4.328] usbprobe: calibration, 3973 bytes
+[   15.883] FS: desmontada
+[   15.884] SD: escritura solo en 0..0
+[   15.936] SD: FMCFG 00390202 INT 00000a00
+[   15.940] sdh: CMD8 r0 1aa
+[   15.958] sdh: OCR c0ff8000 RCA aaaa 62333952 sec
+[   15.958] SD: SS32G 62333952 sect
+[   15.960] CMD6 q mA200 sop8003 sel1 v0
+[   15.961] CMD6 c mA200 sop8003 sel1 v0
+[   15.961] sdh: High Speed, 35 MHz
+[   15.963] P1 tipo 0b 63+8385867
+[   15.963] FS: FAT32 @63, 32 KB/clu
+[   15.964] SD: escritura solo en 63..8385887

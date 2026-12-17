@@ -6,6 +6,7 @@
 void cpulog_init(void);                              /* before audio_start: calibrates the free-time counter */
 void cpulog_ui(uint32_t us);                         /* time spent redrawing */
 void cpulog_poll(uint32_t app_us, const char *page); /* UI loop: a line a second, to the card every 10 s */
+void cpulog_guard(uint32_t worst_pct, uint32_t cap);   /* the CPU guard: the worst block (%), the voices' cycles */
 void cpulog_flush(void);                             /* what is pending, to the card */
 void cpulog_ctl(int ctl, int v, int id);             /* control ctl at v set parameter id (or -1: a level / master) */
 #endif

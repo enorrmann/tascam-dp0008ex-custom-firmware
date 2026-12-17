@@ -50,6 +50,13 @@ int main(void)
         bad += cf_umulsh(a, b, s) != (uint32_t)(u >> s);
         bad += cf_smulsh((int32_t)a, (int32_t)b, s) != (int32_t)(((int64_t)(int32_t)a * (int32_t)b) >> s);
         bad += cf_usmulsh(a, (int32_t)b, s) != (int32_t)(((int64_t)(uint64_t)a * (int32_t)b) >> s);
+        {                                             /* cf_smulshz: towards zero, s 1..32 */
+            int64_t p = (int64_t)(int32_t)a * (int32_t)b;
+            unsigned sz = 1u + s % 32u;
+            int32_t z = (int32_t)(p < 0 ? -((-p) >> sz) : p >> sz);
+            bad += cf_smulshz((int32_t)a, (int32_t)b, sz) != z || cf_smulshz((int32_t)a, (int32_t)b, 16) !=
+                   (int32_t)(p < 0 ? -((-p) >> 16) : p >> 16);
+        }
         bad += cf_sge((int32_t)a, (int32_t)b, c, d) != ((int64_t)(int32_t)a * (int32_t)b >= (int64_t)c * d);
         {                                             /* cf_smac64, cf_add64, cf_sh64: a sum of 3 + a constant */
             int32_t h = 0, k = (int32_t)rnd() >> (rnd() % 32u);
@@ -77,11 +84,25 @@ int main(void)
         sh = (int32_t)(rnd() % 65537u) - 32768;
         bad += cf_mulq15((int32_t)a, sh) != (int32_t)(((int64_t)(int32_t)a * sh) >> 15);
     }
-    put_u("cfint.h 64-bit products and sums, cf_udiv64, cf_mulq15 = 64-bit C, ", n);
+    put_u("cfint.h 64-bit products and sums, cf_smulshz, cf_udiv64, cf_mulq15 = 64-bit C, ", n);
     put_u(" runs: differ ", bad);
     bench_puts("\n");
+    {                                                 /* cf_lines: 0..8 lines between 16-aligned buffers */
+        static uint8_t src[160] __attribute__((aligned(16))), dst[160] __attribute__((aligned(16)));
+        uint32_t k, nl, lb = 0;
+        for (nl = 0; nl <= 8u; nl++) {
+            for (k = 0; k < 160u; k++)
+                src[k] = (uint8_t)rnd(), dst[k] = 0x5a;
+            cf_lines(dst, src, nl);
+            for (k = 0; k < 160u; k++)
+                lb += dst[k] != (k < 16u * nl ? src[k] : 0x5a);
+        }
+        put_u("cfint.h cf_lines = byte copy: differ ", lb);
+        bench_puts("\n");
+        bad += lb;
+    }
     e = cf_check(20000);
-    put_u("cfint.h EMAC (cf_q31, cf_q31x2, cf_q15, cf_q30, cf_esmul64, cf_esmulsh, cf_esmac64, cf_esdot2/3, cf_imac2x2, cf_imac2s, cf_imulx2/3) = C models, cf_check(20000): differ ", e);
+    put_u("cfint.h EMAC (cf_q31, cf_q31p, cf_q31x2, cf_q15, cf_q30, cf_esmul64, cf_esmulsh, cf_esmulshz, cf_esmac64, cf_esdot2/3, cf_imac2x2, cf_imac2s, cf_imul2, cf_imulx2/3) = C models, cf_check(20000): differ ", e);
     put_u(", unsupported ", emac_sim_unsupported);
     bench_puts("\n");
     return bad || e || emac_sim_unsupported;

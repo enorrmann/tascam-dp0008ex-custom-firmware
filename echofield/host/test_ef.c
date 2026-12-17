@@ -9,7 +9,7 @@
 #include <math.h>
 #include "ef.h"
 #include "params.h"
-#include "fxapi.h"
+#include "fxsim.h"
 #include "adpcm.h"
 
 #define BLK_BYTES 132u
@@ -19,17 +19,7 @@
 char _image_end[4], _bss_end[4];
 extern const struct fx_module fx_module;
 
-/* the DSP's pools: B 17 KB first, then A 72 KB (rt.c alloc) */
-static uint32_t used_a, used_b;
-static void *pool_alloc(uint32_t n)
-{
-    n = (n + 3) & ~3u;
-    if (used_b + n <= 17408) { used_b += n; return calloc(1, n); }
-    if (used_a + n <= 73728) { used_a += n; return calloc(1, n); }
-    fprintf(stderr, "DSP pool full: %u bytes (A %u B %u)\n", n, used_a, used_b);
-    return 0;
-}
-static uint32_t pool_avail(void) { return 73728 - used_a; }
+static struct fx_sim sim;                  /* the DSP runtime's host (fxsim.h) */
 
 static int16_t *decode_efs(const uint8_t *efs, uint32_t frames)
 {
@@ -68,7 +58,6 @@ int main(int argc, char **argv)
     int16_t *out;
     int32_t lr[512], send[512], v[P_COUNT], prev[2] = {0, 0}, acc[2] = {0, 0}, y0[2] = {0, 0}, y1[2] = {0, 0};
     int16_t fxv[FXP_N];
-    struct fx_host h;
     int preset, i;
     double secs, sumsq = 0, wet = 0, wsend = 0;
     FILE *dump;
@@ -103,9 +92,9 @@ int main(int argc, char **argv)
     if (getenv("EF_BYPASS")) c->dbg_bypass = (uint32_t)atoi(getenv("EF_BYPASS"));   /* bit 0 tape, 1 filter, 2 send fx */
     ef_init();
     ef_set_source(&src);
-    h.fs = 22050; h.div = 2; h.alloc = pool_alloc; h.avail = pool_avail; h.pool_a = 73728; h.pool_b = 17408;
-    if (fx_module.init(&h)) { printf("FAIL module init\n"); return 1; }
-    printf("DSP pools: A %u of 73728, B %u of 17408\n", used_a, used_b);
+    fx_sim_init(&sim, 2);
+    if (fx_module.init(&sim.h)) { printf("FAIL module init\n"); return 1; }
+    printf("DSP pools: A %u of %u, B %u of %u\n", sim.ua, FX_SIM_POOL_A, sim.ub, FX_SIM_POOL_B);
     for (k = 0; k < FXP_N; k++) fxv[k] = -1;
     total = (uint32_t)(secs * EF_SR);
     out = calloc(total * (44100u / EF_SR), 4);

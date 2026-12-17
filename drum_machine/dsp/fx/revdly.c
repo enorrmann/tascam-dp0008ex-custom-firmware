@@ -21,7 +21,7 @@ static const char routes[] = "parallel|serial";
 
 __attribute__((section(".fxhdr"), used))
 const struct fx_module fx_module = {
-    FX_MAGIC, FX_API, "revdly", (uint32_t)_image_end, (uint32_t)_bss_end, NP, FXH_SEND_A | FXH_SEND_B, 2,
+    FX_MAGIC, FX_API, "revdly", FX_ADDR(_image_end), FX_ADDR(_bss_end), NP, FXH_SEND_A | FXH_SEND_B | FXH_BLOCK, 2,
     {
         { "Route", 0, 1, 0, FXU_LIST, 0, routes },
         RV_PARAMS("R.Type", "R.Size", "R.Damp", "R.Width", "R.PreDly", "R.Level", "R.LPF",
@@ -33,10 +33,12 @@ const struct fx_module fx_module = {
 };
 
 static int32_t serial;
+static int32_t *dwk;                       /* host->work after the reverb's: the delay's block out */
 
 static int init(const struct fx_host *h)
 {
     serial = 0;
+    dwk = h->work + 3 * FX_BLOCK;
     if (rv_init(h, fx_module.p + P_RV0)) return -1;     /* small lines: pool B first */
     return dl_init(h, fx_module.p + P_DL0);              /* the rest, one block */
 }
@@ -48,16 +50,16 @@ static void set_param(uint32_t id, int32_t v)
     else dl_set(id - P_DL0, v);
 }
 
-static void process(const int32_t *in, int32_t *out, uint32_t n)
+static void process(const int32_t *in, int32_t *out, uint32_t n)   /* by blocks: the delay, then the reverb */
 {
-    while (n--) {
-        int32_t rl, rr, dl, dr, rin = in[0];
-        dl_run(in[1], in[1], &dl, &dr);
-        if (serial) rin += (dl + dr) >> 1;
-        rv_run(rin, &rl, &rr);
-        out[0] = rl + dl;
-        out[1] = rr + dr;
-        in += 2;
-        out += 2;
+    uint32_t k;
+    for (k = 0; k < n; k++) {               /* the delay takes the R send (mono), the reverb the L */
+        rv_x[k] = in[2 * k];
+        dwk[2 * k] = dwk[2 * k + 1] = in[2 * k + 1];
     }
+    dl_block(dwk, dwk, n);
+    if (serial)
+        for (k = 0; k < n; k++) rv_x[k] += (dwk[2 * k] + dwk[2 * k + 1]) >> 1;
+    rv_block(out, n);
+    for (k = 0; k < 2 * n; k++) out[k] += dwk[k];
 }

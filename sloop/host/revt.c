@@ -5,9 +5,9 @@
 #include <string.h>
 #include <math.h>
 #define FX_HOST
-#include "fxapi.h"
+#include "fxsim.h"
 #include "sloopfx.c"
-static void *al(uint32_t n) { return calloc(1, n); }
+static struct fx_sim sim;                  /* the DSP runtime's host (fxsim.h) */
 static int32_t clampi(int32_t x, int32_t a, int32_t b) { return x < a ? a : x > b ? b : x; }
 /* SLOOP's reverb, 44.1 kHz, no modulation of line 0 (the module's is at the same rate: a small difference) */
 static const uint16_t RL[4] = {1559, 1931, 2389, 2791}, RA[2] = {556, 441};
@@ -28,11 +28,10 @@ static void sloop_rev(int32_t in, int32_t g, int32_t lpk, int32_t *yl, int32_t *
 }
 int main(int c, char **v)
 {
-    struct fx_host h = {0};
     int32_t G = 17000 + 90 * 104, LPK = 32767 - 60 * 200, amp = 8000, k;
     double f = 262, e44[16] = {0}, e22[16] = {0}, s44[16] = {0}, s22[16] = {0};
-    h.fs = 22050; h.div = 2; h.alloc = al;
-    fx_module.init(&h);
+    fx_sim_init(&sim, 2);
+    if (fx_module.init(&sim.h)) return 1;
     { int32_t a = 32767 - LPK; a = (a * a) >> 15; fx_module.set_param(P_RLPK, 32767 - a); }
     fx_module.set_param(P_RG, G); fx_module.set_param(P_DMIX, 0);
     for (k = 0; k < 44100 * 2; k++) {

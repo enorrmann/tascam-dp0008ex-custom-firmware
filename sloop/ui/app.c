@@ -24,6 +24,9 @@
 #include <stdarg.h>
 #include <string.h>
 #include "kernel.h"
+#include "sloop_api.h"
+/* (port/plat.h SL_PT: the engines' time, sl_ep) the profiling clock, 16 core cycles a tick */
+uint16_t sl_pt(void) { return prof_t(); }
 #include "uikit.h"
 #include "sys.h"
 #include "audio.h"
@@ -263,8 +266,10 @@ static void fx_poll(void)
 }
 
 /* ---------------------------------------------------------------- audio */
-static uint32_t ld_us, ld_frames;
-static volatile uint32_t ld_pct, app_us;   /* app_us: render + post, us since boot (the CPU log) */
+/* the engine's load (render + post) in 0.1 % of a block's time (32 frames, 1.45 ms): the mean over 200 ms and the
+ * worst block in it (PORTING.md rule 8: a dropout is late blocks, the mean hides them) */
+static uint32_t ld_us, ld_frames, ld_blk_us, ld_maxw;
+static volatile uint32_t ld_pm, ld_max, ld_windows, app_us;   /* app_us: render + post, us since boot (the CPU log) */
 
 static void render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
 {
@@ -275,41 +280,79 @@ static void render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
         uint32_t done = 0;
         while (done < frames) {
             uint32_t n = frames - done > 128u ? 128u : frames - done;
-            sl_render(lr + 2u * done, nosend, n);
+            sl_render(lr + 2u * done, nosend, 0, n);
             done += n;
         }
         if (send) memset(send, 0, frames * 8u);
     } else
-        sl_render(lr, send, frames);
-    t0 = cpu_us() - t0;
-    ld_us += t0;
-    app_us += t0;
-    if ((ld_frames += frames) >= SL_FS / 5u) {
-        ld_pct = ld_us * 100u / (ld_frames * 10000u / (SL_FS / 100u));
-        ld_us = ld_frames = 0;
-    }
+        sl_render(lr, send, frames <= AUDIO_AUX_N ? audio_aux : 0, frames);   /* (32 at half rate) */
+    ld_blk_us = cpu_us() - t0;
 }
 
 static void post_cb(int32_t *lr, uint32_t frames, void *ctx)
 {
-    uint32_t t0 = cpu_us();
+    uint32_t t0 = cpu_us(), us, pm;      /* counted with the render: the guard sees the whole engine */
     (void)ctx;
     sl_post(lr, frames);
-    t0 = cpu_us() - t0;
-    ld_us += t0;
-    app_us += t0;
+    us = ld_blk_us + (cpu_us() - t0);
+    ld_us += us;
+    app_us += us;
+    pm = frames ? us * (SL_FS / 100u) / (frames * 10u) : 0;    /* us / (frames / FS s) in 0.1 % */
+    if (pm > ld_maxw) ld_maxw = pm;
+    if ((ld_frames += frames) >= SL_FS / 5u) {
+        ld_pm = ld_us * (SL_FS / 100u) / (ld_frames * 10u);
+        ld_max = ld_maxw;
+        ld_us = ld_frames = ld_maxw = 0;
+        ld_windows++;
+    }
 }
 
-/* the CPU guard: fewer voices over 88 % (the audio drops out at 100 %), back one a second under 70 % */
+/* the CPU guard, every 200 ms window, by cycles (core/voice.c voice_cost_cap: a note that does not fit gives up
+ * a voice at its note-on, before the block runs late). The voices may take what the rest leaves of a block's
+ * time: 85 % of the block less the rest's mean (render + post less the engines, measured: sl_vcost_update) less
+ * the window's spread (worst block - mean: the note-ons, the drums, the sequencer's steps). The kernel's
+ * half-band and the interrupts take ~10 % more. Down at once, up by a quarter a window; a dropout cuts it by a
+ * quarter more. Each engine's voice at its measured cost (sl_vcost_update) */
+#define BLK_CYC ((uint32_t)(140000000ull * 32u / SL_FS))   /* a block of 32 frames: 203 174 cycles */
+static uint32_t guard_cap, guard_worst;
 static void cpu_guard(void)
 {
-    static uint32_t last, up_t;
-    static uint32_t budget = 8;
-    uint32_t p = ld_pct;
-    if (uptime_ms() - last < 200) return;
-    last = uptime_ms();
-    if (p > 88 && budget > 2) { budget--; sl_shed(budget); up_t = last; }
-    else if (p < 70 && budget < 8 && last - up_t > 1000) { budget++; sl_shed(budget); up_t = last; }
+    static uint32_t seen, xr_seen, t_last;
+    uint32_t w = ld_windows, und = audio_underruns, now = uptime_ms(), el, eng, mean, worst, base, spread, want;
+    if (w == seen) return;
+    seen = w;
+    el = now - t_last;
+    t_last = now;
+    eng = sl_vcost_update();
+    if (!el || el > 1000u) return;                     /* (the first window, or the UI was held up: next one) */
+    mean = ld_pm;
+    worst = ld_max;
+    if (worst > guard_worst) guard_worst = worst;
+    eng = (uint32_t)((uint64_t)eng * 1000u / ((uint64_t)el * 140000u));   /* the engines, 0.1 % of the time */
+    base = mean > eng ? mean - eng : 0;
+    spread = worst > mean ? worst - mean : 0;
+    if (spread > 250u) spread = 250u;
+    want = 850u > base + spread ? 850u - base - spread : 0;
+    if (want < 120u) want = 120u;                      /* (at least a light voice or two; one always sounds) */
+    want = want * (BLK_CYC / 1000u);
+    {                                                  /* GRAIN's load, the last resort: one GRAIN voice is never given
+                                                        * up, so when the worst block still runs over (or dropped out)
+                                                        * its grains thin out; back up slowly once there is room */
+        uint32_t gc = sl_grain_cap_get(), gm = sl_grain_cap_max();
+        if (und != xr_seen || worst > 900u)
+            gc -= gc / 4u;
+        else if (worst < 750u && gc < gm)
+            gc += (gm - gc) / 8u + 1u;
+        sl_grain_cap(gc);
+    }
+    if (und != xr_seen) {                              /* a dropout: below what played */
+        uint32_t v = sl_vcost_now();
+        xr_seen = und;
+        if (v && v < want) want = v;
+        want -= want / 4u;
+    }
+    guard_cap = !guard_cap || want < guard_cap ? want : guard_cap + (want - guard_cap) / 4u;
+    sl_vcap(guard_cap);
 }
 
 /* ---------------------------------------------------------------- files */
@@ -393,6 +436,12 @@ static void samples_load(void)
     r = kf_read(F_SAMPLES, b, n);
     if (r != (int)n) { memset(b, 0, n); notice("no " F_SAMPLES); return; }
     U.smp_ok = 1;
+    {                                    /* GRAIN's samples, decoded once (eng_grain.c smp_pcm: no decoding in the audio) */
+        void *pcm = pool_alloc(sl_pcm_len());
+        if (!pcm) { notice("grain: no memory"); return; }
+        ui_progress("SLOOP", "grain...", 0, 1);
+        sl_pcm_build(pcm);
+    }
 }
 
 static void proj_path(char *b, int n, int k) { snprintf(b, (size_t)n, DIR "/PROJ%02d.SLP", k + 1); }
@@ -678,7 +727,7 @@ static void title(void)
     static uint32_t seen, when;
     static const char *const TRK[4] = {"T1", "T2", "T3", "DR"};
     char b[TEXT_COLS + 1], snd[12];
-    unsigned l = (unsigned)ld_pct;
+    unsigned l = (unsigned)((ld_max + 5u) / 10u);   /* the worst block of the last 200 ms, % */
     uint32_t bad = audio_overloads + audio_underruns;
     int t = sl_sel(), k;
     if (bad != seen) { seen = bad; when = uptime_ms(); }
@@ -1076,6 +1125,8 @@ void app_main(void)
         msgs_poll();
         steps_poll();
         autosave();
+        cpulog_guard(guard_worst / 10u, guard_cap);
+        guard_worst = 0;
         cpulog_poll(app_us, page()->name);
         if (U.note[0] && uptime_ms() - U.note_t > 1500) { U.note[0] = 0; U.dirty = 1; }
         if (!sys_get_event(&e, U.dirty ? 5 : 20)) continue;

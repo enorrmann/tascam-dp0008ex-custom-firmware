@@ -181,14 +181,10 @@ static void generate(void)
     }
 }
 
-static int32_t grains_only(int32_t in)             /* delay, reverb: the DSP's (xh_fx_send) */
-{
-    xd_tape_write(&tape, in);
-    return P.grain_mix > 0 ? mx(xd_grains_next(&grains, &tape), P.grain_mix) : 0;
-}
-
 static void sb_fx(struct xeng_fx *o)
 {
+    o->mod = "sbgrains";                    /* revdly + the grain cloud (dspfx/sbgrains.c) */
+    o->rd = 1;
     o->serial = 1;
     o->rev_size = xh_rev_size(reverb.decay);
     o->rev_damp = 40;
@@ -220,7 +216,10 @@ static void render(int16_t *out, int n)
     int v, i, any = 0;
     generate();
     guard_voices();
-    if (!xh_int_fx) xh_fx_send(P.reverb_mix, P.delay_mix);
+    if (!xh_int_fx) {                       /* the DSP's "sbgrains": its reverb, delay and the grains (the third send) */
+        xh_fx_send(P.reverb_mix, P.delay_mix);
+        xh_fx_aux(P.grain_mix);
+    }
     mod = xd_lfo_next(&lfo);
     for (v = 0; v < VOICES; v++) {
         voice_t *x = &voice[v];
@@ -259,7 +258,7 @@ static void render(int16_t *out, int n)
             y = xd_softclip(s + (wet_prev + wet_now) / 2);
         } else {
             wet_prev = wet_now;
-            wet_now = xh_int_fx ? fx((half + s) / 2) : grains_only((half + s) / 2);
+            wet_now = xh_int_fx ? fx((half + s) / 2) : 0;
             y = xd_softclip(s + wet_prev);
         }
         out[i] = (int16_t)m31(y, 30000 << 7);

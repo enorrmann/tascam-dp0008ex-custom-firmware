@@ -20,6 +20,15 @@ for eng in range(12):
         SC.append((f"e{eng}p{pre}", [str(eng), str(pre), "0"], {"SECS": "1"}))
     SC.append((f"e{eng}chord", [str(eng), "1", "0"], {"SECS": "1", "CHORD": "2", "SENDS": "40,40,60"}))
     SC.append((f"e{eng}mono", [str(eng), "2", "1"], {"SECS": "1"}))
+for pre in range(8):                                # GRAIN: every preset as a chord (grains, reverse grains, the load cap)
+    SC.append((f"grain{pre}", ["8", str(pre), "0"], {"SECS": "2", "CHORD": "2", "SENDS": "40,40,60"}))
+SC.append(("grain_hi", ["8", "6", "0"], {"SECS": "2", "CHORD": "2", "PSET": "67:24"}))          # PTCH +24: the load cap
+SC.append(("grain_rev", ["8", "4", "0"], {"SECS": "2", "CHORD": "2", "PSET": "69:127,65:20"}))  # RAND 127, short grains
+SC.append(("grain_lo", ["8", "5", "0"], {"SECS": "2", "PSET": "67:-24,68:127"}))               # PTCH -24, SPRD 127
+for e in (5, 10):                                   # VOICE and PHYS: every preset
+    for pre in range(int(subprocess.run([exe, str(e), "0", "0", "/dev/null"], env=dict(os.environ, NPRESETS="1"),
+                                        capture_output=True, text=True).stdout or 0)):
+        SC.append((f"e{e}all{pre}", [str(e), str(pre), "0"], {"SECS": "1", "CHORD": "2"}))
 for kit in range(0, 12, 3):
     SC.append((f"kit{kit}", ["0", "0", "0"], {"SECS": "2", "DRUMS": "1", "KIT": str(kit), "SENDS": "30,50,50"}))
 

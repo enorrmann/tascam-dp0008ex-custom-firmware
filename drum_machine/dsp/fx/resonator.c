@@ -24,7 +24,7 @@ static const char chords[] = "unison|octave|fifth|major|minor|sus4|maj7|min7|dom
 
 __attribute__((section(".fxhdr"), used))
 const struct fx_module fx_module = {
-    FX_MAGIC, FX_API, "resonator", (uint32_t)_image_end, (uint32_t)_bss_end, NP, FXH_SEND_A, 1,
+    FX_MAGIC, FX_API, "resonator", FX_ADDR(_image_end), FX_ADDR(_bss_end), NP, FXH_SEND_A | FXH_BLOCK, 1,
     {
         { "Root",   0, 11, 9, FXU_LIST, 0, roots },
         { "Octave", 1, 6, 3, FXU_NONE, 0, 0 },
@@ -56,6 +56,8 @@ struct comb { int16_t *b; uint32_t w, p8; int32_t lp, gl, gr; int on; };
 static struct comb cv[NV];
 static int32_t par[NP], fb, k, gain, dcl, dcr, dck;
 static uint32_t dv;
+static int32_t *work;                  /* host->work: the block's mono input */
+static void (*io)(void);
 
 static void update(void)
 {
@@ -88,6 +90,8 @@ static int init(const struct fx_host *h)
 {
     int i;
     dv = h->div;
+    work = h->work;
+    io = h->io;
     dck = lp1_coef(30, dv);
     for (i = 0; i < NV; i++) {
         cv[i].b = (int16_t *)h->alloc(CL * 2);
@@ -105,41 +109,57 @@ static void set_param(uint32_t id, int32_t v)
     update();
 }
 
+/* a comb over the block, its state in locals (the combs do not feed each other: the same words as a frame at a
+ * time); x[k] the input, o[2 k], o[2 k + 1] summed into */
+__attribute__((noinline)) static void comb_run(struct comb *c, const int32_t *x, int32_t *o, uint32_t n)
+{
+    int16_t *b = c->b, *e = b + CL, *w = b + c->w, *r0;
+    const int32_t *xe = x + n;
+    uint32_t ip = c->p8 >> 8;
+    int32_t fr = (int32_t)(c->p8 & 255), lp = c->lp, kk = k, ff = fb, gl = c->gl, gr = c->gr;
+    r0 = c->w >= ip ? w - ip : w + CL - ip;
+    do {
+        int32_t y = *r0, d, f;
+        d = ((r0 == b ? e[-1] : r0[-1]) - y) * fr;
+        y += (d + ((d >> 31) & 255)) >> 8;                   /* to zero */
+        lp += ((y - lp) * kk + 16384) >> 15;                 /* to nearest: follows y down to 0 */
+        f = lp * ff;                                         /* feedback rounded towards zero: rings out to silence */
+        f = ((f + ((f >> 31) & 32767)) >> 15) + *x++;
+        if ((uint32_t)(f + 2) <= 4u) f = 0;                  /* dead band (|f| < 3): no limit cycle at low rates */
+        *w++ = (int16_t)sat16(f);
+        if (w == e) w = b;
+        if (++r0 == e) r0 = b;
+        o[0] += mq15(y, gl);
+        o[1] += mq15(y, gr);
+        o += 2;
+    } while (x != xe);
+    c->w = (uint32_t)(w - b);
+    c->lp = lp;
+}
+
+/* a block (FXH_BLOCK): the combs one after the other, a look at the link after each (~150 cycles a frame each) */
 static void process(const int32_t *in, int32_t *out, uint32_t n)
 {
-    while (n--) {
-        int32_t x = (in[0] + in[1]) >> 3, ol = 0, orr = 0, i;
-        for (i = 0; i < NV; i++) {
-            struct comb *c = &cv[i];
-            uint32_t ip, fr, r0, r1;
-            int32_t y;
-            if (!c->on) continue;
-            ip = c->p8 >> 8; fr = c->p8 & 255;
-            r0 = c->w >= ip ? c->w - ip : c->w + CL - ip;
-            r1 = r0 ? r0 - 1 : CL - 1;
-            {
-                int32_t d = (c->b[r1] - c->b[r0]) * (int32_t)fr;
-                y = c->b[r0] + (d >= 0 ? d >> 8 : -((-d) >> 8));
-            }
-            {
-                c->lp += ((y - c->lp) * k + 16384) >> 15;   /* to nearest: follows y down to 0 */
-            }
-            {   /* feedback rounded towards zero: rings out to silence */
-                int32_t f = c->lp * fb;
-                f = f >= 0 ? f >> 15 : -((-f) >> 15);
-                f += x;
-                if (f < 3 && f > -3) f = 0;            /* dead band: no limit cycle at low rates */
-                c->b[c->w] = (int16_t)sat16(f);
-            }
-            if (++c->w >= CL) c->w = 0;
-            ol += mq15(y, c->gl);
-            orr += mq15(y, c->gr);
-        }
+    int32_t *x = work, i;
+    uint32_t j;
+    if (n > 24) {                          /* (44.1 kHz: two halves, the looks at the link closer) */
+        process(in, out, 24);
+        in += 48, out += 48, n -= 24;
+    }
+    for (j = 0; j < n; j++) {
+        x[j] = (in[2 * j] + in[2 * j + 1]) >> 3;
+        out[2 * j] = out[2 * j + 1] = 0;   /* (out may be in: read first) */
+    }
+    for (i = 0; i < NV; i++) {
+        if (!cv[i].on) continue;
+        comb_run(&cv[i], x, out, n);
+        io();
+    }
+    for (j = 0; j < n; j++) {
+        int32_t ol = out[2 * j], orr = out[2 * j + 1];
         dcl += ((ol - dcl) * dck) >> 15;   /* DC blocker (a comb rings at 0 Hz too) */
         dcr += ((orr - dcr) * dck) >> 15;
-        out[0] = mq15(sat16(ol - dcl), gain);
-        out[1] = mq15(sat16(orr - dcr), gain);
-        in += 2;
-        out += 2;
+        out[2 * j] = mq15(sat16(ol - dcl), gain);
+        out[2 * j + 1] = mq15(sat16(orr - dcr), gain);
     }
 }

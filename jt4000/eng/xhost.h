@@ -56,6 +56,11 @@ extern volatile uint8_t xh_int_fx;
  * levels go to it (else only the knobs' sends) and a keyed engine's send B
  * carries xh_ctl (the module's control word, 16-bit) instead of audio */
 extern volatile uint8_t xh_own_fx;
+/* the link's third send (kernel 1.58 FXH_MUX, a module of the engine's own that takes it): the output x this level
+ * (Q24 0..1) into xh_auxp[] (the app's render callback points it at the kernel's audio_aux, 0 = none), frame by
+ * frame across the render's calls */
+void xh_fx_aux(int32_t q24);
+extern int32_t *volatile xh_auxp;
 extern volatile int16_t xh_ctl;
 /* for the engines' fx(): an xd_reverb decay (Q24) as R.Size (0..100), a
  * time in 16 kHz samples (Q16) in ms, a gain (Q24) in % */

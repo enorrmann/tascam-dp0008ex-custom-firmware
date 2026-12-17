@@ -101,6 +101,99 @@ CF_INLINE void hb_up_emac(uint32_t *dst, const uint32_t *h, uint32_t m)
 static inline void hb_up_emac(uint32_t *dst, const uint32_t *h, uint32_t m) { hb_up_c(dst, h, m); }
 #endif
 
+/* (1.59) Down: 44.1 kHz to 22.05 kHz (the codec's input at half rate, audio.c audio_input_*), the same filter
+ * read the other way.  The taps in Q15: the centre 16384 (0.5), the odd ones the up's Q14 values (each half its
+ * weight there), so the sum is 32768: unity at DC.  Packed stereo in and out, as the up.
+ *
+ *   hb_down_c(dst, h, m)     the C model: m output frames from h[0 .. 2 m + HB_DH - 1]; dst[i] is centred on
+ *                            h[2 i + HB_DH / 2]: the input's 15 frames of delay (0.34 ms at 44.1 kHz).  The caller
+ *                            keeps the last HB_DH frames (and an odd one left over) for the next call
+ *   hb_down_emac(dst, h, m)  the same on the EMAC: MAC.W on the packed halves, L into ACC0 and R into ACC1, 17
+ *                            MACs a channel; integer mode for the call, the caller's MACSR restored
+ *   hb_down_check(runs)      the EMAC form against the model (0 = the same): BOOTCHECK at boot (CHECK=1 builds)
+ *
+ * The sum's bound: 32768 x (16384 + 2 x 17107) < 2^31, the same in the model's int32 and in the accumulator. */
+#define HB_DH    (4 * HB_N - 2)                  /* input history before the new frames: 30 */
+#define HB_DC    16384                           /* the centre tap, Q15 */
+
+CF_INLINE int32_t hb_dround(int32_t a) { return cf_sat16((a + 16384) >> 15); }
+
+/* one channel's output from x(0) .. x(30) */
+#define HB_DOWN(x) hb_dround(HB_DC * x(15) + HB_C0 * (x(14) + x(16)) + HB_C1 * (x(12) + x(18)) + \
+                             HB_C2 * (x(10) + x(20)) + HB_C3 * (x(8) + x(22)) + HB_C4 * (x(6) + x(24)) + \
+                             HB_C5 * (x(4) + x(26)) + HB_C6 * (x(2) + x(28)) + HB_C7 * (x(0) + x(30)))
+
+static inline void hb_down_c(uint32_t *dst, const uint32_t *h, uint32_t m)
+{
+    uint32_t i;
+    for (i = 0; i < m; i++, h += 2) {
+#define HB_L(k) ((int32_t)h[k] >> 16)
+#define HB_R(k) ((int32_t)(int16_t)h[k])
+        int32_t l = HB_DOWN(HB_L), r = HB_DOWN(HB_R);
+#undef HB_L
+#undef HB_R
+        dst[i] = ((uint32_t)l << 16) | ((uint32_t)r & 0xffffu);
+    }
+}
+
+#if CF_EMAC
+/* one tap: the packed word at frame k, its upper half (L) into ACC0, its lower (R) into ACC1, times c */
+#define HB_DTAP(k, c, hc) "move.l " #k "*4(%[p]),%%d0\n\t" \
+                          "EM_MACW %%d0, u, %[" #c "], " #hc ", 0\n\t" \
+                          "EM_MACW %%d0, l, %[" #c "], " #hc ", 1\n\t"
+CF_INLINE void hb_down_emac(uint32_t *dst, const uint32_t *h, uint32_t m)
+{
+    const uint32_t k01 = ((uint32_t)HB_C0 << 16) | ((uint32_t)HB_C1 & 0xffffu);
+    const uint32_t k23 = ((uint32_t)HB_C2 << 16) | ((uint32_t)HB_C3 & 0xffffu);
+    const uint32_t k45 = ((uint32_t)HB_C4 << 16) | ((uint32_t)HB_C5 & 0xffffu);
+    const uint32_t k67 = ((uint32_t)HB_C6 << 16) | ((uint32_t)HB_C7 & 0xffffu);
+    const uint32_t kc = (uint32_t)HB_DC << 16;
+    uint32_t old, i;
+    __asm__ volatile(CF_EMAC_INC "EM_RDMACSR %0\n\tEM_MACSRI 0\n\tEM_TOACCI 0, 0\n\tEM_TOACCI 0, 1" : "=d"(old));
+    for (i = 0; i < m; i++, h += 2) {
+        const uint32_t *p = h;
+        int32_t l, r;
+        __asm__ volatile(CF_EMAC_INC
+                         HB_DTAP(0, k67, l) HB_DTAP(2, k67, u) HB_DTAP(4, k45, l) HB_DTAP(6, k45, u)
+                         HB_DTAP(8, k23, l) HB_DTAP(10, k23, u) HB_DTAP(12, k01, l) HB_DTAP(14, k01, u)
+                         HB_DTAP(15, kc, u)
+                         HB_DTAP(16, k01, u) HB_DTAP(18, k01, l) HB_DTAP(20, k23, u) HB_DTAP(22, k23, l)
+                         HB_DTAP(24, k45, u) HB_DTAP(26, k45, l) HB_DTAP(28, k67, u) HB_DTAP(30, k67, l)
+                         "EM_MOVCLR 0, %[l]\n\t"
+                         "EM_MOVCLR 1, %[r]"
+                         : [l] "=&d"(l), [r] "=&d"(r)
+                         : [p] "a"(p), [k01] "r"(k01), [k23] "r"(k23), [k45] "r"(k45), [k67] "r"(k67), [kc] "r"(kc)
+                         : "d0", "memory");
+        l = hb_dround(l);
+        r = hb_dround(r);
+        dst[i] = ((uint32_t)l << 16) | ((uint32_t)r & 0xffffu);
+    }
+    __asm__ volatile(CF_EMAC_INC "EM_MACSR %0" : : "d"(old));
+}
+#undef HB_DTAP
+#else
+static inline void hb_down_emac(uint32_t *dst, const uint32_t *h, uint32_t m) { hb_down_c(dst, h, m); }
+#endif
+
+/* the down's EMAC form against its model, random blocks and the extremes: the words that differ */
+static inline uint32_t hb_down_check(uint32_t runs)
+{
+    static uint32_t h[HB_DH + 64], a[32], b[32];
+    uint32_t s = 0x9E3779B9u, bad = 0, n, i, k;
+    for (n = 0; n < runs; n++) {
+        for (i = 0; i < HB_DH + 64; i++) {
+            s ^= s << 13, s ^= s >> 17, s ^= s << 5;
+            h[i] = (n & 3u) ? s : (n & 4u ? 0x80008000u : 0x7fff7fffu) ^ (s & 0x000f000fu);
+        }
+        k = 1u + n % 32u;
+        hb_down_c(a, h, k);
+        hb_down_emac(b, h, k);
+        for (i = 0; i < k; i++)
+            bad += a[i] != b[i];
+    }
+    return bad;
+}
+
 /* runs random blocks (full-scale and small values), the EMAC form against the model: the words that differ */
 static inline uint32_t hb_check(uint32_t runs)
 {

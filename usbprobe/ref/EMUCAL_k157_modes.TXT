@@ -1,0 +1,102 @@
+# usbprobe calibration: PLLCR 92dbcc71, boot 2900 ms
+boot_ms        2900 ms # uptime when the app starts (kernel boot, SD init, mount)
+sd_read_1      351 us # sd_read of that many blocks, one call
+sd_read_8      886 us # sd_read of that many blocks, one call
+sd_read_64     4399 us # sd_read of that many blocks, one call
+libc_bad       0 fails # memcpy/memset/memcmp against byte loops, offsets 0-15 x 0-15, lengths 0-80 (must be 0)
+memcpy_1k_us   35 us # memcpy 1 KB SDRAM to SDRAM, both on a line (byte loop before 1.57 aligned: longs)
+memcpy_1k_a4_us 55 us # memcpy 1 KB, both long-aligned, off the line
+memcpy_1k_odd_us 300 us # memcpy 1 KB, source odd, destination even (bytes)
+memset_1k_us   18 us # memset 1 KB SDRAM, long-aligned
+memcmp_1k_us   113 us # memcmp of 1 KB equal, SDRAM, long-aligned
+dma_rd_l_us    45 us # DMA 1 KB SDRAM to SRAM1, long transfers
+dma_rd_line_us 21 us # DMA 1 KB SDRAM to SRAM1, line transfers (16 B)
+dma_rd_ls_us   23 us # DMA 1 KB SDRAM to SRAM1, source lines, destination longs
+dma_wr_l_us    38 us # DMA 1 KB SRAM1 to SDRAM, long transfers
+dma_wr_line_us 18 us # DMA 1 KB SRAM1 to SDRAM, line transfers
+dma_cp_l_us    75 us # DMA 1 KB SDRAM to SDRAM, long transfers
+dma_cp_line_us 30 us # DMA 1 KB SDRAM to SDRAM, line transfers
+dma_rd_line_bwc1_us 23 us # DMA 1 KB SDRAM to SRAM1, lines, BWC 001 (yields to the core: dma_copy's)
+dma_cp_line_bwc1_us 32 us # DMA 1 KB SDRAM to SDRAM, lines, BWC 001
+dma_cp_l_bwc1_us 86 us # DMA 1 KB SDRAM to SDRAM, longs, BWC 001
+cpu_rd_us      29 us # memcpy 1 KB SDRAM to SRAM1 (the CPU, movem lines)
+cpu_wr_us      20 us # memcpy 1 KB SRAM1 to SDRAM (the CPU, movem lines)
+dma_bad        0 flags # 1 timeout, 2 bus error, 4 SRAM1 copy differs, 8 SDRAM copy differs (must be 0)
+cpu_sdram_idle_us 404 us # 1000 SDRAM loads by the CPU, the DMA idle
+dmacopy_bad    0 flags # kernel dma_copy: 1 wait, 2/4/8 a copy differs, 16 tickets, 32 bus errors, 64 jobs (must be 0)
+dmacopy_queue_us 258 us # the CPU queueing 4 copies (102 KB): what dma_copy costs the caller
+dmacopy_total_us 4770 us # until all are in place (interrupts on, DMA_SHARE)
+dmacopy_fast_96k_us 2168 us # dma_copy_ex 96 KB SDRAM to SDRAM, DMA_FAST, to the end
+dmacopy_fast_bad 0 flags # 1 wait, 8 the copy differs (must be 0)
+cpu_sdram_dma_us 1351 us # the same while a DMA copies SDRAM to SDRAM by lines, BWC 000 (the DMA first)
+cpu_sdram_dma_bwc1_us 782 us # the same, BWC 001 (the core first: MPARK park on core)
+loop           5.6 cyc # the loop alone (move.l a2,a0; subq.l; bne.w): cycles a pass, the baseline
+tpf            1.0 cyc # tpf (the 1-cycle filler)
+nop            3.5 cyc # nop (waits for the pipeline)
+add            1.0 cyc # add.l Dn,Dn
+addi           2.0 cyc # addi.l #imm32,Dn (6 bytes)
+lsl            1.0 cyc # lsl.l Dn,Dn
+mulw           4.0 cyc # mulu.w Dn,Dn
+mull           4.0 cyc # muls.l Dn,Dn
+divw           20.0 cyc # divu.w Dn,Dn
+divl           35.0 cyc # divu.l Dn,Dn
+reml           35.0 cyc # remu.l Dn,Dw:Dx
+bra            2.0 cyc # bra.s taken (forward) + the tpf it skips is not run
+bne_nt         2.0 cyc # bne.w forward, not taken (predicted)
+beq_t          3.5 cyc # beq.w forward, taken (mispredicted)
+bsr            46.4 cyc # bsr.w + rts
+jsr            46.4 cyc # jsr (An) + rts
+macl           1.5 cyc # mac.l (EMAC) back to back
+macw           1.5 cyc # mac.w back to back
+mac_ld_sram    2.0 cyc # mac.l with a load, SRAM
+mac_ld_sdram   24.2 cyc # mac.l with a load, SDRAM
+mac_movclr     5.0 cyc # mac.l then movclr.l (the pair)
+mac_movacc     5.0 cyc # mac.l then move.l acc0 (the pair)
+mac4_movclr    8.5 cyc # 4 mac.l then movclr.l (one group)
+rd_sram_l      2.0 cyc # load long, SRAM0
+rd_sram_w      3.0 cyc # load word, SRAM0
+rd_sram_dep    3.0 cyc # load long SRAM0 + add using it (the pair)
+rd_sdram_l     24.2 cyc # load long, SDRAM, same address
+rd_sdram_w     22.2 cyc # load word, SDRAM
+rd_sdram_b     22.2 cyc # load byte, SDRAM
+rd_sdram_seq   24.2 cyc # load long, SDRAM, sequential
+rd_sdram_dep   24.2 cyc # load long SDRAM + add using it (the pair)
+rd_sdram_s1k   24.2 cyc # load long SDRAM, 1 KB stride (+ lea)
+rd_sdram_s4k   24.2 cyc # load long SDRAM, 4 KB stride (+ lea)
+lea            1.5 cyc # lea d16(An),An (for the strides)
+movem_sram     5.0 cyc # movem.l of 4 longs, SRAM0
+movem_sdram    36.3 cyc # movem.l of 4 longs, SDRAM
+movem_sdram_mis 91.9 cyc # movem.l of 4 longs, SDRAM, across a 16-byte line
+movem_sdram_12 105.0 cyc # movem.l of 12 longs, SDRAM, from a line (3 lines)
+movem_sdram_12m4 160.6 cyc # movem.l of 12 longs, SDRAM, from 4 mod 16 (2 whole lines inside)
+movem_sdram_wr 30.2 cyc # movem.l of 4 longs to SDRAM, on a line
+movem_sdram_wr_mis 72.6 cyc # movem.l of 4 longs to SDRAM, across a line
+cp_sdram_l     40.3 cyc # copy a long SDRAM to SDRAM, move.l (An)+,(An)+
+cp_sdram_movem 66.3 cyc # copy 4 longs SDRAM to SDRAM by movem, on lines
+wr_sram_l      3.0 cyc # store long, SRAM0, back to back
+wr_sdram_l     18.1 cyc # store long, SDRAM, back to back
+wr_sdram_seq   18.1 cyc # store long, SDRAM, sequential
+wr_sdram_w     18.1 cyc # store word, SDRAM
+wr_sdram_sp4   18.0 cyc # store long SDRAM + 4 adds (the group: the write buffer)
+wr_sdram_sp16  17.9 cyc # store long SDRAM + 16 adds (the group)
+wr_rd_sdram    42.9 cyc # store then load SDRAM (the pair)
+rmw_sdram      42.3 cyc # add.l Dn,(An) SDRAM
+rmw_sram       4.3 cyc # add.l Dn,(An) SRAM0
+rd_mbar_w      12.0 cyc # read word, MBAR (TCN0)
+rd_mbar2_l     12.0 cyc # read long, MBAR2 (GPIO_READ)
+wr_mbar2_l     8.0 cyc # write long, MBAR2 (GPIO_OUT, its own value)
+blk4k          1.0 cyc # add.l, 4 KB of code from SDRAM, warm (I-cache hits): cycles an instruction
+blk16k         4.3 cyc # add.l, 16 KB of code from SDRAM (each 16-byte line misses): cycles an instruction
+blk16k_line    34.5 cyc # the same, cycles a 16-byte line
+blk_sram       1.2 cyc # add.l, 512 bytes of code copied to SRAM0: cycles an instruction
+sd_read_1_after 452 us # sd_read of that many blocks, one call
+sd_read_8_after 883 us # sd_read of that many blocks, one call
+sd_read_64_after 4369 us # sd_read of that many blocks, one call
+lcd_flush_full_us 111 us # lcd_flush, every chunk changed: the CPU (compare, copy, queue)
+lcd_frame_async_us 1863 us # the same until the last byte is out (QSPI interrupt, 1960 us polled before)
+lcd_frame_irqs 40 irqs # QSPI interrupts for that frame
+lcd_flush_same_us 53 us # lcd_flush with nothing changed (the compare: 649 us before, a byte memcmp)
+tcn0_per_ms    8718 counts # TIMER0 counts a ms of cpu_us (8750 expected)
+poll_per_ms    324 loops # that loop's passes a ms (cpu_us + TCN0 reads)
+audio_blk_hz   44076 Hz # audio DMA blocks x 128 frames a second of cpu_us (44100 expected)
+audio_frames_s 43947 frames # audio_frames a second (the render rate)

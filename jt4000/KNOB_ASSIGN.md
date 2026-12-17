@@ -62,6 +62,7 @@ en sus páginas).
 | JT-4000 | ✓ | — (es la referencia: PAN) | |
 | TRANCE | ✓ | ✓ (`lfo>cut` = lfo amt) | Sin filtro analógico. `f release` propio (antes era el release de amplitud, como en el SDK). |
 | ACID | 7/8 cutoff / resonance ✓ (sin envolvente de amplitud); 1–6 mezcla | pendiente: echo, drive, slide time, hat dly, hat length, hat tone | Debería ir: REV 3 cutoff, 4 resonance, 5 env mod, 8 slide time; `decay` (envolvente del filtro) en el fader 2. |
+| ACID2 | 1–5 niveles (bass1, bass2, kick, snare, hat), 6 kick duck, 7/8 cutoff de cada bajo ✓ | ✓ 1/2 drive y echo, snare tune / tone | Dos bajos y snare 606. Pads 1–5: mute de cada parte. Páginas: BASS1, BASS2, DRUMS, STEPS; METRO = SEQ, EQ = MIX. |
 | SPORE | cutoff / resonance en 4/5, decay en 6; 7/8 libres | pendiente | Cutoff / resonance deberían ir en 7/8 (o REV 3/4). |
 | GROOVE | niveles ✓; 7/8 libres | pendiente: `bass cutoff` en REV 6 | El filtro del bajo: REV 3. |
 | RUNGLER | del motor ✓; 7/8 libres | pendiente: `filter res` en REV 5 | Resonance: REV 4. |
@@ -78,7 +79,7 @@ El modelo del filtro analógico del simulador del SDK (`xd_ana`, en
 `eng/xdsp.c`) queda solo en los motores cuyo único cutoff / resonance es
 ese filtro: CHOIR, DRONE, GATEHOUSE, SOUNDBOX, STRUM, WAVETABLE y ZAPBOX,
 en una forma más barata de las mismas ecuaciones (cinco productos en un
-acumulador por muestra). ACID, BIOSWARM, GROOVE, OVERRIDE, RUNGLER, SPEAK,
+acumulador por muestra). ACID, ACID2, BIOSWARM, GROOVE, OVERRIDE, RUNGLER, SPEAK,
 SPORE y TRANCE no lo tienen (`xsdk.dry`, `XENG_NO_FILTER`): suenan con sus
 propios filtros. El motor JT-4000 tiene su propio ladder (`dsplib`) y no
 se toca.
