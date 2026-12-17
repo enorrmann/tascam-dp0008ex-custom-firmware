@@ -1,2 +1,4 @@
 # build output (every project, and out/build)
 build/
+# reference files the tests use (models, captures, chip calibrations): kept locally, not in git
+ref/
