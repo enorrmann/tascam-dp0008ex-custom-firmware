@@ -8,7 +8,7 @@
 #include "board.h"
 
 #define KERNEL_NAME     "DP-008EX kernel"
-#define KERNEL_VERSION  "2.4"
+#define KERNEL_VERSION  "2.5"
 
 /* a zeroed buffer on a 16-byte SDRAM line (size a multiple of 16): movem.l bursts a line, a buffer across lines
  * does not burst at all: 91.9 cycles for 4 longs, not 36.3 (usbprobe movem_sdram_mis). kernel.ld puts .bss.a16 first in .bss. */

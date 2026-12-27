@@ -1,7 +1,7 @@
 # kernel tools/rtsram.py: the scheduler in the SRAM this port leaves free
 #
-# sram       4952 B free,   4044 B to the kernel
-# sram1x      372 B free,      0 B to the kernel
+# sram       4604 B free,   4044 B to the kernel
+# sram1x      280 B free,      0 B to the kernel
 # sram1hi     720 B free,    716 B to the kernel
 # sram1       816 B free,    532 B to the kernel
 # sram1m       16 B free,      0 B to the kernel

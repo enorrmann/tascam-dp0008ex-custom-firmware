@@ -636,6 +636,7 @@ that only compiles is not. They come from measurements on the unit
 | EMAC macros + their qemu model | `drum_machine/kernel/dsplib/emac.inc`, `drum_machine/kernel/tools/emacsim/` |
 | A complete port done this way | `echofield/core/fxk.h` (models), `fx_cf.S` / `fx_emac.S`, `grain_cf.S` / `grain_emac.S`, `fxk_check.c` (CHECK=1 boot check), `tools/bench/` |
 | The rate in one place, the shared cache, the worst-block guard | `echofield/core/efrate.h`, `echofield/core/engine.c` (`render_grains`), `echofield/ui/app.c` (`cpu_guard`) |
+| The sample editor in a port: reader, preview ring, what is made | `looper/ui/wave.c`, `looper/core/engine.c` (`preview_ring`), `looper/ui/import.c` (`do_render`), `kernel/include/seditui.h` |
 | Measurements, clocks, memory map | `drum_machine/ARCHITECTURE.md` §5 |
 | The CPU log by section, with what was playing | `sloop/ui/cpulog.c` (`make image LOG=1`, `/CPU.LOG`) |
 | Hot data of a large core moved to SRAM by tool | `sloop/tools/hotdata.py`, `sloop/Makefile` (`sl0.elf`, `hot.txt`) |

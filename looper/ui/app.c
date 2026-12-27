@@ -14,7 +14,8 @@
  *   UN/REDO     the selected track's take before, and back; while recording: the take dropped
  *   HOME        jog = bars to record, <<| |>> = tempo       F1 TAP   F2 CLICK   F3 BARS   F4 SONG
  *   TRACK EDIT  the SAMPLE page: the selected track's loop made from a WAV (F1) or its take: length, tempo, pitch, range,
- *               reversed (F3), gain; F4 makes it, in the background (ui/import.c)
+ *               reversed (F3), gain; F4 makes it, in the background (ui/import.c).  Again: the kernel's sample editor (seditui.h)
+ *               on it: the outline, the loop's start, end, bars, tempo, volume and seam, heard; AUTO finds them
  *   EQ          the INSERT page: the selected track's own effect (core/insfx.c), its values; F1 on / off, F4 FREEZE: the
  *               loop made with the effect in it, in the background, and the effect's CPU free
  *   TUNER  the VOICE TUNE page: the input's note, and the input put on the notes of a scale (core/tune.c)
@@ -40,6 +41,7 @@
 #include "sample.h"
 #include "tune.h"
 #include "import.h"
+#include "seditui.h"
 #include "mfx.h"
 #include "cpulog.h"
 #include "app.h"
@@ -62,12 +64,12 @@ static struct {
     uint8_t tune, tkey, tscale, tspeed, tamt, tref;   /* tspeed: TSPEED[]; tref: 430 + Hz */
 } S;
 
-enum { SCR_HOME, PG_METRO, PG_INPUT, PG_MON, PG_SAMPLE, PG_TUNE, PG_INS, SCREENS };
+enum { SCR_HOME, PG_METRO, PG_INPUT, PG_MON, PG_SAMPLE, PG_TUNE, PG_INS, PG_WAVE, SCREENS };
 enum { R_TEMPO, R_LOOPS, R_BEATS, R_CLICK, R_CLVL, R_COUNTIN, R_BARS, R_SRCA, R_SRCB, R_FMT, R_GAINA, R_GAINB, R_THR, R_MON, R_MLVL, R_MSEND, R_SFIT, R_SBARS, R_SA, R_SB, R_SPITCH, R_SGAIN, R_TUNE, R_TKEY, R_TSCALE, R_TSPEED, R_TAMT, R_TREF, R_INS, R_IP1, R_IP6 = R_IP1 + 5, R_FRZ };
 #define TSPEEDS 8
 static const uint16_t TSPEED[TSPEEDS] = { 0, 10, 20, 40, 80, 150, 250, 400 };   /* ms */
 static const char NOTE[12][3] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-static const uint8_t ROW0[SCREENS] = { 0, R_TEMPO, R_SRCA, R_MON, R_SFIT, R_TUNE, R_INS }, ROWN[SCREENS] = { 0, 7, 6, 3, 6, 6, 8 };
+static const uint8_t ROW0[SCREENS] = { 0, R_TEMPO, R_SRCA, R_MON, R_SFIT, R_TUNE, R_INS, 0 }, ROWN[SCREENS] = { 0, 7, 6, 3, 6, 6, 8, 0 };
 
 static struct {
     uint8_t screen, sel, shift;           /* shift: ASSIGN held */
@@ -77,6 +79,8 @@ static struct {
     uint32_t probe;                       /* the codec probe's rows logged (audio.h audio_probe_n) */
 #endif
     uint8_t edited;                       /* the SAMPLE page: not made yet */
+    uint8_t hush;                         /* 1 + the track the editor's preview sounds in the place of */
+    uint8_t then, wave;                   /* 1 + the track whose import the editor follows; it is in: open it */
     uint8_t dirty, set_dirty, song_dirty, fx_wait;
     uint32_t changed, note_t, sig, ld_show, ld_t, storage_gen, peak_t;
     char note[TEXT_COLS + 1];
@@ -162,7 +166,7 @@ static const char *const MON_NAME[3] = { "off", "auto", "on" };
 
 static void gains(int t)
 {
-    lp_t[t].mute = song.t[t].mute;
+    lp_t[t].mute = song.t[t].mute || U.hush == t + 1;
     lp_gains(t, ctl_value(CTL_FADER(t)), song.t[t].pan, ctl_value(CTL_REV(t)));
 }
 static void values(void)
@@ -332,7 +336,11 @@ static int tempo(int bpm10, int beats)
 /* ---------------------------------------------------------------- the pages' rows */
 #define ED (&edits[U.sel])
 static uint32_t ed_rate(void) { return ED->rate ? ED->rate : LP_SR; }
-static uint32_t to_ms(uint32_t fr) { uint32_t r = ed_rate(); return fr / r * 1000u + fr % r * 1000u / r; }
+static int32_t to_ms(int32_t f)
+{
+    uint32_t r = ed_rate(), fr = (uint32_t)(f < 0 ? -f : f), m = fr / r * 1000u + fr % r * 1000u / r;
+    return f < 0 ? -(int32_t)m : (int32_t)m;
+}
 static uint32_t to_fr(uint32_t ms) { uint32_t r = ed_rate(); return ms / 1000u * r + ms % 1000u * r / 1000u; }
 static int recording(void);
 static int fits_all(void)                 /* how the loops follow the tempo: 0 repitch, 1 stretch, 2 not all the same */
@@ -369,8 +377,8 @@ static int row_get(int id)
     case R_MSEND:   return S.mon_send;
     case R_SFIT:    return ED->fit;
     case R_SBARS:   return bars_step(ED->bars) - 1;
-    case R_SA:      return (int)to_ms(ED->a);
-    case R_SB:      return (int)to_ms(ED->b);
+    case R_SA:      return to_ms(ED->a);
+    case R_SB:      return to_ms(ED->b);
     case R_SPITCH:  return ED->pitch;
     case R_SGAIN:   return ED->gain == SM_AUTO ? 25 : ED->gain;
     case R_TUNE:    return S.tune;
@@ -399,7 +407,7 @@ static int row_min(int id)
     }
 }
 static const int16_t ROW_MAX_[] = { LP_BPM_MAX, 1, LP_MAXBEATS, 2, 127, 2, LP_RECSTEPS, IN_MODE_N - 1, IN_MODE_N - 1, 3, 24, 24, THR_N, 2, 127, 127, FIT_SONG, LP_RECSTEPS - 1, 0, 0, 12, 25, 1, 11, TN_SCALES - 1, TSPEEDS - 1, 100, 20, MFX_N - 1, 0, 0, 0, 0, 0, 0, 1 };
-static int row_max(int id) { return id >= R_IP1 && id <= R_IP6 ? ins_end(id, 1) : id == R_SA ? row_get(R_SB) - 2 : id == R_SB ? (int)to_ms(ED->frames) : ROW_MAX_[id]; }
+static int row_max(int id) { return id >= R_IP1 && id <= R_IP6 ? ins_end(id, 1) : id == R_SA ? row_get(R_SB) - 2 : id == R_SB ? to_ms((int32_t)ED->frames) : ROW_MAX_[id]; }
 
 static void row_text(int id, char *b, int n)
 {
@@ -429,7 +437,7 @@ static void row_text(int id, char *b, int n)
     case R_MON:     snprintf(v, sizeof v, "%s", MON_NAME[x]); break;
     case R_SFIT:    snprintf(v, sizeof v, "%s", FIT[x]); break;
     case R_SBARS:   snprintf(v, sizeof v, "%d", 1 << x); break;
-    case R_SA: case R_SB: snprintf(v, sizeof v, "%d.%03d s", x / 1000, x % 1000); break;
+    case R_SA: case R_SB: snprintf(v, sizeof v, "%s%d.%03d s", x < 0 ? "-" : "", (x < 0 ? -x : x) / 1000, (x < 0 ? -x : x) % 1000); break;
     case R_SPITCH:  snprintf(v, sizeof v, "%+d", x); break;
     case R_SGAIN:   if (x == 25) snprintf(v, sizeof v, "auto"); else snprintf(v, sizeof v, "%+d dB", x); break;
     case R_TUNE:    snprintf(v, sizeof v, "%s", x ? "ON" : "off"); break;
@@ -487,8 +495,8 @@ static void row_set(int id, int x)
     switch (id) {
     case R_SFIT:    ED->fit = (uint8_t)x; return;
     case R_SBARS:   ED->bars = (uint16_t)(1u << x); return;
-    case R_SA:      ED->a = to_fr((uint32_t)x); return;
-    case R_SB:      ED->b = x >= row_max(id) ? ED->frames : to_fr((uint32_t)x); return;
+    case R_SA:      ED->a = (int32_t)to_fr((uint32_t)x); ED->exact = 0; return;
+    case R_SB:      ED->b = (int32_t)(x >= row_max(id) ? ED->frames : to_fr((uint32_t)x)); return;
     case R_SPITCH:  ED->pitch = (int8_t)x; return;
     case R_SGAIN:   ED->gain = (int8_t)(x == 25 ? SM_AUTO : x); return;
     case R_TEMPO:   tempo(x, song.beats); return;
@@ -821,7 +829,11 @@ static void sample_draw(void)
     if (imp_busy(&k, &pct)) {
         if (k < 0) snprintf(t, sizeof t, "DEFRAG %d%%", pct);
         else snprintf(t, sizeof t, "T%d MAKING... %d%%", k + 1, pct);
-    } else snprintf(t, sizeof t, "T%d %s%s", U.sel + 1, ED->from ? ED->name : "SAMPLE", U.edited ? " *" : "");
+    } else {
+        char n[20];
+        snprintf(n, sizeof n, "T%d %s%s", U.sel + 1, ED->from ? ED->name : "SAMPLE", U.edited ? " *" : "");
+        snprintf(t, sizeof t, "%-18s%s", n, ED->from ? "1/2" : "");
+    }
     ui_title(t);
     if (ED->from) ui_list_draw(&U.list[PG_SAMPLE], 1, row_item, 0);
     else gfx_printf(0, 3, imp_busy(&k, 0) && k == U.sel ? "a WAV coming in" : "no loop: F1 a WAV");
@@ -1138,7 +1150,7 @@ static int other_bars(void)
 {
     take_t *k = &song.t[U.sel].cur;
     uint32_t sid = k->sid;
-    if (ED->fit != FIT_REPITCH || ED->from != FROM_TAKE || ED->id != k->id || ED->a || ED->b != ED->frames || ED->rev || ED->gain ||
+    if (ED->fit != FIT_REPITCH || ED->from != FROM_TAKE || ED->id != k->id || ED->a || ED->b != (int32_t)ED->frames || ED->rev || ED->gain ||
         !take_ok(k->len, ED->bars, k->beats)) return 0;
     k->bars = ED->bars;
     k->fit = FIT_REPITCH;
@@ -1167,9 +1179,10 @@ static void sample_key(int k)
     switch (k) {
     case K_F1:
         if (busy_track()) return;
-        if (!browse_pick(path, sizeof path)) return;
+        if (!(k = browse_pick(path, sizeof path))) return;
         if (busy_track()) return;
         imp_file(U.sel, path);
+        U.then = k == 2 ? (uint8_t)(U.sel + 1) : 0;
         U.edited = 0;
         return;
     case K_F2: if (ED->from && !imp_busy(0, 0)) edit_defaults(U.sel), U.edited = 1; return;
@@ -1186,6 +1199,7 @@ static void imports(void)                 /* what the background task made, into
     U.dirty = 1;
     if (d.err) {
         if (d.how == AD_VER) V.fail |= (uint8_t)(1u << d.t);
+        else U.then = 0;
         notice("%s", d.err);
         return;
     }
@@ -1213,6 +1227,7 @@ static void imports(void)                 /* what the background task made, into
         gains(d.t);
         load(d.t);
         notice("T%d: %u bars", d.t + 1, (unsigned)d.k.bars);
+        if (d.e && U.then == d.t + 1) U.wave = U.screen == PG_SAMPLE && U.sel == d.t, U.then = 0;
     }
     delay_ms(12);                         /* (the old file is still being read) */
     disk_trash(d.t, old.id);
@@ -1278,6 +1293,35 @@ static void ins_key_(int k)
     }
 }
 
+/* the kernel's sample editor on what the selected track's loop is made from */
+static int wave_idle(void) { idle(); return sys_storage_gen() != U.storage_gen; }
+static void wave_key(const struct panel_event *e)
+{
+    if (e->code == K_ASSIGN || (e->code == K_STOP && e->type == EV_PRESS)) common_event(e);
+}
+static void wave_hush(int on)             /* the track itself is silent while its new loop is heard */
+{
+    int t = on ? U.sel : U.hush - 1;
+    U.hush = on ? (uint8_t)(t + 1) : 0;
+    if (t >= 0) gains(t);
+}
+static void wave_screen(void)
+{
+    int k, ch, t = U.sel;
+    if (busy_track()) return;
+    if (E->armed == t) { notice("T%d: armed", t + 1); return; }
+    U.screen = PG_WAVE;
+    k = wave_edit(t, &ch, wave_idle, wave_key, wave_hush);
+    U.screen = k == K_HOME ? SCR_HOME : PG_SAMPLE;
+    U.sel = (uint8_t)t;
+    U.dirty = 1;
+    if (ch) U.edited = 1;
+    if (k == SEDIT_NOMEM) notice("no memory: inserts");
+    else if (k == SEDIT_GONE && sys_storage_gen() == U.storage_gen) notice("card error");
+    else if (k == K_MENU) system_menu();
+    else if (k == K_F4) { if (U.edited) sample_make(); else notice("nothing changed"); }
+}
+
 static void event(const struct panel_event *e)
 {
     int step = U.shift ? 1 : 10;
@@ -1291,6 +1335,7 @@ static void event(const struct panel_event *e)
         case K_PHANTOM: audio_input_probe(); notice("codec probe: 3 s"); return;   /* (log builds: audio.h, the rows in CPU.LOG) */
 #endif
         case K_TRACK_EDIT:
+            if (U.screen == PG_SAMPLE && ED->from && !imp_busy(0, 0)) { wave_screen(); return; }
             U.screen = U.screen == PG_SAMPLE ? SCR_HOME : PG_SAMPLE;
             edit_of(U.sel);
             U.edited = 0;
@@ -1429,6 +1474,7 @@ void app_main(void)
             }
         }
         idle();
+        if (U.wave) { U.wave = 0; wave_screen(); continue; }
         if (!sys_get_event(&e, U.dirty ? 5 : 15)) continue;
         U.dirty = 1;
         event(&e);

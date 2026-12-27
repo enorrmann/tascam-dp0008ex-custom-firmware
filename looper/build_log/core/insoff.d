@@ -1,6 +1,7 @@
 build_log/core/insoff.o: core/insoff.c \
- ../drum_machine/kernel/include/libc/string.h core/lp.h core/lpsec.h \
- core/insoff.h core/sample.h core/../../padloop/core/mfxcf.c \
+ ../drum_machine/kernel/include/libc/string.h core/lp.h \
+ ../drum_machine/kernel/dsplib/sedit.h core/lpsec.h core/insoff.h \
+ core/sample.h core/../../padloop/core/mfxcf.c \
  core/../../padloop/core/mfxcf.h core/../../padloop/core/mfx_wire.h \
  core/../../padloop/core/plrate.h core/../../padloop/core/plsec.h \
  core/../../padloop/core/plmath.h ../drum_machine/kernel/dsplib/cfint.h \
@@ -10,6 +11,7 @@ build_log/core/insoff.o: core/insoff.c \
  ../padloop/core/mfx_wire.h
 ../drum_machine/kernel/include/libc/string.h:
 core/lp.h:
+../drum_machine/kernel/dsplib/sedit.h:
 core/lpsec.h:
 core/insoff.h:
 core/sample.h:

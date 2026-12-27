@@ -20,6 +20,10 @@ what it wrote on the card and what it played are compared with that WAV, sample 
   busy   a WAV of 7 s imported while another track records and one plays
   defrag a loop in pieces on the card made one run while it plays
   tuner  a voice off the note into a take with VOICE TUNE on, seven loops playing
+  wave   a WAV with silence first and too much at its end, through the sample editor: AUTO, heard, its seam, made
+  short  a loop that ends early, through the same: silence where it was missing
+  reset  the editor's values put back by UN/REDO, the markers held at the sample's ends
+  hands  the editor's keys and knobs at any moment while it is heard and another loop plays from the card
   thr    the threshold: the transport starts with the sound
   long   a take of 128 bars, 4.5 MB
   full   a card with 700 KB left: the longest take that fits, then no room
@@ -869,6 +873,157 @@ def check_tape(r):
     on_tape(r, x, 4 * 88200, int(SR * (t + 9.5)), 3 * 44100, '4 bars')
 
 
+def beat_wav(first, n, bar):                               # hits on the eighths of bars of `bar` frames from the frame first on, n frames in all
+    x = array.array('h', bytes(4 * n))
+    q = random.Random(61)
+    b = bar / 4
+    for k in range(int((n - first) / (b / 2)) + 1):
+        amp, dec = (20000, 3000) if k % 2 == 0 else (6000, 700)
+        if k % 8 in (2, 6): amp, dec = 14000, 2200
+        at = first + round(k * b / 2)
+        for i in range(int(dec * 4)):
+            if at + i >= n: break
+            v = int(amp * math.exp(-i / dec) * (q.uniform(-1, 1) if k % 4 else math.sin(i * .012) * .8 + q.uniform(-.2, .2)))
+            for c in (0, 1): x[2 * (at + i) + c] = max(-32768, min(32767, x[2 * (at + i) + c] + v))
+    return x, b'RIFF' + struct.pack('<I', 36 + 4 * n) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 2, SR, SR * 4, 4, 16) + b'data' + struct.pack('<I', 4 * n) + x.tobytes()
+
+
+def scene_short(r):                                        # a loop of 2 bars at 125 that ends 200 ms early: the editor's AUTO, made: silence there
+    bar = bar_frames(1250, 4)
+    r.n, r.f = 2 * bar, 2 * bar - int(.2 * SR)
+    r.x, wav = beat_wav(0, r.f, bar)
+    files = {'LOOPER/SONG01/SONG.BIN': song_bin(1200, 4, 0, {}), 'LOOPER/LOOPER.BIN': settings(1, 0, 0), 'SAMPLES/BEAT.WAV': wav}
+    t = T0
+    k = ['%.2f press HISTORY' % t, '%.2f press F1' % (t + .3), '%.2f jog 1' % (t + .7), '%.2f press F4' % (t + 1), '%.2f press F4' % (t + 1.4), '%.2f press HISTORY' % (t + 3.5), '%.2f press F1' % (t + 4.5),
+         '%.2f lcd @auto.png' % (t + 5.8), '%.2f press F4' % (t + 6.2), '%.2f lcd @made.png' % (t + 9)]
+    r.start(t + 10, k, files, noise(1000, 100, 1), size=170)
+
+
+def check_short(r):
+    ls = sorted(p for p in r.get_ls().split() if '/SONG01/T1' in p)
+    r.lines += ['        ' + l for l in r.get('/CPU.LOG').decode('latin1').splitlines() if 'editor' in l]
+    r.ok(len(ls) == 2, 'the import and the loop made of it (%s)' % ls)
+    d = r.get(ls[-1])
+    r.ok(take2(r.get('/LOOPER/SONG01/SONG.BIN'), 0)[1:3] == (2, r.n) and d[:HDR] == header(r.n), 'its loop: 2 bars, %d frames' % r.n)
+    x = le(d[HDR:])
+    if len(x) != 2 * r.n: return
+    r.ok(x[:2 * (r.f - 300)] == r.x[:2 * (r.f - 300)], 'every sample there was, in its place')
+    r.ok(not any(x[2 * (r.f + 300):]), 'silence where it was missing')
+
+
+def scene_wave(r):                                         # a loop of 2 bars at 125 with 150 ms of nothing first and 600 ms too much: the editor
+    bar = bar_frames(1250, 4)
+    r.first, r.n = int(.15 * SR), 2 * bar
+    r.x, wav = beat_wav(r.first, r.first + r.n + int(.6 * SR), bar)
+    files = {'LOOPER/SONG01/SONG.BIN': song_bin(1200, 4, 0, {}), 'LOOPER/LOOPER.BIN': settings(1, 0, 0),
+             'SAMPLES/BEAT.WAV': wav}
+    t = T0
+    k = ['%.2f press HISTORY' % t, '%.2f press F1' % (t + .3), '%.2f jog 1' % (t + .7), '%.2f press F4' % (t + 1), '%.2f lcd @browse.png' % (t + 1.5), '%.2f press F2' % (t + 1.6),
+         '%.2f lcd @open.png' % (t + 3.8), '%.2f press F1' % (t + 4), '%.2f lcd @auto.png' % (t + 5.3), '%.2f press PLAY' % (t + 6), '%.2f lcd @play.png' % (t + 8), '%.2f press STOP' % (t + 11),
+         '%.2f press F3' % (t + 11.2), '%.2f press F3' % (t + 11.4), '%.2f lcd @zoom.png' % (t + 11.8), '%.2f press F2' % (t + 12), '%.2f press PLAY' % (t + 12.2), '%.2f lcd @seam.png' % (t + 13.4),
+         '%.2f press STOP' % (t + 15.8), '%.2f press F4' % (t + 16), '%.2f lcd @making.png' % (t + 16.2), '%.2f lcd @made.png' % (t + 19), '%.2f press HOME' % (t + 19.2), '%.2f press PLAY' % (t + 19.4), '%.2f lcd @home.png' % (t + 20)]
+    r.t = (t,)
+    r.start(t + 24, k, files, noise(1000, 100, 1), size=170)
+
+
+def check_wave(r):
+    t, = r.t
+    k = open(r.p('klog.txt'), errors='replace').read()
+    r.lines += ['        ' + l for l in k.splitlines() if 'import' in l or 'render' in l or 'sedit' in l]
+    ls = sorted(p for p in r.get_ls().split() if '/SONG01/T1' in p)
+    r.ok(len(ls) == 2, 'the import and the loop made of it (%s)' % ls)
+    d = r.get(ls[-1])
+    b = r.get('/LOOPER/SONG01/SONG.BIN')
+    r.ok(take2(b, 0)[1:3] == (2, r.n) and d[:HDR] == header(r.n), 'its loop: 2 bars, %d frames (%s)' % (r.n, take2(b, 0)[:3]))
+    x = le(d[HDR:])
+    if len(x) != 2 * r.n: return
+    a = next((a for a in range(r.first - 600, r.first + 600) if x[4000:4200] == r.x[2 * a + 4000:2 * a + 4200]), None)
+    r.ok(a is not None and -300 <= a - r.first <= 32, 'from the first hit on (%s frames from it)' % (a is not None and a - r.first))
+    if a is None: return
+    m = 220                                                # (5 ms of seam)
+    r.ok(x[:2 * (r.n - m)] == r.x[2 * a:2 * (a + r.n - m)], 'every sample of the piece, as it was')
+    g = lambda i: x[i % len(x)] * .75
+    e = lambda p, j: max(abs(r.out[2 * (p + i)] - g(2 * (j + i))) for i in range(0, 400, 3))
+    f = int(SR * (t + 7))
+    j = next((j for j in range(r.n) if abs(r.out[2 * f] - g(2 * j)) < 40 and e(f, j) < 40), None)
+    r.ok(j is not None, 'heard in the editor')
+    if j is not None: r.ok(max(abs(r.out[2 * (f + i)] - g(2 * (j + i))) for i in range(3 * SR)) < 40, 'round and round, what is made then, no frame missing')
+    y = [abs(r.out[2 * i]) for i in range(int(SR * (t + 11.3)), int(SR * (t + 12)))]
+    r.ok(max(y) < 10, 'STOP: quiet')
+    u = r.get('/CPU.LOG').decode('latin1')
+    r.ok(' under0' in u and not any(' under%d' % i in u for i in range(1, 9)), 'no loop late')
+
+
+def scene_hands(r):                                        # the editor's keys and knobs at any moment, heard, while T2 plays from the card and T1 is edited
+    bar = bar_frames(2400, 4)
+    q = random.Random(int(os.environ.get('SEED', 71)))
+    r.x = noise(16 * bar, 3000, 72)
+    y = soft(8 * bar + 5000, 73)
+    r.n = 8 * bar + 5000
+    files = {'LOOPER/SONG01/T1_003.WAV': header(8 * bar) + y[:16 * bar].tobytes(), 'LOOPER/SONG01/T2_002.WAV': header(16 * bar) + r.x.tobytes(),
+             'LOOPER/SONG01/SONG.BIN': song_bin(2400, 4, 1, {0: (3, 8, 8 * bar), 1: (2, 16, 16 * bar)}), 'LOOPER/LOOPER.BIN': settings(1, 0, 0)}
+    t = T0
+    k = ['%.2f press PLAY' % t, '%.2f press REC1' % (t + .1), '%.2f press REC1' % (t + .2), '%.2f press HISTORY' % (t + .4), '%.2f press HISTORY' % (t + .6), '%.2f press PLAY' % (t + .8)]
+    f, end = t + 1.2, t + 17
+    while f < end:
+        w = q.random()
+        if w < .45: k.append('%.2f jog %d' % (f, q.choice([-9, -3, -1, 1, 2, 5, 12])))
+        elif w < .65: k.append('%.2f pot %d %d' % (f, q.randrange(12, 19), q.randrange(128)))
+        elif w < .75: k.append('%.2f key ASSIGN %s' % (f, q.choice(['down', 'up'])))
+        else: k.append('%.2f press %s' % (f, q.choice(['REW', 'FFWD', 'F1', 'F2', 'F2', 'F3', 'PLAY', 'PLAY', 'REC3', 'EQ', 'UNREDO'])))
+        f += q.uniform(.03, .35)
+    k += ['%.2f key ASSIGN up' % end, '%.2f press PLAY' % (end + .1), '%.2f lcd @hands.png' % (end + .4), '%.2f press HISTORY' % (end + .6), '%.2f lcd @page.png' % (end + .9), '%.2f press HOME' % (end + 1), '%.2f lcd @home.png' % (end + 1.5)]
+    r.t = (t, end)
+    r.start(end + 4, k, files, noise(1000, 100, 1), size=170)
+
+
+def scene_reset(r):                                        # the editor's values put back, one and all, and the markers held at the sample's ends: five visits
+    r.n = n = 8 * bar_frames(2400, 4)
+    files = {'LOOPER/SONG01/T1_003.WAV': header(n) + soft(n, 73)[:2 * n].tobytes(), 'LOOPER/SONG01/SONG.BIN': song_bin(2400, 4, 1, {0: (3, 8, n)}), 'LOOPER/LOOPER.BIN': settings(1, 0, 0)}
+    k, f = ['%.2f press HISTORY' % T0], T0 + .5
+    for v in ('9 back > -20 back > 1 back > > 5 back > 3 back @reset.png',         # each value moved and put back
+              '5 -10 > -4 9',                                                       # turned on 50 ms past the sample's two ends: held
+              '2 -3 wait -3',                                                       # and half a second later: past it
+              '30 > -20 > 1 > > 7 > 2 all @all.png',
+              'back > -10 > > 9 9 back'):
+        k.append('%.2f press HISTORY' % f)
+        f += .9
+        for x in v.split():
+            if x == 'wait': f += .6
+            elif x == 'all': k += ['%.2f key ASSIGN down' % f, '%.2f press UNREDO' % (f + .15), '%.2f key ASSIGN up' % (f + .4)]; f += .6
+            elif x[0] == '@': k.append('%.2f lcd %s' % (f, x)); f += .1
+            elif x in ('>', 'back'): k.append('%.2f press %s' % (f, 'FFWD' if x == '>' else 'UNREDO')); f += .22
+            else: k.append('%.2f jog %s' % (f, x)); f += abs(int(x)) * .012 + .08     # (12 ms a detent)
+        k.append('%.2f press HISTORY' % (f + .1))
+        f += .7
+    r.start(f + 6, k, files, noise(1000, 100, 1), size=170)
+
+
+def check_reset(r):
+    e = [l for l in r.get('/CPU.LOG').decode('latin1').splitlines() if 'editor T1' in l]
+    r.lines += ['        ' + l[:110] for l in e]
+    v = [tuple(int(x) for x in re.search(r'fr (-?\d+)\.\.(-?\d+) (\d+) bars join(\d+) g(-?\d+)', l).groups()) for l in e]
+    r.ok(len(v) == 5, 'five visits')
+    if len(v) != 5: return
+    n, px = r.n, r.n // 128
+    r.ok(v[0] == (0, n, 8, 5, 0), 'each value back, one at a time')
+    r.ok(v[1] == (0, n, 8, 5, 0), 'the start held at 0, the end at the end')
+    r.ok(v[2][0] < -2 * px and v[2][1:] == (n, 8, 5, 0), 'half a second later, past it (%d)' % v[2][0])
+    r.ok(v[3] == v[2], 'ASSIGN + UN/REDO: as it was opened')
+    r.ok(v[4][0] == 0 and abs(v[4][1] - (n - 10 * px)) < 12 * 24, 'the tempo let go: the end where it was before (%d)' % v[4][1])
+
+
+def check_hands(r):
+    t, end = r.t
+    u = r.get('/CPU.LOG').decode('latin1')
+    e = [l for l in u.splitlines() if 'editor T1' in l]
+    r.lines += ['        ' + l for l in e]
+    r.ok(len(e) == 1 and ' dry0' in e[0], 'one visit, its preview never dry')
+    r.ok(' under0' in u and not any(' under%d' % i in u for i in range(1, 9)), 'no loop late')
+    r.awake(int(t), int(end))
+    r.ok(any(r.out[2 * i] for i in range(int(SR * (end + 2)), int(SR * (end + 2.2)))), 'the song goes on')
+
+
 def scene_tapefrz(r):                                      # such a take in a song, its insert frozen: made at the output's rate and length
     r.x = soft(200000, 42)
     r.start(T0 + 17, ['%.2f press PLAY' % (T0 + 14)], {'LOOPER/SONG01/T1_002.WAV': header(200000, rate=48000) + r.x.tobytes(), 'LOOPER/LOOPER.BIN': settings(1, 0, 0),
@@ -1012,7 +1167,7 @@ def check_nocard(r):
     r.ok(len(on) == 4 and on[1] - on[0] == 22050, 'no card: the metronome plays, STOP stops it (%s)' % on)
 
 
-SCENES = {'tape': (scene_tape, check_tape), 'tapefrz': (scene_tapefrz, check_tapefrz), 'rec': (scene_rec, check_rec), 'eight': (scene_eight, check_eight), 'song': (scene_song, check_song), 'tempo': (scene_tempo, check_tempo), 'freeze': (scene_freeze, check_freeze), 'both': (scene_both, check_both), 'usb': (scene_usb, check_usb),
+SCENES = {'reset': (scene_reset, check_reset), 'short': (scene_short, check_short), 'hands': (scene_hands, check_hands), 'wave': (scene_wave, check_wave), 'tape': (scene_tape, check_tape), 'tapefrz': (scene_tapefrz, check_tapefrz), 'rec': (scene_rec, check_rec), 'eight': (scene_eight, check_eight), 'song': (scene_song, check_song), 'tempo': (scene_tempo, check_tempo), 'freeze': (scene_freeze, check_freeze), 'both': (scene_both, check_both), 'usb': (scene_usb, check_usb),
           'over': (scene_over, check_over), 'full': (scene_full, check_full), 'frag': (scene_frag, check_frag), 'thr': (scene_thr, check_thr), 'early': (scene_early, check_early), 'sample': (scene_sample, check_sample), 'fit': (scene_fit, check_fit), 'busy': (scene_busy, check_busy), 'defrag': (scene_defrag, check_defrag), 'tuner': (scene_tuner, check_tuner), 'long': (scene_long, check_long),
           'codec': (scene_codec, check_codec), 'collapse': (scene_collapse, check_collapse), 'nocard': (scene_nocard, check_nocard)}
 

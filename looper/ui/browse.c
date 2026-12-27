@@ -3,6 +3,7 @@
  * one's format on the last line.
  *   jog, <<| |>>  move (the preview stops)       F1 UP  parent folder (at "/": leave)
  *   F3, PLAY      a WAV: hear it; PLAY on a folder: open it
+ *   F2            pick, and the editor when it is in (import.h wave_edit)
  *   F4            open / pick                     STOP  the preview stops; again: leave     HOME, MENU  leave */
 #include <stdio.h>
 #include <string.h>
@@ -148,7 +149,7 @@ int browse_pick(char *out, size_t n)
         ui_list_draw(&l, 1, br_item, 0);
         gfx_printf(0, 6, "%s", on ? pv : br_info);
         if (on) gfx_line_inv(6);
-        gfx_softkeys("UP", "", "PLAY", "PICK");
+        gfx_softkeys("UP", "EDIT", "PLAY", "PICK");
         lcd_flush();
         while (!sys_get_event(&e, 200)) if (on && !lp_previewing()) { on = 0; break; }
         if ((d = ui_nav_delta(&e))) {
@@ -178,11 +179,11 @@ int browse_pick(char *out, size_t n)
             if (!on) snprintf(br_info, sizeof br_info, "%s", pv);   /* (why not) */
             continue;
         }
-        if (!(ui_pressed(&e, K_F4) || ui_pressed(&e, K_PLAY)) || !br_path(p, sizeof p, br[l.sel].name)) continue;
+        if (!(ui_pressed(&e, K_F4) || ui_pressed(&e, K_PLAY) || (br[l.sel].kind == E_WAV && ui_pressed(&e, K_F2))) || !br_path(p, sizeof p, br[l.sel].name)) continue;
         if (br[l.sel].kind == E_DIR) { br_open(&l, p); continue; }
         if (strlen(p) >= n) { ui_message("Path too long", br[l.sel].name, 0); continue; }
         strcpy(out, p);
-        got = 1;
+        got = ui_pressed(&e, K_F2) ? 2 : 1;
         break;
     }
     pv_stop();

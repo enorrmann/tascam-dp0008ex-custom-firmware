@@ -116,7 +116,9 @@ out of `from_scratch/` (boot and drivers) and every port builds against it.
   `__muldi3`, the EMAC's Q31 product in C, saturation).
 - `kfile` (whole-file read, safe write via `.TMP` + rename), `ctl` (the
   25 controls as one numbered set, "jump" mode), `fxui` (the DSP effect
-  editor screen), `uikit` / `gfx` (screens and drawing).
+  editor screen), `seditui` / `sedit` (the sample editor: a perfect loop
+  out of any WAV, `kernel/tools/sedit/`), `uikit` / `gfx` (screens and
+  drawing).
 - `mixspan` (the EMAC loops that mix a sample at any speed), `rsdot` (the
   WAV import's sinc) and `prefetch` (DMA from SDRAM to SRAM while the CPU
   mixes), shared by the samplers.

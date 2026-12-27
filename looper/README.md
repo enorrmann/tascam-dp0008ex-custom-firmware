@@ -66,7 +66,9 @@ gives: its 69.9 MHz bus / 2). `CPU.LOG` has it: `sd35`, or `sd17` if the card di
   takes leave. A WAV goes through the resamplers' sinc into `SRCn.WAV` (a take's format, kept for the session), and from
   there every edit is made again: `stretch` lays grains on the attacks (each hit once, on its time), `repitch` is the
   resampler, `cut` neither; the end is made to meet the start. The result, `EDIT.TMP`, becomes the track's take
-  (`disk_adopt`) and the take before it goes to UN/REDO. **Defrag**: every file it writes takes one free run of the FAT
+  (`disk_adopt`) and the take before it goes to UN/REDO. The range is moved with the kernel's sample editor (`ui/wave.c`, `seditui.h`:
+  2026-12-27, emulator only), its preview a ring the audio task plays (`lp_preview_ring`); the seam and the silence of a range
+  that goes past the sample are `se_read`'s, the same code for what is heard and what is made. **Defrag**: every file it writes takes one free run of the FAT
   (`free_run`), looked for 32 KB of FAT at a time; the song menu rewrites the takes that are in pieces.
 - **The voice tuner** (`core/tune.c`), on the CPU: the codec's input comes into it (IIS1 to PDIR1), not into the DSP. The
   pitch by autocorrelation, followed every 5.8 ms; the correction, a delay line read faster or slower that jumps whole
@@ -86,6 +88,8 @@ it stands stalls of 400 ms of the card.
 The voice tuner adds ~16 % while it corrects (43.7 % in all with seven loops and a take, `tuner`): the sinc 7 %, the delay
 line 3.4 %, the pitch 5 %.
 
+The sample editor (`hands`): 8 s of sample read in 0.7 s, AUTO 0.26 s, the preview never less than 55 ms ahead.
+
 An import takes about as long as the sound lasts while a loop plays and a track records (7 s of 48 kHz, 24 bits: 6.9 s, and
 3.7 s more to stretch it; `busy`): the loops, the takes and the keys come first.
 
@@ -97,5 +101,5 @@ An import takes about as long as the sound lasts while a loop plays and a track 
 | `core/sample.c` | the samples: stretch, resampling, pitch, attacks (portable) |
 | `core/tune.c` | the voice tuner |
 | `core/insfx.c`, `core/insoff.c` | the tracks' inserts; FREEZE's render |
-| `ui/import.c` | the background task: import, render, defrag, versions; `ui/browse.c` the browser |
+| `ui/import.c` | the background task: import, render, defrag, versions; `ui/browse.c` the browser; `ui/wave.c` the sample editor on a track |
 | `ui/app.c` | screens, panel, songs; `ui/disk.c` files; `ui/boot.c` DMA and boot checks; `ui/cpulog.c` |

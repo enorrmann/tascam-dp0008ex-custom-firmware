@@ -27,6 +27,7 @@ typedef struct {
     uint32_t a, b;                         /* the source's frames a .. b - 1 */
     uint32_t out;                          /* frames to make */
     uint32_t rate;                         /* the source's, 0: 44.1 kHz (SM_REPITCH: whatever it is) */
+    uint8_t joined;                        /* its end meets its start already (dsplib/sedit.h's seam) */
 } sm_par_t;
 
 typedef struct {

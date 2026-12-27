@@ -86,7 +86,7 @@ static uint32_t pc[NPC] LP_FAST, npc LP_FAST;   /* the call's pieces, their fram
 #define IN_MEAS   (LP_SR / 4u)
 #define IN_WIN    LP_SR
 #define DC_SH     11                       /* 3.4 Hz */
-static struct { const int16_t *x; uint32_t n, pos; int32_t g; volatile uint8_t on, stop; } pv;
+static struct { const int16_t *x; se_ring_t *ring; uint32_t n, pos; int32_t g; volatile uint8_t on, stop; } pv;
 static int16_t *hist;                      /* the last LP_HIST frames of input (SDRAM), and each 64's peak */
 static uint16_t env[LP_HIST / IN_PIECE] LP_S1H;
 static int16_t in_ring[2 * IN_RING + 2] LP_S1;   /* (the mixing loop looks one frame past its last) */
@@ -1340,11 +1340,36 @@ static LP_HOT void loads_in(void)          /* the disk task has a loop's first b
 void lp_preview(const int16_t *x, uint32_t n)
 {
     if (!x) { pv.stop = 1; return; }
-    pv.x = x, pv.n = n, pv.pos = 0, pv.g = 0, pv.stop = 0;
+    pv.x = x, pv.ring = 0, pv.n = n, pv.pos = 0, pv.g = 0, pv.stop = 0;
     barrier();
     pv.on = 1;
 }
 int lp_previewing(void) { return pv.on; }
+void lp_preview_ring(se_ring_t *r)
+{
+    if (!r) { pv.stop = 1; return; }
+    pv.ring = r, pv.g = 0, pv.stop = 0;
+    barrier();
+    pv.on = 1;
+}
+static LP_COOL void preview_ring(uint32_t n)   /* what is written of it; run dry: silence until there is more */
+{
+    se_ring_t *q = pv.ring;
+    uint32_t at, k;
+    for (at = 0; at < n && pv.on; at += k) {
+        uint32_t left = q->w - q->r, o = q->r & (q->n - 1u);
+        int32_t g[4] = { 0 }, dg[4] = { 0 }, to;
+        k = umin(umin(n - at, LP_BLK), umin(left, q->n - o));
+        if (!k) { pv.g = 0; if (pv.stop) pv.on = 0; return; }
+        to = pv.stop || left - k < LP_BLK ? 0 : PV_G;
+        g[0] = g[1] = pv.g;
+        dg[0] = dg[1] = (to - pv.g) / (int32_t)k;
+        span_add(0, q->x + 2u * o, at, k, g, dg, 0);
+        pv.g = to;
+        q->r += k;
+        if (pv.stop) pv.on = 0;
+    }
+}
 static LP_COOL void preview(uint32_t n)
 {
     uint32_t at, k;
@@ -1451,7 +1476,7 @@ LP_HOT int lp_render(int32_t *lr, int32_t *send, uint32_t n)
             G.tick_ = 1;
         }
     }
-    if (pv.on) preview(n);
+    if (pv.on) { if (pv.ring) preview_ring(n); else preview(n); }
     if (G.share) share();                  /* (before the disk task and the input: what this call's spans read is as it was till it ends) */
     G.spans += nsp;
     mon = monitor(0, 0, n, 1);

@@ -68,10 +68,10 @@ endif
 # ---- kernel (shared with the drum machine) ----
 KERNEL_C := main.c cpu.c log.c printf.c libc.c dmacopy.c panic.c qspi.c lcd.c gfx.c panel.c \
             sd.c sdhost.c usb.c fs.c mempool.c audio.c dsp.c dspfx.c uikit.c sys.c \
-            dsplib_init.c kfile.c ctl.c fxui.c mixspan_sel.c prefetch.c
+            dsplib_init.c kfile.c ctl.c fxui.c mixspan_sel.c prefetch.c seditui.c
 # (k2.1) the samplers' pieces are the kernel's: the voice loops (mixspan, EMAC, checked on the chip) and their C check,
 # the import's sinc kernel (rstab.c), the voices' DMA prefetch (src/prefetch.c)
-DSPLIB_C := fltemac.c flttab.c dsptab.c dsputil.c mixspan_check.c rstab.c rsdot.c
+DSPLIB_C := fltemac.c flttab.c dsptab.c dsputil.c mixspan_check.c rstab.c rsdot.c sedit.c
 KSRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) $(K)/rtos/rt.c $(K)/rtos/heap.c \
           $(K)/third_party/fatfs/ff.c $(K)/third_party/fatfs/ffunicode.c \
           $(addprefix $(K)/dsplib/,$(DSPLIB_C))
@@ -80,7 +80,7 @@ KSRC_S := $(K)/src/start.S $(K)/rtos/rt_cf.S $(K)/src/dsp_blobs.S $(K)/dsplib/fl
 # ---- application ----
 # core/engine.c, core/store.c: -Os, their per-block / per-sample functions at -O2 (LP_HOT: in SRAM; LP_COOL: the SDRAM,
 # through the I-cache: core/lpsec.h)
-APP_C := core/engine.c core/store.c core/song.c core/sample.c core/tune.c core/insfx.c core/insoff.c ui/app.c ui/boot.c ui/disk.c ui/sfile.c ui/cpulog.c ui/spy.c ui/import.c ui/browse.c
+APP_C := core/engine.c core/store.c core/song.c core/sample.c core/tune.c core/insfx.c core/insoff.c ui/app.c ui/boot.c ui/disk.c ui/sfile.c ui/cpulog.c ui/spy.c ui/import.c ui/browse.c ui/wave.c
 
 KOBJ := $(patsubst $(K)/%.c,$(B)/k/%.o,$(KSRC_C)) $(patsubst $(K)/%.S,$(B)/k/%.o,$(KSRC_S))
 AOBJ := $(patsubst %.c,$(B)/%.o,$(APP_C)) $(B)/pl/mfx.o

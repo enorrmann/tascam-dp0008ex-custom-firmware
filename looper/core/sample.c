@@ -427,9 +427,9 @@ int sm_render(const sm_src_t *s, const sm_par_t *p, const sm_dst_t *d, void *wor
     }
     gain = p->gain != SM_AUTO ? (p->gain >= 0 ? DB[mn((uint32_t)p->gain, 24u)] : 4096u * 4096u / DB[mn((uint32_t)-p->gain, 24u)])
                               : pk < 1843u ? pk ? 64917u : 4096u : 29205u * 4096u / pk;
-    if (p->fit == SM_REPITCH) return run(n, g.S, n, (int32_t)gain, 1, d);
-    if (!g.on && !p->pitch && M != n) return run(n, p->rate, LP_SR, (int32_t)gain, 1, d);   /* (its rate alone: exact) */
-    return run(n, M, n, (int32_t)gain, 1, d);
+    if (p->fit == SM_REPITCH) return run(n, g.S, n, (int32_t)gain, !p->joined, d);
+    if (!g.on && !p->pitch && M != n) return run(n, p->rate, LP_SR, (int32_t)gain, !p->joined, d);   /* (its rate alone: exact) */
+    return run(n, M, n, (int32_t)gain, !p->joined, d);
 }
 
 int sm_convert(const sm_src_t *s, uint32_t fi, uint32_t fo, uint32_t n, const sm_dst_t *d, void *work)

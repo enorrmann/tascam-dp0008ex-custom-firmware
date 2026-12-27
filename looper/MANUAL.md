@@ -101,7 +101,7 @@ En INPUT, `rec above` (PAN 6) es el nivel que dispara la grabación, de -60 a -6
 | rueda | compases a grabar; en una página, el valor de la fila |
 | `<<|` `|>>` | tempo; en una página, la fila |
 | F1 TAP, F2 CLICK, F3 BARS, F4 SONG | tempo al pulso; metrónomo no / al grabar / siempre; compases; canciones |
-| TRACK EDIT | la página SAMPLE de la pista elegida: importar un WAV, estirar, afinar, recortar |
+| TRACK EDIT | la página SAMPLE de la pista elegida: importar un WAV, estirar, afinar, recortar. Otra vez: el editor de forma de onda |
 | EQ | la página INSERT de la pista elegida: su efecto y FREEZE |
 | TUNER | la página VOICE TUNE: afinador, y corrección de lo que entra |
 | METRO, INPUT | sus páginas (INPUT otra vez: la del monitor; HOME para salir) |
@@ -142,7 +142,7 @@ puesta).
 
 1. Elegí la pista (REC 1-8) y tocá **TRACK EDIT**. Dentro de la página, REC 1-8 solo elige pista.
 2. **F1 WAV** abre el explorador: rueda para moverte, F4 entra a la carpeta o elige, **F3 (o PLAY) lo escucha** (los
-   primeros 3 s), STOP lo calla, F1 sube de carpeta.
+   primeros 3 s), STOP lo calla, F1 sube de carpeta. **F2 EDIT** lo elige y, cuando entró, abre el editor.
 3. Se convierte y entra solo, llevado como una cinta a la cantidad de compases más parecida (`repitch`). Mientras tanto todo lo demás sigue
    andando: podés tocar y grabar otras pistas. El título muestra el avance.
 
@@ -158,12 +158,49 @@ Después de importar, o sobre una toma tuya, cambiá las filas y tocá **F4 MAKE
 | `pitch` | -12 a +12 semitonos |
 | `gain` | `auto` lleva el pico al máximo; o -12 a +12 dB |
 
+Para un WAV que no termina justo, con audio de más o de menos, usá el editor (abajo).
+
 **F3** da vuelta el sonido (`FWD` / `REV`), **F2 RESET** vuelve a los valores del comienzo. Siempre se parte del original,
 así que rehacerlo no lo gasta. UN/REDO vuelve a lo que había en la pista. Los originales importados se borran al abrir otra
 canción o apagar; el loop hecho queda.
 
 **Defrag**: todo lo que se importa se escribe en un solo tramo de la tarjeta. Para las tomas grabadas en una tarjeta muy
 usada: F4 SONG, `Defrag takes`. No hace falta parar.
+
+## Ajustar un sample a un loop perfecto (el editor)
+
+En la página SAMPLE de una pista con sonido, tocá **TRACK EDIT otra vez** (o **F2 EDIT** al elegir el WAV).
+
+Lo más rápido: **F1 AUTO**, **PLAY** para escucharlo dando vueltas, **F4 MAKE**.
+
+- **AUTO** busca los golpes, saca el tempo y pone comienzo, final y compases. Si no encuentra pulso (voces, colchones), solo
+  saca el silencio de las puntas: poné vos el tempo o el final. **ASSIGN + F1** vuelve al sample entero.
+- El original no se toca: lo que ves son marcas, y se puede volver a entrar y corregir.
+
+| control | hace |
+|---|---|
+| PAN 1, 2 | comienzo, final |
+| PAN 3 | compases: 1, 2, 4... |
+| PAN 4 | tempo del sample: calcula el final solo |
+| PAN 5 | volumen: -12 a +12 dB, y al tope `auto` (el pico al máximo) |
+| PAN 6 | unión: cuántos ms del final se funden con el comienzo (0 a 99) |
+| PAN 7, F3 | acercar (ASSIGN + F3 aleja) |
+| `<<|` `|>>` y rueda | elegir el valor (el que está invertido) y moverlo de a un punto de pantalla. ASSIGN + rueda: fino |
+| F2 SEAM / WAVE | la unión de cerca: a la izquierda el final del loop, a la derecha el comienzo. PLAY repite solo ese paso |
+| PLAY / STOP | escuchar el loop mientras lo movés (la pista se calla) / parar. Sin nada sonando, STOP para los loops |
+| UN/REDO | el valor elegido vuelve al inicial: comienzo a 0, final al final del sample, volumen 0 dB, unión 5 ms, compases como al entrar, y el tempo suelta el final donde estaba antes de fijarlo |
+| ASSIGN + UN/REDO | todo como estaba al entrar al editor |
+| F4 MAKE | hacerlo. TRACK EDIT o HOME salen sin hacerlo: los cambios quedan (`*`) para MAKE en la página SAMPLE |
+
+En la pantalla, `S` y `E` son comienzo y final en segundos; lo que queda afuera del loop se ve gris, y las rayitas de abajo son
+los pulsos: tienen que caer en los golpes. Un `+0` al lado del final avisa que el sample no alcanza y **se completa con silencio**.
+
+- El comienzo **frena en 0** y el final **en el final del sample**. Para pasarte (agregar silencio), seguí girando medio segundo.
+- **`=` delante del tempo**: el largo está fijo en ese tempo. Mover el comienzo corre el loop entero, y cambiar los compases
+  cambia el largo. Aparece con AUTO o al poner el tempo; se va al mover el final.
+- Sabés el tempo pero AUTO no lo encontró: PAN 3 los compases, PAN 4 el tempo, y con PAN 1 llevá el comienzo al primer golpe.
+- Se escucha a la velocidad original del sample; ya hecho, sigue el tempo de la canción.
+- Hace un clic en la vuelta: subí la unión. Si se come el primer golpe, bajala.
 
 ## Afinar la voz (TUNER)
 

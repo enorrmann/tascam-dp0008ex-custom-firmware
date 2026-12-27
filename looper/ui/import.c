@@ -192,23 +192,23 @@ static int wav_get(void *ctx, uint32_t pos, uint32_t n, uint32_t *d)
 }
 
 /* ---------------------------------------------------------------- one of ours, read anywhere */
-static struct { sfile_t *f; uint32_t size, no[NCACHE], use[NCACHE], tick; } tk;
-static int take_get(void *ctx, uint32_t pos, uint32_t n, uint32_t *d)
+static take_rd_t tk;                      /* the job's */
+int take_get(void *ctx, uint32_t pos, uint32_t n, uint32_t *d)
 {
-    (void)ctx;
-    if (job.stop) return -1;
+    take_rd_t *r = (take_rd_t *)ctx;
+    if (r->stop && *r->stop) return -1;
     while (n) {
-        uint32_t b = pos / CBLK, o = pos % CBLK, k = CBLK - o < n ? CBLK - o : n, i, s = 0;
-        for (i = 0; i < NCACHE && tk.no[i] != b; i++) if (tk.use[i] < tk.use[s]) s = i;
-        if (i == NCACHE) {
-            uint32_t off = TAKE_HDR + b * IOB, m = (tk.size - off + 511u) & ~511u;
+        uint32_t b = pos / r->blk, o = pos % r->blk, k = r->blk - o < n ? r->blk - o : n, i, s = 0;
+        for (i = 0; i < r->n && r->no[i] != b; i++) if (r->use[i] < r->use[s]) s = i;
+        if (i == r->n) {
+            uint32_t off = TAKE_HDR + b * r->blk * 4u, m = (r->size - off + 511u) & ~511u;
             i = s;
-            tk.no[i] = 0xffffffffu;
-            if (sf_read_le16(tk.f, off, M->cache[i], m < IOB ? m : IOB) < 0) return -1;
-            tk.no[i] = b;
+            r->no[i] = 0xffffffffu;
+            if (sf_read_le16(r->f, off, r->mem + i * r->blk, m < r->blk * 4u ? m : r->blk * 4u) < 0) return -1;
+            r->no[i] = b;
         }
-        tk.use[i] = ++tk.tick;
-        memcpy(d, M->cache[i] + o, k * 4u);
+        r->use[i] = ++r->tick;
+        memcpy(d, r->mem + i * r->blk + o, k * 4u);
         pos += k;
         d += k;
         n -= k;
@@ -362,7 +362,7 @@ static const char *do_import(void)        /* 0: EDIT.TMP (e.from: FROM_TAKE), or
         job.e.frames = n;
         job.e.rate = job.rate;
         defaults(&job.e, 0);
-        if (job.e.fit == FIT_REPITCH && (len = tape_len(n, job.e.bars))) n = job.len = job.e.frames = job.e.b = len;
+        if (job.e.fit == FIT_REPITCH && (len = tape_len(n, job.e.bars))) n = job.len = job.e.frames = len, job.e.b = (int32_t)len;
         if (len) job.e.from = FROM_TAKE, song_path(p, sizeof p, "EDIT.TMP");
         else src_path(p, sizeof p, job.t);
         err = out_open(p, TAKE_HDR + n * 4u);
@@ -379,43 +379,68 @@ static const char *do_import(void)        /* 0: EDIT.TMP (e.from: FROM_TAKE), or
     return err;
 }
 
-static const char *open_take(const char *p)
+const char *take_open(take_rd_t *r, const char *p, uint32_t *mem, uint32_t blk, uint32_t n)
 {
     uint32_t i;
-    if (!(tk.f = sf_open(p))) return "can't open";
-    tk.size = sf_size(tk.f);
-    for (i = 0; i < NCACHE; i++) tk.no[i] = 0xffffffffu, tk.use[i] = 0;
+    memset(r, 0, sizeof *r);
+    if (!(r->f = sf_open(p))) return "can't open";
+    r->size = sf_size(r->f);
+    r->mem = mem;
+    r->blk = blk;
+    r->n = n;
+    for (i = 0; i < n; i++) r->no[i] = 0xffffffffu;
     return 0;
 }
+static const char *open_take(const char *p)
+{
+    const char *e = take_open(&tk, p, M->cache[0], CBLK, NCACHE);
+    tk.stop = &job.stop;
+    return e;
+}
 
+void edit_path(char *b, int n, int t, const edit_t *e)
+{
+    if (e->from == FROM_FILE) src_path(b, n, t);
+    else disk_file(b, n, t, e->id);
+}
 static const char *open_src(void)
 {
     char p[48];
-    if (job.e.from == FROM_FILE) src_path(p, sizeof p, job.t);
-    else disk_file(p, sizeof p, job.t, job.e.id);
+    edit_path(p, sizeof p, job.t, &job.e);
     return open_take(p);
 }
+
+/* the piece that is the loop, its end put on its start (dsplib/sedit.h) */
+static struct { se_src_t s; se_par_t p; } cut;
+static int cut_get(void *ctx, uint32_t pos, uint32_t n, uint32_t *d) { (void)ctx; return se_read(&cut.s, &cut.p, pos, n, d); }
 
 static const char *do_render(void)
 {
     char p[48];
     const char *err;
-    sm_src_t s = { take_get, 0, job.e.frames };
+    sm_src_t s = { take_get, &tk, job.e.frames };
     sm_dst_t d = { out_put, progress, 0 };
-    sm_par_t q = { SM_STRETCH, job.e.rev, job.e.pitch, job.e.gain, job.e.a, job.e.b, job.len, job.e.rate };
+    sm_par_t q = { SM_STRETCH, job.e.rev, job.e.pitch, job.e.gain, 0, 0, job.len, job.e.rate, 0 };
+    int32_t a = job.e.a, b = job.e.b;
     uint32_t len;
     int r;
     job.rate = LP_SR;
     q.fit = job.e.fit == FIT_SONG || job.e.fit == FIT_REPITCH ? SM_REPITCH : job.e.fit == FIT_CUT ? SM_CUT : SM_STRETCH;
     if ((err = open_src())) return err;
-    if (q.a && !q.rev) q.a = sm_attack(&s, q.a, M->sm);        /* (an attack next to the start: all of it) */
-    if (q.b < q.a + 64u) q.b = q.a + 64u <= s.frames ? q.a + 64u : s.frames;
-    if (job.e.fit == FIT_REPITCH && (len = tape_len(q.b - q.a, job.e.bars))) {   /* the range as it is: its speed is the engine's */
+    if (a > 0 && !q.rev && !job.e.exact) a = (int32_t)sm_attack(&s, (uint32_t)a, M->sm);   /* (an attack next to the start: all of it) */
+    if (b < a + 64) b = a + 64 <= (int32_t)s.frames ? a + 64 : (int32_t)s.frames;
+    if (job.e.fit == FIT_REPITCH && (len = tape_len((uint32_t)(b - a), job.e.bars))) {   /* the range as it is: its speed is the engine's */
         job.len = q.out = len;
         job.rate = job.e.rate;
-        if (q.rev) q.a = q.b - len;
-        else q.b = q.a + len;
+        if (q.rev) a = b - (int32_t)len;
+        else b = a + (int32_t)len;
     }
+    cut.s.get = take_get, cut.s.ctx = &tk, cut.s.frames = job.e.frames, cut.s.rate = job.e.rate;
+    memset(&cut.p, 0, sizeof cut.p);
+    cut.p.a = a, cut.p.b = b, cut.p.join = job.e.join;
+    q.joined = (uint8_t)se_joined(&cut.s, &cut.p);
+    s.get = cut_get;
+    s.frames = q.b = (uint32_t)(b - a);
     song_path(p, sizeof p, "EDIT.TMP");
     if (!(err = out_open(p, TAKE_HDR + job.len * 4u))) {
         r = sm_render(&s, &q, &d, M->sm);
@@ -452,7 +477,7 @@ static const char *do_version(void)
     const take_t *k = &job.k;
     char p[48], h[48];
     const char *err;
-    sm_src_t s = { take_get, 0, k->len };
+    sm_src_t s = { take_get, &tk, k->len };
     sm_dst_t d = { out_put, progress, 0 };
     int r, cut = k->fit == FIT_CUT, other = job.len != k->len || k->rate != LP_SR, fx = job.ins.type;
     uint32_t lead = LP_SEAM, n;
@@ -463,7 +488,7 @@ static const char *do_version(void)
     if ((err = open_src())) return err;
     if (!(cut && other) && sf_read(tk.f, 0, M->in, 64) == 64) lead = take_lead(M->in);   /* (a first hit ahead of bar 1) */
     if (other) {
-        sm_par_t q = { cut ? SM_CUT : k->fit == FIT_REPITCH ? SM_REPITCH : SM_STRETCH, 0, 0, 0, 0, k->len, job.len, k->rate };
+        sm_par_t q = { cut ? SM_CUT : k->fit == FIT_REPITCH ? SM_REPITCH : SM_STRETCH, 0, 0, 0, 0, k->len, job.len, k->rate, 0 };
         const char *to = fx ? h : p;
         if (lead > LP_SEAM) lead = muldiv(lead, job.len, k->len);
         lead = lead < LP_SEAM ? LP_SEAM : lead > LP_PRE ? LP_PRE : lead;
@@ -494,7 +519,8 @@ static void defaults(edit_t *e, uint32_t bars)
 {
     uint32_t x = e->rate == LP_SR ? e->frames : muldiv(e->frames, LP_SR, e->rate), b = 1, bar = lp_e.bar_fr;
     e->a = 0;
-    e->b = e->frames;
+    e->b = (int32_t)e->frames;
+    e->join = e->exact = 0;
     e->pitch = 0;
     e->rev = 0;
     e->fit = FIT_REPITCH;
@@ -530,7 +556,7 @@ void edit_of(int t)
 uint32_t imp_song_bpm(int t)
 {
     const edit_t *e = &edits[t];
-    return muldiv(e->rate * 600u, song.beats * (uint32_t)e->bars, e->b - e->a);
+    return muldiv(e->rate * 600u, song.beats * (uint32_t)e->bars, (uint32_t)(e->b - e->a));
 }
 
 static void task(void *arg)
@@ -630,6 +656,7 @@ int imp_file(int t, const char *path)
     strcpy(job.path, path);
     memset(&job.e, 0, sizeof job.e);
     snprintf(job.e.name, sizeof job.e.name, "%s", n ? n + 1 : path);
+    job.e.name10 = (uint16_t)se_name_bpm10(n ? n + 1 : path);
     return start(J_IMPORT, t);
 }
 int imp_render(int t, uint32_t bpm10)

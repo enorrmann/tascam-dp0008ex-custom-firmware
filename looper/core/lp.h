@@ -35,6 +35,7 @@
 #ifndef LP_H
 #define LP_H
 #include <stdint.h>
+#include "sedit.h"
 #define INL_LP static inline __attribute__((always_inline))
 
 #define LP_SR       44100u
@@ -184,6 +185,7 @@ INL_LP int16_t *lp_at(const lp_ply_t *p, uint32_t slot) { return lp_e.mem + ((ui
  * lp_previewing() 0 says the memory is free */
 void lp_preview(const int16_t *x, uint32_t n);
 int  lp_previewing(void);
+void lp_preview_ring(se_ring_t *r);        /* the same from a ring that is written while it sounds (sedit.h: the sample editor); 0: stops */
 int  lp_tempo(uint32_t bpm10, uint32_t beats);     /* at any time.  0: done; -1: other beats a bar, with a loop or a take there; or
                                                     * a loop of hours that would not fit in pos */
 uint32_t lp_bar_frames(uint32_t bpm10, uint32_t beats);
