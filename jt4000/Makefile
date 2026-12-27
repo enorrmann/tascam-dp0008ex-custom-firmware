@@ -23,8 +23,8 @@ FW      := python3 $(TOP)/fwkit/fw.py
 B       := build
 K       := $(DM)/kernel
 
-INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/port \
-       -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs -I$(K)/dsplib \
+INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/rtos \
+       -I$(K)/third_party/fatfs -I$(K)/dsplib \
        -I$(DM)/dsp/fx -Icore -Iui -Ieng -I$(TOP)/tracker
 
 CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
@@ -32,7 +32,11 @@ CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nos
           -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
           -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \
           -fomit-frame-pointer -Wall -Wextra -Wno-unused-parameter -MMD -MP
+CFLAGS += -DRT_POOL=0                  # (k2.1) control blocks rt_create takes from rt_tpool (SRAM when room): no task of its own
+CFLAGS += -DAUDIO_FULL_ONLY             # (k2.1) 44.1 kHz only: no half-rate path in the kernel (1.7 KB of SRAM)
 ASFLAGS := -mcpu=5249 $(INC) -MMD -MP
+# (k2.1) the C defines reach the assembly too: rt_cf.S's RT_STATS accounting (DM_RTSTATS / DM_TEST) was left out
+ASDEFS = $(filter -D%,$(CFLAGS))
 
 ifneq ($(LOG),1)
 CFLAGS += -DDM_NOLOG
@@ -51,18 +55,16 @@ endif
 
 # ---- kernel (shared with the drum machine) ----
 KERNEL_C := main.c cpu.c log.c printf.c libc.c dmacopy.c panic.c qspi.c lcd.c gfx.c panel.c \
-            sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspfx.c uikit.c sys.c \
+            sd.c sdhost.c usb.c fs.c mempool.c audio.c dsp.c dspfx.c uikit.c sys.c \
             dsplib_init.c kfile.c ctl.c fxui.c
 ifeq ($(TEST),1)
 KERNEL_C += dspprobe.c
 endif
 DSPLIB_C := fltemac.c flttab.c dsptab.c dsputil.c
-KSRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) $(K)/port/port.c \
-          $(K)/third_party/freertos/tasks.c $(K)/third_party/freertos/queue.c \
-          $(K)/third_party/freertos/list.c $(K)/third_party/freertos/portable/MemMang/heap_4.c \
+KSRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) $(K)/rtos/rt.c $(K)/rtos/heap.c \
           $(K)/third_party/fatfs/ff.c $(K)/third_party/fatfs/ffunicode.c \
           $(addprefix $(K)/dsplib/,$(DSPLIB_C))
-KSRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S $(K)/dsplib/fltemac_cf.S
+KSRC_S := $(K)/src/start.S $(K)/rtos/rt_cf.S $(K)/src/dsp_blobs.S $(K)/dsplib/fltemac_cf.S
 
 # ---- application ----
 # the ported engines in the build (the JT-4000 engine always is); the rest
@@ -90,6 +92,15 @@ OBJ  := $(KOBJ) $(AOBJ) $(addprefix $(B)/tracker/,$(TRK_C:.c=.o))
 
 all: $(B)/jt.bin
 
+# the objects follow the build's flags: a release after LOG=1 (or CHECK=1) rebuilds them all, no mixed image
+FSTAMP := $(B)/flags.txt
+FLAGS_NOW := $(CFLAGS) | $(ASFLAGS) | $(DSPFX_DEF)
+ifneq ($(file < $(FSTAMP)),$(FLAGS_NOW))
+$(shell mkdir -p $(B))
+$(file > $(FSTAMP),$(FLAGS_NOW))
+endif
+$(OBJ) $(B)/k/dsplib/fltemac_cf.o $(B)/dsp/dsp_fxrt.bin: $(FSTAMP)
+
 $(B)/k/third_party/%.o: CFLAGS += -w
 $(B)/k/src/sdhost.o: CFLAGS += -O2
 $(B)/core/synth.o: CFLAGS += -O2
@@ -101,7 +112,7 @@ $(B)/k/%.o: $(K)/%.c
 
 $(B)/k/%.o: $(K)/%.S
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) $(ASDEFS) -c $< -o $@
 
 $(B)/tracker/%.o: $(TRK)/%.c
 	@mkdir -p $(dir $@)
@@ -113,7 +124,7 @@ $(B)/%.o: %.c
 
 $(B)/eng/%.o: eng/%.S
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) $(ASDEFS) -c $< -o $@
 
 # DSP blobs: the prebuilt ones of the kernel (kernel/blobs, paths relative
 # to the drum machine folder) + the effects runtime, built here
@@ -150,8 +161,9 @@ $(B)/jt.ld: $(K)/kernel.ld tools/mkld.py $(ENG_STAMP)
 	@mkdir -p $(dir $@)
 	python3 tools/mkld.py $< $@ jt $(ENGINES)
 
-$(B)/jt.elf: $(OBJ) $(B)/jt.ld
-	$(LD) -T $(B)/jt.ld --gc-sections -nostdlib -Map $(B)/jt.map -o $@ $(OBJ)
+# (kernel 1.61) the link through the kernel's tools/rtsram.py: the scheduler into the SRAM left free
+$(B)/jt.elf: $(OBJ) $(B)/jt.ld $(K)/tools/rtsram.py
+	python3 $(K)/tools/rtsram.py $(OBJCOPY) -- $(LD) -T $(B)/jt.ld --gc-sections -nostdlib -Map $(B)/jt.map -o $@ $(OBJ)
 	$(SIZE) $@
 
 $(B)/jt.bin: $(B)/jt.elf
@@ -171,6 +183,10 @@ image: $(B)/jt.bin
 	$(FW) build $(B)/kboot -o $(IMAGE)
 	$(FW) verify $(IMAGE)
 
+# the same kernel + application as a program for the launcher (../launcher): a file for the card's /APPS
+app: $(B)/jt.bin
+	python3 $(K)/tools/mkapp.py $< out/jt4000.dpa
+
 host:
 	$(MAKE) -C host run
 
@@ -178,6 +194,6 @@ clean:
 	rm -rf $(B)
 	$(MAKE) -C host clean
 
-.PHONY: all image host clean
+.PHONY: all image app host clean
 
 -include $(OBJ:.o=.d)

@@ -20,16 +20,21 @@
 
 /* hot code and data: the 5249 has no data cache and a 16-bit SDRAM bus (ARCHITECTURE.md of the drum machine) */
 #if defined(__mcoldfire__)
+#ifndef KSEC                          /* (k2.1) a section per object: --gc-sections drops the unused (board.h) */
+#define KSEC_S2(x) #x
+#define KSEC_S(x)  KSEC_S2(x)
+#define KSEC(s)    s ".c" KSEC_S(__COUNTER__)
+#endif
 #define SL_HOT    __attribute__((section(".sram.text"), noinline))          /* SRAM0 code, -O2 (port/Makefile) */
 uint32_t cpu_us(void);                                                       /* (kernel.h) */
 #define SL_T()    cpu_us()
 uint16_t sl_pt(void);                                                        /* (port/api.c: kernel.h prof_t) */
 #define SL_PT()   sl_pt()
-#define SL_S0     __attribute__((section(".sram.data"), aligned(4)))         /* SRAM0 data (copied at boot) */
-#define SL_S0R    __attribute__((section(".sram.data.ro"), aligned(4)))      /* SRAM0, constant tables (copied at boot) */
-#define SL_S1     __attribute__((section(".sram1.bss"), aligned(4)))         /* SRAM1, NOLOAD: zeroed by sl_init */
-#define SL_S1H    __attribute__((section(".sram1hi.bss"), aligned(4)))       /* SRAM1 high, NOLOAD: zeroed by sl_init */
-#define SL_S1M    __attribute__((section(".sram1m.bss"), aligned(4)))        /* SRAM1 middle (4 KB), NOLOAD: zeroed by sl_init */
+#define SL_S0     __attribute__((section(KSEC(".sram.data")), aligned(4)))         /* SRAM0 data (copied at boot) */
+#define SL_S0R    __attribute__((section(KSEC(".sram.data.ro")), aligned(4)))      /* SRAM0, constant tables (copied at boot) */
+#define SL_S1     __attribute__((section(KSEC(".sram1.bss")), aligned(4)))         /* SRAM1, NOLOAD: zeroed by sl_init */
+#define SL_S1H    __attribute__((section(KSEC(".sram1hi.bss")), aligned(4)))       /* SRAM1 high, NOLOAD: zeroed by sl_init */
+#define SL_S1M    __attribute__((section(KSEC(".sram1m.bss")), aligned(4)))        /* SRAM1 middle (4 KB), NOLOAD: zeroed by sl_init */
 #define SL_HOT1   __attribute__((section(".sram1.text"), noinline))         /* SRAM1 top (12 KB) code, copied at boot */
 #define SL_POOL                                                              /* (the FM-1's .pool: plain SDRAM here) */
 #else
@@ -65,10 +70,10 @@ static struct { volatile uint32_t notes, buttons; } fm1_in;
 static volatile uint32_t fm1_remote_btn;
 
 #if defined(__mcoldfire__)
-void vTaskSuspendAll(void);
-long xTaskResumeAll(void);
-static inline void fm1_irq_off(void) { vTaskSuspendAll(); }
-static inline void fm1_irq_on(void) { (void)xTaskResumeAll(); }
+extern volatile uint32_t rt_lock;       /* the kernel's (2.0, rtos.h): no task switch while it is set */
+long rt_unlock_all(void);
+static inline void fm1_irq_off(void) { rt_lock++; }
+static inline void fm1_irq_on(void) { (void)rt_unlock_all(); }
 #else
 static inline void fm1_irq_off(void) {}
 static inline void fm1_irq_on(void) {}

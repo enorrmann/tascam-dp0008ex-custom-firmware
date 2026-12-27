@@ -11,6 +11,7 @@
  *   EM_MAC     ry, rx, n[, sf]   mac.l   ry,rx,%accN
  *   EM_MSAC    ry, rx, n[, sf]   msac.l  ry,rx,%accN
  *   EM_MACW    ry, hy, rx, hx, n[, sf]  mac.w ry(hy: l/u),rx(hx),%accN  (word halves)
+ *   EM_MACWLD  ry, hy, rx, hx, an, rw, n   mac.w ry(hy),rx(hx),(an)+,rw,%accN  (k2.4)
  *   EM_MACLD   ry, rx, mode, an, rw, n[, disp[, sf]]
  *                                mac.l   ry,rx,<ea>,rw,%accN: the product
  *                                with ry / rx before the load; <ea> by mode:
@@ -188,6 +189,17 @@
         mac.w   \ry\hy,\rx\hx,%acc\n
         .endif
         .endif
+        .endif
+        .endm
+
+/* the word halves' product, and the next long loaded beside it (rw: not ry nor rx) */
+        .macro  EM_MACWLD ry, hy, rx, hx, an, rw, n
+        .ifdef  EMAC_SIM
+        EM_MACW \ry, \hy, \rx, \hx, \n
+        movem.l (\an),\rw                       /* (as the instruction, no CCR) */
+        lea     4(\an),\an
+        .else
+        mac.w   \ry\hy,\rx\hx,(\an)+,\rw,%acc\n
         .endif
         .endm
 

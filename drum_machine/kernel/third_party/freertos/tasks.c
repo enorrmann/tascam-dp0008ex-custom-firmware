@@ -2411,6 +2411,58 @@ STATIC void prvInitialiseNewTask( TaskFunction_t pxTaskCode,
     }
 
 
+#if ( configDP8_LEAN == 1 )
+
+/* DP-008EX kernel 1.61 (configDP8_LEAN): the blocking calls the kernel's periodic tasks make every few ms
+ * (xTaskDelayUntil, vTaskDelay, ulTaskGenericNotifyTake) in one critical section, not vTaskSuspendAll() +
+ * xTaskResumeAll(): the port's critical section is inline (14 cycles, portmacro.h) and the lists hold a handful of
+ * tasks, so the interrupts up to configMAX_SYSCALL_INTERRUPT_PRIORITY wait a few us at most; xTaskResumeAll (its
+ * pending-ready and pended-tick walk, ~380 bytes) leaves the path of every wake-up.  The tick cannot run inside
+ * (its level is under the mask): xTickCount is stable, the ready and delayed lists are the task's alone.  The
+ * yield comes after the critical section; an interrupt that readies the task in between only makes the switch
+ * pick it again.  xTaskDelayUntil yields only when it blocks (upstream yields always). */
+    BaseType_t xTaskDelayUntil( TickType_t * const pxPreviousWakeTime,
+                                const TickType_t xTimeIncrement )
+    {
+        TickType_t xTimeToWake, xConstTickCount;
+        BaseType_t xShouldDelay = pdFALSE;
+
+        configASSERT( pxPreviousWakeTime );
+        configASSERT( ( xTimeIncrement > 0U ) );
+        configASSERT( uxSchedulerSuspended == 0U );
+
+        taskENTER_CRITICAL();
+        {
+            xConstTickCount = xTickCount;
+            xTimeToWake = *pxPreviousWakeTime + xTimeIncrement;
+
+            if( xConstTickCount < *pxPreviousWakeTime )
+            {
+                xShouldDelay = ( ( xTimeToWake < *pxPreviousWakeTime ) && ( xTimeToWake > xConstTickCount ) );
+            }
+            else
+            {
+                xShouldDelay = ( ( xTimeToWake < *pxPreviousWakeTime ) || ( xTimeToWake > xConstTickCount ) );
+            }
+
+            *pxPreviousWakeTime = xTimeToWake;
+
+            if( xShouldDelay != pdFALSE )
+            {
+                prvAddCurrentTaskToDelayedList( xTimeToWake - xConstTickCount, pdFALSE );
+            }
+        }
+        taskEXIT_CRITICAL();
+
+        if( xShouldDelay != pdFALSE )
+        {
+            portYIELD_WITHIN_API();
+        }
+
+        return xShouldDelay;
+    }
+
+#else /* configDP8_LEAN */
     BaseType_t xTaskDelayUntil( TickType_t * const pxPreviousWakeTime,
                                 const TickType_t xTimeIncrement )
     {
@@ -2498,11 +2550,30 @@ STATIC void prvInitialiseNewTask( TaskFunction_t pxTaskCode,
         return xShouldDelay;
     }
 
+#endif /* configDP8_LEAN */
+
 #endif /* INCLUDE_xTaskDelayUntil */
 /*-----------------------------------------------------------*/
 
 #if ( INCLUDE_vTaskDelay == 1 )
 
+#if ( configDP8_LEAN == 1 )
+
+    /* DP-008EX kernel 1.61 (configDP8_LEAN): one critical section, see xTaskDelayUntil */
+    void vTaskDelay( const TickType_t xTicksToDelay )
+    {
+        if( xTicksToDelay > ( TickType_t ) 0U )
+        {
+            configASSERT( uxSchedulerSuspended == 0U );
+            taskENTER_CRITICAL();
+            prvAddCurrentTaskToDelayedList( xTicksToDelay, pdFALSE );
+            taskEXIT_CRITICAL();
+        }
+
+        portYIELD_WITHIN_API();
+    }
+
+#else /* configDP8_LEAN */
     void vTaskDelay( const TickType_t xTicksToDelay )
     {
         BaseType_t xAlreadyYielded = pdFALSE;
@@ -2547,6 +2618,8 @@ STATIC void prvInitialiseNewTask( TaskFunction_t pxTaskCode,
 
         traceRETURN_vTaskDelay();
     }
+
+#endif /* configDP8_LEAN */
 
 #endif /* INCLUDE_vTaskDelay */
 /*-----------------------------------------------------------*/
@@ -7794,6 +7867,45 @@ TickType_t uxTaskResetEventItemValue( void )
 
 #if ( configUSE_TASK_NOTIFICATIONS == 1 )
 
+#if ( configDP8_LEAN == 1 )
+
+    /* DP-008EX kernel 1.61 (configDP8_LEAN): one critical section, see xTaskDelayUntil.  A notification given
+     * between the critical sections (xTaskGenericNotify / ...FromISR: the task waits, so they ready it) ends the
+     * wait at once. */
+    uint32_t ulTaskGenericNotifyTake( UBaseType_t uxIndexToWaitOn,
+                                      BaseType_t xClearCountOnExit,
+                                      TickType_t xTicksToWait )
+    {
+        uint32_t ulReturn;
+
+        configASSERT( uxIndexToWaitOn < configTASK_NOTIFICATION_ARRAY_ENTRIES );
+
+        taskENTER_CRITICAL();
+
+        if( ( pxCurrentTCB->ulNotifiedValue[ uxIndexToWaitOn ] == 0U ) && ( xTicksToWait > ( TickType_t ) 0 ) )
+        {
+            configASSERT( uxSchedulerSuspended == 0U );
+            pxCurrentTCB->ucNotifyState[ uxIndexToWaitOn ] = taskWAITING_NOTIFICATION;
+            prvAddCurrentTaskToDelayedList( xTicksToWait, pdTRUE );
+            taskEXIT_CRITICAL();
+            portYIELD_WITHIN_API();
+            taskENTER_CRITICAL();
+        }
+
+        ulReturn = pxCurrentTCB->ulNotifiedValue[ uxIndexToWaitOn ];
+
+        if( ulReturn != 0U )
+        {
+            pxCurrentTCB->ulNotifiedValue[ uxIndexToWaitOn ] = ( xClearCountOnExit != pdFALSE ) ? 0U : ulReturn - 1U;
+        }
+
+        pxCurrentTCB->ucNotifyState[ uxIndexToWaitOn ] = taskNOT_WAITING_NOTIFICATION;
+        taskEXIT_CRITICAL();
+
+        return ulReturn;
+    }
+
+#else /* configDP8_LEAN */
     uint32_t ulTaskGenericNotifyTake( UBaseType_t uxIndexToWaitOn,
                                       BaseType_t xClearCountOnExit,
                                       TickType_t xTicksToWait )
@@ -7890,6 +8002,8 @@ TickType_t uxTaskResetEventItemValue( void )
 
         return ulReturn;
     }
+
+#endif /* configDP8_LEAN */
 
 #endif /* configUSE_TASK_NOTIFICATIONS */
 /*-----------------------------------------------------------*/

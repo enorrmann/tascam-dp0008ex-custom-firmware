@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: MIT
 """emu/tools/mkfat.py: an SD card image for out/dp8, from a directory.
 
-    mkfat.py OUT.img [DIR] [--size MB]      (default 64 MB; DIR's tree goes to the card's root)
+    mkfat.py OUT.img [DIR] [--size MB] [--spc N] [--frag NAME:KB]   (default 64 MB; DIR's tree goes to the card's root; N sectors a
+                                             cluster: a real card has 64, FAT32 then needs 2 GB: 4 or 8 come closer)
+                                            (a file NAME.HOL in DIR: its clusters are left free, a hole; it is not on
+                                             the card.  So a card whose free space is in pieces.  --frag: the file NAME
+                                             in runs of KB with a free cluster between them)
     mkfat.py --ls OUT.img                   (the files on an image, after a run with dp8 -w)
     mkfat.py --get OUT.img /PATH FILE       (a file from the image)
 
@@ -55,11 +59,11 @@ def fat_time(t):
 
 
 class Fat32:
-    def __init__(self, size_mb):
+    def __init__(self, size_mb, spc=1):
         self.total = size_mb * 2048
         self.part = 2048
         self.vol = self.total - self.part
-        self.spc = 1
+        self.spc = spc
         while self.vol // self.spc > 4 * 1024 * 1024 and self.spc < 64:
             self.spc *= 2
         self.rsv = 32
@@ -70,6 +74,22 @@ class Fat32:
             raise SystemExit('mkfat: too small for FAT32 (at least 34 MB)')
         self.fat = [0x0FFFFFF8, 0x0FFFFFFF]
         self.data = {}                                  # cluster -> bytes
+        self.holes = []
+        self.frag = {}                                  # name -> KB a run
+
+    def alloc_frag(self, nbytes, run):              # the clusters of a file in runs of that many
+        cb = self.spc * SS
+        n = max(1, (nbytes + cb - 1) // cb)
+        cl = []
+        while len(cl) < n:
+            c, k = self.alloc(min(run, n - len(cl)) * cb)
+            cl += range(c, c + k)
+            h, _ = self.alloc(1)
+            self.fat[h] = 0
+            self.holes.append(h)
+        for a, b in zip(cl, cl[1:] + [0x0FFFFFFF]):
+            self.fat[a] = b
+        return cl
 
     def alloc(self, nbytes):
         cb = self.spc * SS
@@ -96,6 +116,11 @@ class Fat32:
         for name in items:
             full = os.path.join(path, name)
             st = os.stat(full)
+            if name.endswith('.HOL'):
+                c, n = self.alloc(st.st_size)
+                self.fat[c:c + n] = [0] * n
+                self.holes += range(c, c + n)
+                continue
             short = short_name(name, used)
             used.add(short)
             if not short_ok(name):
@@ -106,6 +131,13 @@ class Fat32:
                 subs.append((full, c))
             else:
                 blob = open(full, 'rb').read()
+                if name in self.frag:
+                    cb = self.spc * SS
+                    cl = self.alloc_frag(len(blob), max(1, self.frag[name] * 1024 // cb))
+                    for i, c in enumerate(cl):
+                        self.data[c] = blob[i * cb:(i + 1) * cb]
+                    ents.append(self.dirent(short, 0x20, cl[0], len(blob), st.st_mtime))
+                    continue
                 c, _ = self.alloc(len(blob)) if blob else (0, 0)
                 if blob:
                     self.put(c, blob)
@@ -144,7 +176,8 @@ class Fat32:
         bs[510:512] = b'\x55\xaa'
         fsi = bytearray(SS)
         struct.pack_into('<I', fsi, 0, 0x41615252)
-        struct.pack_into('<III', fsi, 484, 0x61417272, self.nclus + 2 - len(self.fat), len(self.fat))
+        struct.pack_into('<III', fsi, 484, 0x61417272, self.nclus + 2 - len(self.fat) + len(self.holes),
+                         self.holes[0] if self.holes else len(self.fat))
         fsi[510:512] = b'\x55\xaa'
         base = self.part * SS
         for s in (0, 6):
@@ -228,14 +261,19 @@ def main(a):
                 return 0
         print('mkfat: no %s' % a[2])
         return 1
-    size, args = 64, []
+    size, spc, args, frag = 64, 1, [], {}
     i = 0
     while i < len(a):
         if a[i] == '--size':
             size = int(a[i + 1]); i += 2
+        elif a[i] == '--spc':
+            spc = int(a[i + 1]); i += 2
+        elif a[i] == '--frag':
+            frag[a[i + 1].split(':')[0]] = int(a[i + 1].split(':')[1]); i += 2
         else:
             args.append(a[i]); i += 1
-    fs = Fat32(size)
+    fs = Fat32(size, spc)
+    fs.frag = frag
     fs.alloc(SS * fs.spc)                               # cluster 2: the root
     fs.add_dir(args[1] if len(args) > 1 else '', 2, None)
     fs.write(args[0])

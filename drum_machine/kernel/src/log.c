@@ -12,9 +12,14 @@ static uint32_t total;
 
 /* 1 = no copy to the UART: it is the DSP link (MBAR + 0x1C0, the same port
  * dsp.c calls UART1), and the DSP probe sends a program over it */
+#ifdef SYS_NO_AUDIO
+volatile int klog_uart_off = 1;            /* (2.4) the launcher leaves the DSP as the stock did, for the program it starts */
+#else
 volatile int klog_uart_off;
+#endif
 
 
+#ifndef DM_NOLOG                           /* (2.0) without the log: kernel.h drops the calls */
 static void uart_puts(const char *s)
 {
     if (klog_uart_off)
@@ -33,10 +38,6 @@ void klog(const char *fmt, ...)
 {
     char buf[LOG_COLS];
     va_list ap;
-#ifdef DM_NOLOG
-    (void)fmt; (void)buf; (void)ap;
-    return;                                /* release build: no logging */
-#endif
     va_start(ap, fmt);
     vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
@@ -53,6 +54,7 @@ void klog(const char *fmt, ...)
     snprintf(u, sizeof u, "[%5u.%03u] %s\r\n", t / 1000, t % 1000, buf);
     uart_puts(u);
 }
+#endif
 
 int klog_count(void)
 {

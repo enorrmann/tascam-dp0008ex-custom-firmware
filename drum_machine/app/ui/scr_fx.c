@@ -135,14 +135,27 @@ void fx_screen(void)
     static int inited;
     struct panel_event e;
     int redraw = 1, edit = 0, d;
-    uint32_t last = 0;
+    uint32_t last = 0, sig = 0, g;
     if (!inited) { ui_list_init(&l, nrows(), 6); inited = 1; }
     for (;;) {
         l.n = nrows();
         if (l.sel >= l.n) ui_list_set(&l, l.n - 1);
-        if ((redraw && uptime_ms() - last >= UI_DRAW_MS) || uptime_ms() - last > 1000) {
+        /* (k2.1, OPTIMIZATIONS.md §0) drawn again when what it shows changed (the module, its values, the DSP's
+         * state; the test build's load), not every second */
+        {
+            uint32_t tk = dspfx.st[FXS_TICKS], pm = tk ? dspfx.st[FXS_BUSY] * 1000 / tk : 0;
+            g = ui_sig(ui_sig(ui_sig(ui_sig(ui_sig(UI_SIG0, (uint32_t)dspfx.up), (uint32_t)dspfx.cur), (uint32_t)dspfx.div),
+                              (uint32_t)dspfx.ret), (uint32_t)edit);
+            g = ui_sig_mem(g, dspfx.par, sizeof dspfx.par);
+#ifdef DM_TEST
+            g = ui_sig(g, pm / 10);
+#endif
+            (void)pm;
+        }
+        if (uptime_ms() - last >= UI_DRAW_MS && (redraw || (g != sig && uptime_ms() - last >= 1000))) {
             char t[TEXT_COLS + 1];
             uint32_t tk = dspfx.st[FXS_TICKS], pm = tk ? dspfx.st[FXS_BUSY] * 1000 / tk : 0;
+            sig = g;
             gfx_clear();
 #ifdef DM_TEST                          /* DSP load: test build only */
             if (dspfx.up) snprintf(t, sizeof t, "FX DSP %u.%u%%%s", (unsigned)(pm / 10), (unsigned)(pm % 10),

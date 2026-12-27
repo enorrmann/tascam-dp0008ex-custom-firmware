@@ -39,6 +39,8 @@ It loads the ELF at its addresses. It calls `sl_init`, `sl_samples_set` (SAMPLES
 `sl_sound_load` for each part, then `sl_key`. Each block is `sl_render(.., 32)` + `sl_post`, run as the audio task
 runs them: SR 0x2000. The kernel's three audio interrupts come in at their rates and costs:
 `audio_send_isr` at 11 025 Hz (level 6), and `audio_dma_out_isr` / `audio_dma_in_isr` at 344.5 Hz (levels 7 / 6).
+Since kernel 1.60 the level-6 entries are 7 instructions (`ISR6_ENTRY`: onto the SRAM1 stack `isr6_stk`), and
+their work shows as `send_irq` / `dma_in_irq` / `input_irq` in the profiles.
 `-I 0` turns them off. `-P n` drops the I-cache every n blocks (the UI task's code evicts it on the unit). It prints
 the CPU.LOG lines (`eng NAME cycles cN`, from `sl_eprof`) and the render's share of a block, worst case included.
 `-f` adds each function's **fetch wait** (cycles a block its instructions waited for the I-cache: the cost of code in
@@ -152,7 +154,14 @@ The same image runs here:
 
 ```
 tools/chipcal.sh ../usbprobe/ref/EMUCAL.TXT -s 20
+tools/chipcal.sh RTBENCH.TXT          # the kernel's costs (/RTBENCH.TXT, kernel 1.60): 30 s, no -s
 ```
+
+`../usbprobe/ref/RTBENCH_k160.TXT` (the unit, 2026-12-18) against this emulator: the warm figures (interrupts, task
+switches, critical sections) agree within 3 %. Two gaps are left to tune:
+- **The I-cache emptied.** A task switch takes 3,017 cycles on the unit, 2,172 here, so the code fetch from the
+  SDRAM on a miss is ~30 % short.
+- **DMA0's block.** The probe loses 1,294 cycles on the unit, 453 here: the DMA channels' share of the bus.
 
 That runs `usbprobe.101` on `dp8`, takes its EMUCAL.TXT off the card image and compares it figure by figure with the
 chip's (`../usbprobe/tools/calcmp.py`), marking what is off by more than 5 %. The reference is
@@ -222,6 +231,8 @@ a cycle):
 
 ```sh
 python3 tools/mkfat.py sd.img ../sloop/out/sdroot          # a 64 MB FAT32 card with the project's files
+                                                            # (--size MB, --spc N: sectors a cluster)
+                                                            # (a file NAME.HOL: a hole, its clusters left free)
 out/dp8 -s 12 -d sd.img -i scripts/sloop_demo.txt -W out.wav -L lcd.png ../sloop/out/sloop.101
 out/dp8 -s 8 -t ../jt4000/out/jt4000.101                    # no card; the LCD as text at the end
 out/dp8 -s 9 -d sd.img -e ../sloop/build/sl.elf -f 15 -p 6 -K ../sloop/out/sloop.101   # CPU load from 6 s on
@@ -244,15 +255,43 @@ Outputs:
   at the end, `-t` prints text, and `lcd FILE.png` / `lcd text` in the script capture it at a time.
 - **The audio out**, IIS1 to the codec, 44 100 Hz stereo: `-W`. The frames are what the DMA put in PDOR3, silent
   while GPIO7 (the mute) is set; the summary gives the underruns.
-- **The CPU**, with the ELF (`-e`): the time per function and the load (100 % minus the idle task and SLOOP's
-  `spin_task`) from `-p SECS` on. Faults (exceptions 2-15) are reported with their PC. `EMU_RING=1` prints the last
-  PCs at a fault, and `EMU_WATCH=addr` reports writes to a word.
+- **The codec's input**: `-I IN.WAV` (44 100 Hz, 16-bit: its frame n comes in while the output's frame n goes out) or
+  `-I cable[:N]` (the output, N frames later). The summary counts the frames nobody read: all those before the
+  application starts its input. `looper/tools/bench/emu_rec.py` records with it.
+- **The CPU**, with the ELF (`-e`): the time per function and the load (100 % minus the idle loop, `rt_idle` in
+  kernel 2.0 or FreeRTOS's `prvIdleTask` before, and SLOOP's `spin_task`) from `-p SECS` on. Each function also gets `fetchw%` (the share of its cycles its instructions waited
+  for the I-cache: code in the SDRAM), `sdram%` (its data in the SDRAM, with `EMU_SDRAM`) and where its code is
+  (SRAM / SDRAM). Faults (exceptions 2-15) are reported with their PC. `EMU_RING=1` prints the last
+  PCs at a fault, or when the CPU leaves the kernel for the stock firmware (below 0x600000 after having run at
+  0x600000-0x800000: kboot's "no kernel started"), and stops there. `EMU_WATCH=addr` reports writes to a word.
 - **Misaligned operands**, `EMU_MISALIGN=N` (with `-e`, from `-p SECS` on): every word / long operand not on its
   size (UM Table 3-9: split into pieces) and every SDRAM `movem.l` of 4+ longs that loses line bursts because of
-  where it starts (OPTIMIZATIONS.md §1). By kind and zone: SRAM, the running task's stack (`pxCurrentTCB`), the
-  FreeRTOS heap (`ucHeap`), the pool, the static data (the object's name). The extra cycles are the model's. Then
+  where it starts (OPTIMIZATIONS.md §1). By kind and zone: SRAM, the running task's stack (`rt_cur`, kernel 2.0;
+  `pxCurrentTCB` before), the task heap (`ucHeap`), the pool, the static data (the object's name). The extra cycles are the model's. Then
   what each task's stack `movem.l` would lose with the stack moved by 0 / 4 / 8 / 12 bytes (frames move with each
   build), and the top N sites (function+offset, address, object, count, kilocycles).
+- **SDRAM data**, `EMU_SDRAM=N` (with `-e` and `-f`, from `-p SECS` on): `slbench -D` for a whole system. Every data
+  access to the SDRAM (not instruction fetches) with the cycles it cost the core: the share of the CPU, then by
+  function (reads and writes a second, where the code is) and the top N sites (instruction -> object: the static
+  object's name, or the 4 KB page). Hot code in SRAM that still reads or writes the SDRAM shows here first
+  (PADLOOP 2026-12-18: the engine's counters and flags, the kernel's sine table).
+- **One function by instruction**, `EMU_PCHIST=function` (with `-e` and `-f`, from `-p SECS` on): the 24 instructions
+  of that function that take most of the CPU (offset, share, times run, cycles each). For a profile line that grew
+  with no reason: it tells a loop that ran more times from one that waits (2026-12-19: `pull_sram_o2_swap` at 10.8 %
+  instead of 4 % was its poll of FLASHMEDIAINT run 1.85 M times instead of 0.53 M: a 300 ms timeout, below).
+- **When a line of the kernel's log came**, `EMU_KTIME=1`: `@seconds` of the emulated time after each line. The kernel's own
+  stamp starts later (the stock's start and kboot come first): the script's times and `-p` / `-s` are the emulator's.
+- **How a program finds the chip**, `EMU_REGS=60041a` (the PC, hex; that is every image's `_start`): MBAR's and MBAR2's registers
+  each time the PC gets there, and when: `../launcher`'s start of a program against kboot's. (2026-12-26: GPIO_OUT bit 5 low
+  resets the DSP's model too, so a soft reset can load it again.)
+- **A card that stops now and then**, `EMU_SDSTALL=MS,N`: busy MS ms after every Nth multi-block write, as real cards are.
+- **The SD by command**, `EMU_SDTRACE=1`: every command with its argument, the card's state and the time. A data read
+  the driver gave up (CMD12 more than 200 ms after its CMD18: its 300 ms timeout) dumps the controller's state and the
+  last 512 register writes, packet starts / ends and first / last data reads with their PCs. This found the model
+  losing a packet's last word when an interrupt came between the driver's last two reads of DATA1 (the next packet
+  started over it; fixed 2026-12-19: the next packet waits for the word to be read, as the controller holds the
+  clock). Before the fix 1-2 reads of a 46 s PADLOOP run took 300 ms more, by chance of the build's layout: release
+  figures moved by up to 7 points of CPU. A profile that shows `pull_sram_o2_swap` far over `read_data` is this.
 
 The script (`-i`, one event a line; `scripts/sloop_demo.txt`):
 
@@ -265,6 +304,7 @@ The script (`-i`, one event a line; `scripts/sloop_demo.txt`):
 | `5.0 power down` / `up`, `foot down` / `up` | the POWER key, the foot switch |
 | `8.0 lcd shot.png` / `lcd text` | the LCD now |
 | `9.0 mark text` / `9.0 quit` | a note on stderr / the end |
+| `9.0 codec 51=30,52=0` | the codec's registers go wrong (hex); `EMU_CODEC=51=30` from the start, and prints every write to it |
 
 The peripherals (`src/sys.c`, `src/sdcard.c`):
 
@@ -274,7 +314,7 @@ The peripherals (`src/sys.c`, `src/sdcard.c`):
 | timers 0, 1 | TMR / TRR / TCN / TER at the bus clock and prescaler, restart, reference interrupt | capture, the output pin |
 | UARTs | TX at the baud rate (holding + shift register), status, interrupts; UART0's text to the log | receive (nothing sends) |
 | DMA 0-3 | SAR / DAR / BCR / DCR / DSR, peripheral requests through DMAROUTE / DMACONFIG, cycle steal, line transfers, the done interrupt | the cycles the DMA takes from the CPU's bus |
-| audio | 44 100 frames a second; PDOR3 (DMA0) to IIS1 to the codec, PDOR1 (the effect send) to IIS2, IIS3 into PDIR2 (DMA1); FIFO empty / full flags, under / overrun flags, the FIFO resets | the codec's own settings, EBU |
+| audio | 44 100 frames a second; PDOR3 (DMA0) to IIS1 to the codec, PDOR1 (the effect send) to IIS2, IIS3 into PDIR2 (DMA1); (2026-12-23) the codec's input, IIS1 into PDIR1 (`-I`: a WAV, or the output through a "cable"): the 6-frame FIFO, its "full" interrupt, the overrun, the word of Table 17-26; FIFO empty / full flags, under / overrun flags, the FIFO resets | the codec's own settings, EBU |
 | QSPI | the queue (TX, RX, command RAM), chip selects, the transfer time from QMR / QDLYR, SPIF | — |
 | LCD | ST7565 commands and RAM, A0 = GPIO30, /RES = GPIO31 | contrast, booster |
 | panel | the key matrix (3 row lines, 4 active-low columns), the jog's quadrature, the power key, the foot switch; the A/D through the analog mux (ADCONFIG channel, GPIO1 bit 19, the rows) | the A/D's conversion time |

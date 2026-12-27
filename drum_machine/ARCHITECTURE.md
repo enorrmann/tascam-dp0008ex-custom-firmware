@@ -2,7 +2,7 @@
 
 This document covers what the drum machine adds to, or changes in, the
 custom kernel from `from_scratch/`. The base kernel (boot through kboot,
-FreeRTOS port, LCD, panel, SD, USB, image build) is described in
+FreeRTOS port (replaced by `kernel/rtos/` in kernel 2.0, §5.6), LCD, panel, SD, USB, image build) is described in
 `from_scratch/ARCHITECTURE.md` and is not repeated here.
 
 Every hardware fact below comes from the stock firmware `DP008E22.101`
@@ -31,8 +31,9 @@ Contents
 | `0x00010000`–`0x005EFFFF` | ~5.9 MB | sample pool (`mempool.c`): the stock code and buffers, dead once the kernel runs |
 | `0x00440000` | 4 B | power-keep mark `0x12345678`, written just before a soft reset (inside the pool; only written while leaving) |
 | `0x00600000`–`0x00620A57` | ~130 KB | kernel image: vectors, header, `.text`, `.data`, then the load copy of `.sram` |
-| `0x00620A58`–`0x00751680` | ~1.2 MB | `.bss` (FreeRTOS heap, capture buffers, …) and the boot stack |
-| `0x007FFFF0`–`0x007FFFF7` | 8 B | kernel → kboot request (`"UPDT"` / `"STCK"` + complement) |
+| `0x00620A58`–`0x00751680` | ~1.2 MB | `.bss` (the task heap, capture buffers, …) and the boot stack |
+| `0x007FFFF0`–`0x007FFFF7` | 8 B | kernel → kboot request (`"UPDT"` / `"STCK"`, 2.4 `"LNCH"` + complement) |
+| `0x007FFFF8`–`0x007FFFFF` | 8 B | (2.4) who started this kernel (`kernel.h BOOT_BY`): `"LDR1"` the launcher, `"BACK"` kboot after `"LNCH"`; read and cleared by `main` (`../launcher/README.md`) |
 | `0x40000000` | | MBAR (SIM, timers, UART, QSPI, DMA) |
 | `0x80000000` | | MBAR2 (GPIO, audio interface, ADC, flash media, PLL) |
 | `0xA0000000`–`0xA0007FFF` | 32 KB | **SRAM0**: audio hot path (`.sram` section), see §2 |
@@ -169,7 +170,7 @@ Verified on the unit in rounds 13–18 (kernel 0.44–0.49):
   and prepare the next four.
 - Data format: 20-bit samples in bits 29..10 of the FIFO word (`<< 6` from
   the engine's 24-bit mix).
-- `audio_task` (FreeRTOS, priority 6, every 1 ms tick) keeps `FILL` frames
+- `audio_task` (priority 6, every 1 ms tick) keeps `FILL` frames
   queued in `ring` in `CHUNK` = 64-frame pieces. It calls the engine render
   callback, or the test tone.
 
@@ -607,6 +608,86 @@ columns, see `app/ui/cpulog.c`).
   parameter flagged `FXF_TIMECOMP` (delay "Time") get it subtracted.
 - Guard: more than 400 send interrupts in one DMA0 block turns the send
   interrupt off (`st` in the `snd` column).
+- **The level-6 interrupts run on their own stack in SRAM1 (1.60).** These are
+  the send (11,025 a second), the input (up to 14,700, §5.7) and DMA1.
+  - **Before:** an interrupt starts on the stack of the task it interrupts.
+    Those stacks are in the SDRAM (FreeRTOS's heap, the idle task's), and each
+    of these handlers saved and restored 8 to 13 longs there. On the emulator
+    (PADLOOP, 44.1 kHz) that cost ~1.5 % of the CPU in the send alone.
+  - **Now:** `ISR6_ENTRY` (audio.c) saves the task's SP in the stack's top word
+    and moves to `isr6_stk` (160 B, `.sram1hi`; `.sram1m` with
+    `AUDIO_AUX_SRAM1M`). It saves d0-d1/a0-a1 there and calls the handler,
+    which is now a plain C function (`send_irq`, `input_irq`, `dma_in_irq`).
+  - **What stays in the SDRAM:** the CPU's own 8-byte frame. The V2 core has
+    one A7.
+  - **Nesting:** level 6 never interrupts level 6. DMA0's interrupt (level 7,
+    32 B) can come on top. The worst case uses 84 B (16 scratch registers +
+    4 return + 32 for the input's handler + 32 for DMA0).
+  - **Checks:** a magic word at the bottom; the audio task checks it every
+    pass (`panic("isr6 stack")`). A fault in a handler still gets a readable
+    report, because `exc_default` (start.S) moves to the reset stack (8 KB,
+    unused once the scheduler runs) before `panic_exception`. A fault at boot
+    is already on that stack and stays there.
+- **The scheduler, cut down and in the SRAM left free (1.61).** FreeRTOS
+  made for this chip: critical sections inline, the tick on its own stack
+  with 4 registers saved, the EMAC by `movem`, the ready priorities as a
+  bitmap, `configASSERT` as a trap. Replaced by our own in 2.0 (next item);
+  `OPTIMIZATIONS.md` keeps its figures.
+- **Our own scheduler, `rt` (kernel 2.0, `kernel/rtos/`).** FreeRTOS's API
+  by name (`FreeRTOS.h`, `task.h`, `queue.h`, `semphr.h` map it onto
+  `rtos.h`), so the ports build unchanged. What it is:
+  - **Tasks are bits.** Up to 16 (`RT_TASKS`); a task's priority is its
+    bit, bit 0 the top. `rt_bit_for` keeps the order of the FreeRTOS
+    priorities (0-7): two home bits each, 7 at the top, and a task that
+    finds them taken gets the nearest free bit that keeps the order. `rt_ready`, `rt_sleep` and each semaphore's or queue's
+    `waiters` are bitmaps; the top task is `x & -x`, its TCB through
+    `rt_tcb[]` and a de Bruijn hash (`tcb_of`: `mulu.w`, no FF1 on the V2).
+    No time slicing: a task runs until it blocks or a higher one is ready.
+  - **The tick** (TIMER1, level 3, `rt_tick`): onto `rt_kstack` (256 B, SRAM
+    when room), 4 registers saved, the tick count, the jog's quadrature
+    (`panel_jog_st` / `panel_jog_cnt`, panel.c), and `rt_until`, the ticks
+    to the next timeout. Only when that reaches 0 does it look at the
+    sleeping tasks. A switch it calls for is made at once, unless the tick
+    interrupted a handler (the frame's IPL not 0): then the next tick looks
+    again. A task that runs with the mask raised is not preempted by it.
+  - **No idle task:** with nothing ready the CPU loops in `rt_idle` on
+    `rt_kstack`; the tick leaves it when a task wakes.
+  - **Contexts in the TCB** (136 B: `RT_CTX` d0-d7/a0-a6, `RT_EMAC`): a
+    stack keeps only the exception frame. The SDRAM costs ~18 cycles a long
+    written and ~24 read, and 15 registers on a stack in it were ~1,400
+    cycles of a switch on the unit. `rt_tpool` (4 TCBs, SRAM when room)
+    serves the tasks created with their stack on the heap; the kernel's
+    tasks have static TCBs.
+  - **Yield** (`TRAP #14`): d2-d7/a2-a6 saved, the scratch registers are the
+    caller's. The tick's switch saves all 15.
+  - **The EMAC lazily:** its registers change hands only when a task that
+    uses it follows another one that did (`rt_mac`, the owner). A task
+    created with `RT_NOMAC` in its priority never touches it (the panel);
+    `tools/kcheck.py` checks that no EMAC instruction can be reached from
+    the panel task or the handlers that come on any task.
+  - **Masks:** the calls run at IPL 4 (the tick is 3), the caller's SR kept
+    in a register. `taskENTER_CRITICAL` is that `move.w`; `vTaskSuspendAll`
+    is `rt_lock++` (inline): the tick then neither switches nor needs a mask.
+  - **Mutexes** inherit priority by proxy: a task waiting for one keeps its
+    ready bit, and the dispatch (`rt_pick`) runs the owner in its place.
+  - **Where the code is:** `rt_cf.S` holds what runs every tick, every
+    switch and every frequent call, in three sections (`rt_core`: the tick,
+    the jog, the wake-ups; `rt_switch`: the switch, the EMAC, delay-until;
+    `rt_api`: notifications, delay, the semaphores' fast paths, resume-all);
+    `rt.c` the rest (creation, queues, waits with timeouts, statistics);
+    `heap.c` the heap (first fit, 16-byte blocks). 3.9 KB of code in all.
+  - **Into the SRAM the port leaves** (`kernel/tools/rtsram.py`, the ports'
+    link): the link runs once as it is, then the scheduler's variables, the
+    periodic tasks' TCBs, `rt_core`, `rt_switch`, the kernel's stack, the
+    pool, the vector table's copy (VBR at 0xA0000000, `start.S`), `rt_api`,
+    the panel's stack and the rest go, in that order, to the first SRAM area
+    with room (code only to the loaded ones); what does not fit stays in the
+    SDRAM. `build/*.elf.rtsram.txt` lists it. NOLOAD areas get the moved
+    data zeroed by `_start` (`_rtz_*`). `kernel_vbr` (board.h) is the live
+    vector table for the `vbr[n] =` writes.
+  - **Logs:** `DM_NOLOG` builds compile `klog` away (no call, no argument).
+    `DM_TEST` / `DM_RTSTATS` builds add each task's run time
+    (`uxTaskGetSystemState`) and the stacks' fill.
 
 **Measured on the unit (1.44, reverb).** Runtime loads in 118 ms, reverb
 in 64 ms; wet latency 755 frames (17 ms); status reports over the UART
@@ -802,7 +883,7 @@ input, its meter on the SAMPLE page).
 **Path.**
 
 ```
- codec ADC -> main IIS1 RX -> PDIR1 -IRQ-> in_ring (SDRAM, 2048 fr) -audio task-> [hb_down_emac at 22.05 kHz] -> app fn
+ codec ADC -> main IIS1 RX -> PDIR1 -IRQ-> ain_ring (SDRAM, 2048 fr) -audio task-> [hb_down_emac at 22.05 kHz] -> app fn
 ```
 
 - PDIR1 already listens to `iis1RcvData` (DataInControl 2:0 = 100, the
@@ -810,8 +891,8 @@ input, its meter on the SAMPLE page).
   It has no DMA (UM 17.5; DMA1 is busy with the DSP return on PDIR2), so
   its "full" interrupt reads it: secondary interrupt 0 (vector 64),
   level 6, full = 3 frames of 6 (DataInControl 7:6 = 10). The interrupt
-  reads 3 frames, and 3 more if the flag is still set (6 at most): ~14,700
-  interrupts a second, and 3 frames (68 us) of slack for whatever delays
+  (assembly since 2.3, OPTIMIZATIONS.md 2i) reads 3 frames; with 3 more
+  there it comes again: ~14,700 interrupts a second, and 3 frames (68 us) of slack for whatever delays
   it (the send interrupt has one). Overruns (`PDIR1UNOV`, InterruptStat
   bit 12) are counted in `audio_input_over`; the hardware keeps L and R
   in step (UM 17.4.4).
@@ -865,7 +946,81 @@ rest is the stock set-up, which `app_entry` runs before kboot
 running state register for register (`AUDSTATE.TXT`, shadow at
 0x219a88), so the ADC is powered (0x4A = 3) when the kernel starts.
 `FUN_0000dfe8` is the codec's power-down (volumes and 0x4A to 0, then
-0x49 / 0x48): the kernel never calls it.
+0x49 / 0x48), TI's Table 4: the stock calls it before every power off. Until
+2026-12-25 the kernel never did; now `hw_power_off` does (`audio_codec_off`, interrupts masked, ~0.8 s for VCOM), so
+every port gets it once rebuilt.
+
+**The codec's registers** are those of TI's PCM3793A / 94A (SLAS529A); the stock set-up (FUN_0000e5e4, FUN_0000e150) is its
+Table 3. The kernel uses the codec as it finds it, as every port that sounds right does. Its SPI side is write only.
+
+On the unit, 2026-12-23 (LOOPER, the first port with the input always open):
+
+- Some boots gave exact zeros at the input for the whole session, and noise over an output that was digital silence; others
+  did not. **Likely cause, not proven: the power cut with the codec up.** By the images' times, the first boot of each image
+  (after an update, whose power off is the stock's) had the input good, and the three after a power off of the kernel's had it
+  dead (`CPU.LOG`, 2026-12-23 / 25). The user also reports boots without any sound that a restart cures: same chip, not in a log yet.
+- Its registers written again on top, without taking it down, made things worse: both rails for seconds (at every boot, two of
+  two, `mic high`), and once deaf afterwards (peak 7 at `mic high`, 200-500 in a good boot) and taken for cured, as any bit
+  counted as life.
+- `audio_input_watch` (called by `sys_get_event`) takes 1 s of exact zeros for a codec that does not work: first `codec_probe`
+  (below), then `codec_cycle` takes it down (Table 4), resets it and sets it up (Table 3), 1.2 s muted, then `audio_input_dead` = 3. The first
+  0.5 s after a cycle does not count. A codec that is deaf but not at zero is **not** detected: read `pk` in the CPU log.
+- 2026-12-25, the first boot of the image with the stock-like power off (after an update, so a stock power off before it):
+  input good for 11 s, then **the collapse**: both ADCs past full scale for ~0.4 s, then the same waveform on both channels
+  (the jack at high gain and the mic at its own, within 0.5 %), decaying over 4 s, then deaf (the mic 30 dB under its floor).
+  No write to the codec then (the emulator, same settings: only the boot's four). So the power off is not the whole story.
+  `audio_input_watch` now takes it (`collapse_watch`: in 300 ms, 40 twins and 6 frames at both rails, from a piece's last
+  frame in `input_drain`): the output muted at once (250 ms after it began, on that recording), the codec cycled when it
+  ends, 4 times a boot at most. Diagnostics in the CPU log: `col tw ra`, `fe` (PDIR1 words out of frame), `rs` (PDIR1
+  L / R resyncs). Whether a cycle cures the deaf state is not known yet.
+- 2026-12-25 b, two more boots (the image with the cycle): deaf from the first sample after the boot's writes; and good for
+  0.55 s after them, then the rails for 5.5 s, the cycle, deaf. So the cycle does not cure it. What the recordings say: both
+  ADCs go to full scale within 1-2 samples at the same instant (also a jack and a mic), flip between the rails and decay
+  with the codec's own 4 Hz high-pass; deaf is real noise, sigma 1.7 LSB whatever the gain (good: 100-250). Ruled out, each
+  measured: the monitor's feedback, the DSP's return in the input (|r| <= 0.04), a shifted sample format, RAM overlap, the
+  GPIO lines (phantom, USB, LED OE, mic switches: as the stock's), the tuner (software after the kernel's raw input).
+  Suspected then: the shared QSPI (the LCD's run ~1 us after a codec frame, the codec's clock at 510 ns under TI's 531 ns
+  minimum). **Refuted the same day** by the image with the changes below (two boots, both bad) and by git: the commit of
+  12-17 (kernel 1.59, ECHOFIELD's input working) already had the LCD's interrupt engine, the same input interrupt, the
+  same `audio_input_source`. What that image's log and recording say:
+  - boot 1: the first slam to the rails 0.24 s after the input opened, **before any write of ours** (the stock's state:
+    jacks, 0 dB); more at 0.37 (the mic switches' step), 0.65, 1.11, 1.34 s; `codec_probe` twice (every ADC register
+    written again): deaf after it. Boot 2: no slam, no answer to the mic switches, deaf (sigma 1.1 -> 2 with +20 dB: the
+    gain's writes do arrive, a blip at each).
+  - every bad boot is the same story: alive, a slam on both channels at once, dead until the power off; nothing written
+    to the codec (registers one by one, reset, down and up) ever brought it back. So it is **not the registers' content
+    and not LOOPER's writes**: what dies is ahead of the ADC's gain amplifier or inside the codec's analog side.
+  Control, the same day: the 12-17 ECHOFIELD image (`ref/images/`, kernel 1.59, the one whose input worked) on the same
+  unit: a loud noise at power on, which it never made (10 s in the log: jacks, input peaks 81 / 69, the application's
+  own output at 18 -> 8 of 32,768 while the noise was heard). The same binary, another behaviour: **not a regression in
+  what changed since 12-17**. The same image again on USB power instead of batteries: no noise at power on, and the input
+  deaf for 150 s in every mode (peaks 2-6; 10-49 for a moment at each change of mode, so the switches and gains act).
+  So the slams go with the supply and the deafness does not. Over the day the time alive before the slam only went down
+  (1300 s, 11 s, 2 s, 0.5 s, 0.2 s, never). Last control: the original firmware (`DP008E22.101`): **no input works
+  there either, its meters do not move.** So it is the unit, not our code: the ADC and its gain amplifier answer (noise,
+  gain blips), the DAC plays, and no signal reaches them from either channel or source: what is common to all of that is
+  ahead of the codec's gain amplifier (the input preamps or their supply). Whether anything of ours stressed it is not
+  known: nothing we write goes there (codec registers within the data sheet, the two mic switches), and the first dead
+  boot (12-23) was an image with the three ordinary input writes only. Not ruled out: a state that survives the soft
+  power off (to try: batteries out and no USB for some minutes).
+  Changed: `bus_quiet` before and after a codec frame, baud 36, a register a frame (the gains were one frame of three bytes,
+  the register after them 0x51). And the codec is asked instead of guessed: `codec_probe` (after 1 s of zeros, after a
+  collapse, or `audio_input_probe`) writes the ADC's registers again one at a time, then turns the mic switches over and
+  back, the level after each in `audio_probe_row` (LOOPER: `! codec probe whyN stepN: pk avg` in the CPU log; its log
+  builds also set the input up a part at a time at power on, `! input step N`, with the recorder running, and take the
+  PHANTOM key for a probe). The step that brings the level back names the register; none: the cause is not in them.
+- **2026-12-26 (kernel 2.4), the watch no longer holds anybody.** It runs inside `sys_get_event`, in the UI's task. LOOPER on the
+  unit, a WAV being made into a loop: at 119 s the input slammed to the rails; the output was muted and `codec_probe` kept the
+  UI 3 s (no CPU.LOG line at 120-122 s, `app` 1.3 %, the idle loop 32 %: the CPU was free). The probe's step 4 (0x5A and the
+  gains written again) brought the rails back (peaks 32768 from that step on), so a second collapse and 3 s more. Now a
+  collapse only gates the input (`in_gate`: the application gets zeros until 0.5 s after the last twin), the output plays on
+  and the codec is not written; zeros get the registers again (< 1 ms), then `codec_cycle` a step a call; `codec_probe`
+  runs only when asked for. LOOPER's emulator scenes `collapse` (a loop playing through it) and `codec` check that the UI's
+  line of every second is there.
+- `IN_PACK` took PDIR1's bits 30:15 instead of 29:14: the input was 6 dB low in every port (a take clipped flat at 16,384).
+- `AUDIO_SPY` (LOOPER's LOG=1 builds, `looper/ui/spy.c`): the input's words, the output blocks and the DSP's return to a WAV on the
+  card, to tell a noise of the core or the DSP from one made after them.
+- Emulator: `codec 51=30` in a `-i` script, or `EMU_CODEC`.
 
 ## 6. Leaving the kernel: audio state reset
 

@@ -488,7 +488,7 @@ void sample_settings(void)
     static int cur[PG_COUNT];             /* setting selected on each page */
     static int inited;
     struct panel_event e;
-    uint32_t last = 0;
+    uint32_t last = 0, sig = 0, g = 0;
     int redraw = 1;
     if (!inited) {
         int k;
@@ -513,7 +513,11 @@ void sample_settings(void)
             if (l->sel >= l->top + l->rows) l->top = l->sel - l->rows + 1;
             if (l->top > nvis - l->rows) l->top = nvis > l->rows ? nvis - l->rows : 0;
         }
-        if ((redraw && uptime_ms() - last >= UI_DRAW_MS) || uptime_ms() - last > 150) {   /* faders: volume / pan */
+        /* (k2.1, OPTIMIZATIONS.md §0) the faders (volume, pan) set the slot with no key: drawn again when the slot
+         * changed, not every 150 ms */
+        if (uptime_ms() - last >= UI_DRAW_MS
+            && ((g = ui_sig_mem(ui_sig(UI_SIG0, (uint32_t)edit_on), ks, sizeof *ks)) != sig || redraw)
+            && (redraw || uptime_ms() - last >= UI_LIVE_MS)) {
             char t[TEXT_COLS + 1];
             uint32_t t0 = TEST_US();
             app_draws++;
@@ -528,6 +532,7 @@ void sample_settings(void)
             led_set(LED_RECKEY, edit_on ? LED_ON : LED_OFF);
             app_draw_us += TEST_US() - t0;
             last = uptime_ms();
+            sig = g;
             redraw = 0;
         }
         app_idle();

@@ -1,0 +1,76 @@
+# kernel tools/rtsram.py: the scheduler in the SRAM this port leaves free
+#
+# sram        944 B free,    936 B to the kernel
+# sram1x     2104 B free,   2088 B to the kernel
+# sram1hi    2112 B free,   1248 B to the kernel
+# sram1       368 B free,      0 B to the kernel
+# sram1m       16 B free,      0 B to the kernel
+#
+sram       276  vbr_sram
+sram1hi    120  audio_tcb
+sram1hi     12  panel_jog_st
+sram1hi      4  panel_jog_cnt
+sram1hi      4  panel_on
+sram1hi    396  rt_kstack
+sram1hi      4  render
+sram1hi      4  render_ctx
+sram1hi      4  post
+sram1hi      4  post_ctx
+sram1hi      4  running
+sram1hi      4  frames_total
+sram1hi      4  calib
+sram1hi      4  ret_gain
+sram1hi      4  send_mux
+sram1hi      4  send_park
+sram1hi      4  s_zmux
+sram1hi      4  r_idx
+sram1hi      4  r_on
+sram1hi      4  hw
+sram1hi      4  in_fn
+sram1hi      4  wd_irqs
+sram1hi      4  wd_t0
+sram       492  rt_core
+sram1x     364  rt_switch
+sram1x    1600  panel_tick
+sram        92  post
+sram1x      88  qspi_led
+sram        76  start_next
+sram1x      36  gpio1_out_modify
+sram1hi    120  app_tcb
+sram1hi    120  rt_tpool
+sram1hi      4  ev_w
+sram1hi      4  ev_r
+sram1hi      4  ev_new
+sram1hi     12  evs
+sram1hi    128  evbuf
+sram1hi      4  keys_prev
+sram1hi      4  keys_stable
+sram1hi      4  row
+sram1hi      4  row_t
+sram1hi      4  dwell.2
+sram1hi      4  t.3
+sram1hi      4  adc_state
+sram1hi      4  adc_late
+sram1hi      4  rep_t
+sram1hi     12  pwr
+sram1hi     12  foot
+sram1hi      4  scans
+sram1hi      4  jog_posted
+sram1hi      4  led_mask
+sram1hi      4  led_on
+sram1hi      4  led_slow
+sram1hi      4  led_fast
+sram1hi     60  fader_raw
+sram1hi     60  fader_f
+sram1hi     32  fader7
+sram1hi      4  adc_rounds
+sram1hi      4  panel_fader_gen
+sram1hi      4  rt_used
+sram1hi      4  rt_tpool_n
+SDRAM      122  qspi_run
+SDRAM      252  rt_api
+SDRAM      112  rt_notify
+SDRAM      104  rt_pick
+SDRAM      206  rt_sem_take_slow
+SDRAM      130  rt_sem_give_slow
+SDRAM       88  rt_sem_give_isr

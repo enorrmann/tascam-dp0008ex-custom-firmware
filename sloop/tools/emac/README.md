@@ -28,7 +28,7 @@ prints:
 At boot, `slk_select` (from `sl_init`) runs the same check on the chip. It
 uses the EMAC forms only if all 300 runs agree, and otherwise the integer
 forms. The result goes to the kernel log (`slk: emac (op 0 ...)`) and to the
-first line of `/SLOOP/CPU.LOG` (`loops emac`).
+first line of `/CPU.LOG` (`loops emac`).
 
 Needs `build/gen/felucca_tables.h` (`make`), `m68k-linux-gnu-gcc` and
 `qemu-m68k`.

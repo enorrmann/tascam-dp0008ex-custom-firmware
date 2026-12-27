@@ -155,6 +155,16 @@ static struct {
 } X;
 
 const struct xeng *xui_engine(void) { return X.cur; }
+/* (k2.1, OPTIMIZATIONS.md §0) 1: the screen holds something that moves by itself (the name's splash, the engine's
+ * status, picture, busy mark or own page): the app redraws it at its live rate; 0: only keys change it */
+int xui_live(void)
+{
+    const struct xeng *e = X.cur;
+    if (!e) return 0;
+    if (uptime_ms() - X.splash < 1100) return 1;
+    if (X.page < 0) return e->status || e->draw || e->busy;
+    return !e->pages[X.page].items;
+}
 const char *xui_engine_name(void) { return ENG_NAMES[X.idx]; }
 
 void xui_set_voices(int n)
@@ -182,19 +192,21 @@ static void guarded(const struct xeng *x, int32_t *lr, int32_t *send, uint32_t f
     }
 }
 
-void xui_render(int32_t *lr, int32_t *send, uint32_t frames)
+int xui_render(int32_t *lr, int32_t *send, uint32_t frames)
 {
     guarded(X.cur, lr, send, frames);
+    return 1;                                   /* (an engine of the SDK: it writes every block) */
 }
 
 /* the tracker into the engine (its tracker mode) */
 static void xt_on(int m, int vel, int track, int chord) { const struct xeng *x = X.cur; if (x) x->trk_note(m, vel, track, chord); }
 static void xt_off(int m) { const struct xeng *x = X.cur; if (x) x->trk_note(m, 0, 0, 0); }
-static void xt_render(int32_t *lr, int32_t *send, uint32_t frames)
+static int xt_render(int32_t *lr, int32_t *send, uint32_t frames)
 {
     const struct xeng *x = X.cur;
-    if (x) guarded(x, lr, send, frames);
-    else { memset(lr, 0, frames * 8); if (send) memset(send, 0, frames * 8); }
+    if (!x) return 0;                           /* (k2.1) silence, nothing written */
+    guarded(x, lr, send, frames);
+    return 1;
 }
 static void xt_live(int m, int on) { const struct xeng *x = X.cur; if (x) x->post(on ? XC_KEY_ON : XC_KEY_OFF, m, on ? 100 : 0); }
 static void xt_tempo(int bpm, int restart) { const struct xeng *x = X.cur; if (x && x->trk_tempo) x->trk_tempo(bpm, restart); }

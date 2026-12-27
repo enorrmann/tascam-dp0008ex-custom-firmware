@@ -409,7 +409,8 @@ static int pull_sram_o2(uint32_t *w, uint32_t words, uint32_t dwords, uint32_t c
     return pull_body(w, words, dwords, cmd1);
 }
 
-SRAM_CODE __attribute__((optimize("O2")))
+__attribute__((section(KSEC(".sram.text")), noinline, optimize("O2")))   /* (k2.1) its own: a port that never swaps
+                                                                            * (sdh_set_swap) drops it, LTO too */
 static int pull_sram_o2_swap(uint32_t *w, uint32_t words, uint32_t dwords, uint32_t cmd1)
 {
     return pull_body_x(w, words, dwords, cmd1, 1);

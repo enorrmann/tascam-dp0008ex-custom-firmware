@@ -47,6 +47,7 @@
         asr.l   #8,%d3
         .endm
 
+        .section .sram.text.ef_fxk_in,"ax"          /* (k2.1) a section each: --gc-sections drops the unused */
         .global ef_fxk_in
         .type   ef_fxk_in, @function
 ef_fxk_in:
@@ -134,6 +135,7 @@ ef_fxk_in:
         move.l  %d4,(\dst)+
         .endm
 
+        .section .sram.text.ef_fxk_tape,"ax"          /* (k2.1) a section each: --gc-sections drops the unused */
         .global ef_fxk_tape
         .type   ef_fxk_tape, @function
 ef_fxk_tape:
@@ -200,6 +202,7 @@ ef_fxk_tape:
         add.l   %d0,(\dst)+
         .endm
 
+        .section .sram.text.ef_fxk_hiss,"ax"          /* (k2.1) a section each: --gc-sections drops the unused */
         .global ef_fxk_hiss
         .type   ef_fxk_hiss, @function
 ef_fxk_hiss:
@@ -232,6 +235,7 @@ ef_fxk_hiss:
         .size   ef_fxk_hiss, . - ef_fxk_hiss
 
 /* ---- ef_fxk_t: t = clamp(bus, +-49152) * 256, L R interleaved ---- */
+        .section .sram.text.ef_fxk_t,"ax"          /* (k2.1) a section each: --gc-sections drops the unused */
         .global ef_fxk_t
         .type   ef_fxk_t, @function
 ef_fxk_t:
@@ -282,6 +286,7 @@ ef_fxk_t:
         asr.l   %d7,%d0
         .endm
 
+        .section .sram.text.ef_fxk_out,"ax"          /* (k2.1) a section each: --gc-sections drops the unused */
         .global ef_fxk_out
         .type   ef_fxk_out, @function
 ef_fxk_out:
@@ -395,6 +400,7 @@ ef_fxk_out:
         move.l  \x,(%a0)+
         .endm
 
+        .section .sram.text.ef_fxk_post,"ax"          /* (k2.1) a section each: --gc-sections drops the unused */
         .global ef_fxk_post
         .type   ef_fxk_post, @function
 ef_fxk_post:

@@ -38,16 +38,21 @@
 #define M16C(a, b) smul((a), (b), 16)
 
 #if defined(__mcoldfire__)
+#ifndef KSEC                          /* (k2.1) a section per object: --gc-sections drops the unused (board.h) */
+#define KSEC_S2(x) #x
+#define KSEC_S(x)  KSEC_S2(x)
+#define KSEC(s)    s ".c" KSEC_S(__COUNTER__)
+#endif
 #define EF_HOT __attribute__((section(".sram.text"), noinline, optimize("O2")))
 /* the per-block code (ef_render's control loop, its divisions) in SRAM0 too, at -Os: from SDRAM it refilled the
  * I-cache every block (PORTING.md rules 18, 23: code in SRAM is worth 10-25 % measured on the chip) */
 #define EF_WARM __attribute__((section(".sram.text"), noinline))
 /* per-sample code that does not fit SRAM0: SRAM1's top 12 KB (kernel.ld .sram1x, loaded and copied at boot) */
 #define EF_HOT1 __attribute__((section(".sram1.text"), noinline, optimize("O2")))
-#define EF_FASTD __attribute__((section(".sram.data"), aligned(4)))
-#define EF_S1 __attribute__((section(".sram1.bss"), aligned(16)))      /* NOLOAD: cleared in ef_init */
-#define EF_S1H __attribute__((section(".sram1hi.bss"), aligned(16)))
-#define EF_S1M __attribute__((section(".sram1m.bss"), aligned(4)))       /* SRAM1's middle 4 KB, NOLOAD */
+#define EF_FASTD __attribute__((section(KSEC(".sram.data")), aligned(4)))
+#define EF_S1 __attribute__((section(KSEC(".sram1.bss")), aligned(16)))      /* NOLOAD: cleared in ef_init */
+#define EF_S1H __attribute__((section(KSEC(".sram1hi.bss")), aligned(16)))
+#define EF_S1M __attribute__((section(KSEC(".sram1m.bss")), aligned(4)))       /* SRAM1's middle 4 KB, NOLOAD */
 #else
 #define EF_HOT __attribute__((noinline))
 #define EF_WARM __attribute__((noinline))

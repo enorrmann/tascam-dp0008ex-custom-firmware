@@ -25,8 +25,8 @@ B       := build
 K       := $(DM)/kernel
 FXD     := $(DM)/dsp/fx
 
-INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/port \
-       -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs -I$(K)/dsplib \
+INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/rtos \
+       -I$(K)/third_party/fatfs -I$(K)/dsplib \
        -I$(FXD) -Icore -Iui
 
 CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
@@ -34,7 +34,11 @@ CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nos
           -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
           -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \
           -fomit-frame-pointer -Wall -Wextra -Wno-unused-parameter -MMD -MP
+CFLAGS += -DRT_POOL=0                  # (k2.1) control blocks rt_create takes from rt_tpool (SRAM when room): no task of its own
+CFLAGS += -DAUDIO_HALF_ONLY             # (k2.1) 22.05 kHz only (efrate.h): the full-rate path stays in the SDRAM (1.5 KB of SRAM)
 ASFLAGS := -mcpu=5249 $(INC) -Wa,-Icore -Wa,-I$(K)/dsplib -MMD -MP
+# (k2.1) the C defines reach the assembly too: rt_cf.S's RT_STATS accounting (DM_RTSTATS / DM_TEST) was left out
+ASDEFS = $(filter -D%,$(CFLAGS))
 
 ifneq ($(LOG),1)
 CFLAGS += -DDM_NOLOG
@@ -55,15 +59,13 @@ endif
 
 # ---- kernel (shared with the drum machine) ----
 KERNEL_C := main.c cpu.c log.c printf.c libc.c dmacopy.c panic.c qspi.c lcd.c gfx.c panel.c \
-            sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspfx.c uikit.c sys.c \
+            sd.c sdhost.c usb.c fs.c mempool.c audio.c dsp.c dspfx.c uikit.c sys.c \
             dsplib_init.c kfile.c ctl.c fxui.c
 DSPLIB_C := fltemac.c flttab.c dsptab.c dsputil.c
-KSRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) $(K)/port/port.c \
-          $(K)/third_party/freertos/tasks.c $(K)/third_party/freertos/queue.c \
-          $(K)/third_party/freertos/list.c $(K)/third_party/freertos/portable/MemMang/heap_4.c \
+KSRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) $(K)/rtos/rt.c $(K)/rtos/heap.c \
           $(K)/third_party/fatfs/ff.c $(K)/third_party/fatfs/ffunicode.c \
           $(addprefix $(K)/dsplib/,$(DSPLIB_C))
-KSRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S $(K)/dsplib/fltemac_cf.S
+KSRC_S := $(K)/src/start.S $(K)/rtos/rt_cf.S $(K)/src/dsp_blobs.S $(K)/dsplib/fltemac_cf.S
 
 # ---- application ----
 # core/engine.c: -Os, its per-sample functions (EF_HOT) at -O2 in SRAM0
@@ -80,6 +82,15 @@ OBJ  := $(KOBJ) $(AOBJ)
 
 all: $(B)/ef.bin
 
+# the objects follow the build's flags: a release after LOG=1 (or CHECK=1) rebuilds them all, no mixed image
+FSTAMP := $(B)/flags.txt
+FLAGS_NOW := $(CFLAGS) | $(ASFLAGS) | $(DSPFX_DEF)
+ifneq ($(file < $(FSTAMP)),$(FLAGS_NOW))
+$(shell mkdir -p $(B))
+$(file > $(FSTAMP),$(FLAGS_NOW))
+endif
+$(OBJ) $(B)/k/dsplib/fltemac_cf.o $(B)/dsp/dsp_fxrt.bin: $(FSTAMP)
+
 $(B)/k/third_party/%.o: CFLAGS += -w
 $(B)/k/src/sdhost.o: CFLAGS += -O2
 
@@ -89,7 +100,7 @@ $(B)/k/%.o: $(K)/%.c
 
 $(B)/k/%.o: $(K)/%.S
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) $(ASDEFS) -c $< -o $@
 
 $(B)/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -97,7 +108,7 @@ $(B)/%.o: %.c
 
 $(B)/%.o: %.S
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) $(ASDEFS) -c $< -o $@
 
 # the factory sounds (factory/*.efs, CC0): in the image, decoded when chosen
 $(GEN): factory/factory.json $(wildcard factory/*.efs) tools/gen_factory.py
@@ -107,7 +118,7 @@ $(B)/k/dsplib/fltemac_cf_sram.o: $(B)/k/dsplib/fltemac_cf.o
 	$(OBJCOPY) --rename-section .text=.sram.text $< $@
 
 $(B)/gen/factory_s.o: $(B)/gen/factory.S
-	$(CC) $(ASFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) $(ASDEFS) -c $< -o $@
 $(B)/gen/factory_c.o: $(B)/gen/factory.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -141,8 +152,9 @@ $(B)/ui/blobs.o: ui/blobs.S $(B)/dsp/efx_echofx.bin
 	@mkdir -p $(dir $@)
 	$(CC) $(ASFLAGS) -Wa,-I$(B)/dsp -c $< -o $@
 
-$(B)/ef.elf: $(OBJ) $(K)/kernel.ld
-	$(LD) -T $(K)/kernel.ld --gc-sections -nostdlib -Map $(B)/ef.map -o $@ $(OBJ)
+# (kernel 1.61) the link through the kernel's tools/rtsram.py: the scheduler into the SRAM left free
+$(B)/ef.elf: $(OBJ) $(K)/kernel.ld $(K)/tools/rtsram.py
+	python3 $(K)/tools/rtsram.py $(OBJCOPY) -- $(LD) -T $(K)/kernel.ld --gc-sections -nostdlib -Map $(B)/ef.map -o $@ $(OBJ)
 	$(SIZE) $@
 	@python3 tools/sramsize.py $@
 
@@ -161,6 +173,10 @@ image: $(B)/ef.bin
 	$(FW) build $(B)/kboot -o $(IMAGE)
 	$(FW) verify $(IMAGE)
 
+# the same kernel + application as a program for the launcher (../launcher): a file for the card's /APPS
+app: $(B)/ef.bin
+	python3 $(K)/tools/mkapp.py $< out/echofield.dpa
+
 host:
 	$(MAKE) -C host run
 
@@ -173,6 +189,6 @@ clean:
 	rm -rf $(B)
 	$(MAKE) -C host clean
 
-.PHONY: all image host bench clean
+.PHONY: all image app host bench clean
 
 -include $(OBJ:.o=.d)

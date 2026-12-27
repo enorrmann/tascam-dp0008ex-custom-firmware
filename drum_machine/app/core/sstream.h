@@ -86,6 +86,8 @@ void sstream_forget(const struct sample *s);   /* wait until no slot uses s
                                                 * (its voices killed first) */
 void sstream_hold(int on);          /* 1: no card reads until 0 (USB mode) */
 void sstream_set_task(int on);      /* a task runs sstream_service() */
+extern void (*sstream_kick)(void);  /* (k2.1) a slot requested (engine): the task woken (it sleeps when none runs) */
+int  sstream_active(void);          /* (k2.1) slots running at the last service: 0 = the task may sleep until a kick */
 
 /* service: one card read at most; 1 = did something (call again) */
 int  sstream_service(void);

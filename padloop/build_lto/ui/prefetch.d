@@ -1,0 +1,20 @@
+build_lto/ui/prefetch.o: ui/prefetch.c \
+ ../drum_machine/kernel/include/libc/string.h \
+ ../drum_machine/kernel/include/kernel.h \
+ ../drum_machine/kernel/include/board.h \
+ ../drum_machine/kernel/include/mcf5249.h \
+ ../drum_machine/kernel/include/mempool.h core/pl.h core/plrate.h \
+ core/mfx.h core/mfx_wire.h ../drum_machine/kernel/include/prefetch.h \
+ ui/app.h ../drum_machine/kernel/dsplib/cfint.h
+../drum_machine/kernel/include/libc/string.h:
+../drum_machine/kernel/include/kernel.h:
+../drum_machine/kernel/include/board.h:
+../drum_machine/kernel/include/mcf5249.h:
+../drum_machine/kernel/include/mempool.h:
+core/pl.h:
+core/plrate.h:
+core/mfx.h:
+core/mfx_wire.h:
+../drum_machine/kernel/include/prefetch.h:
+ui/app.h:
+../drum_machine/kernel/dsplib/cfint.h:

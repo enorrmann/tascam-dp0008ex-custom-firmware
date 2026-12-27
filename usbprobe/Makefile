@@ -8,6 +8,9 @@
 #   make clean
 #
 # The drum machine's kernel (../drum_machine/kernel) with the log on (LOG=0 to leave it out).
+# (k2.1) LTO=1 (the default; LTO=0 to leave it out): the C compiled as one program before the link, as PADLOOP's LTO=1
+# (its Makefile): RTBENCH times the kernel as the ports will build it.  The capture loop (app.c) stays out of it: its
+# sampling rate is the -O2 code's.
 
 CROSS   ?= m68k-linux-gnu-
 CC      := $(CROSS)gcc
@@ -19,19 +22,31 @@ GCCINC  := $(shell $(CC) -print-file-name=include)
 TOP     := ..
 DM      := $(TOP)/drum_machine
 FW      := python3 $(TOP)/fwkit/fw.py
+LTO     ?= 1
+ifeq ($(LTO),1)
+B       := build_lto
+else
 B       := build
+endif
 K       := $(DM)/kernel
 FXD     := $(DM)/dsp/fx
 
-INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/port \
-       -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs -I$(K)/dsplib -I$(FXD) -I.
+INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/rtos \
+       -I$(K)/third_party/fatfs -I$(K)/dsplib -I$(FXD) -I.
 
 CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
           -isystem $(GCCINC) $(INC) \
           -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
           -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \
           -fomit-frame-pointer -Wall -Wextra -Wno-unused-parameter -MMD -MP
+CFLAGS += -DRT_POOL=0                  # (k2.1) control blocks rt_create takes from rt_tpool (SRAM when room): RTBENCH's "sd" tasks are the SDRAM's
+CFLAGS += -DAUDIO_FULL_ONLY             # (k2.1) 44.1 kHz only: no half-rate path in the kernel (1.7 KB of SRAM)
+ifeq ($(LTO),1)
+CFLAGS += -flto -flto-partition=one -fno-fat-lto-objects
+endif
 ASFLAGS := -mcpu=5249 $(INC) -Wa,-I$(K)/dsplib -MMD -MP
+# (k2.1) the C defines reach the assembly too: rt_cf.S's RT_STATS accounting (DM_RTSTATS / DM_TEST) was left out
+ASDEFS = $(filter -D%,$(CFLAGS))
 ifeq ($(LOG),0)
 CFLAGS += -DDM_NOLOG
 endif
@@ -43,21 +58,34 @@ endif
 
 # ---- kernel (shared with the drum machine) ----
 KERNEL_C := main.c cpu.c log.c printf.c libc.c dmacopy.c panic.c qspi.c lcd.c gfx.c panel.c \
-            sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspfx.c uikit.c sys.c \
+            sd.c sdhost.c usb.c fs.c mempool.c audio.c dsp.c dspfx.c uikit.c sys.c \
             dsplib_init.c kfile.c ctl.c fxui.c
 DSPLIB_C := fltemac.c flttab.c dsptab.c dsputil.c
-KSRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) $(K)/port/port.c \
-          $(K)/third_party/freertos/tasks.c $(K)/third_party/freertos/queue.c \
-          $(K)/third_party/freertos/list.c $(K)/third_party/freertos/portable/MemMang/heap_4.c \
+KSRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) $(K)/rtos/rt.c $(K)/rtos/heap.c \
           $(K)/third_party/fatfs/ff.c $(K)/third_party/fatfs/ffunicode.c \
           $(addprefix $(K)/dsplib/,$(DSPLIB_C))
-KSRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S $(K)/dsplib/fltemac_cf.S
+KSRC_S := $(K)/src/start.S $(K)/rtos/rt_cf.S $(K)/src/dsp_blobs.S $(K)/dsplib/fltemac_cf.S
 
-APP_C := app.c sddec.c bench.c
+APP_C := app.c sddec.c bench.c rtbench.c
 
 KOBJ := $(patsubst $(K)/%.c,$(B)/k/%.o,$(KSRC_C)) $(patsubst $(K)/%.S,$(B)/k/%.o,$(KSRC_S))
 AOBJ := $(patsubst %.c,$(B)/%.o,$(APP_C)) $(B)/bench_cf.o
 OBJ  := $(KOBJ) $(AOBJ)
+# the assembly's objects and app.o (the capture loop, never LTO), and the C's
+SOBJ := $(filter $(patsubst $(K)/%.S,$(B)/k/%.o,$(KSRC_S)) $(B)/bench_cf.o $(B)/app.o,$(OBJ))
+COBJ := $(filter-out $(SOBJ),$(OBJ))
+ifeq ($(LTO),1)
+# a whole-program link first (the plugin sees what the assembly calls), its LTRANS assembly kept and assembled into
+# lto.o, then the link as always (rtsram.py, kcheck): ../padloop/Makefile
+LOBJ := $(B)/lto.o $(SOBJ)
+$(B)/lto.o: $(COBJ) $(SOBJ) $(K)/kernel.ld
+	@rm -rf $(B)/wp && mkdir -p $(B)/wp
+	$(CC) $(filter-out -MMD -MP,$(CFLAGS)) -nostdlib -T $(K)/kernel.ld -Wl,--gc-sections -Wl,--no-warn-rwx-segments \
+	    -save-temps=obj -o $(B)/wp/full.elf $(COBJ) $(SOBJ)
+	$(CC) $(filter-out -MMD -MP -flto%,$(CFLAGS)) -c $(B)/wp/full.elf.ltrans0.ltrans.s -o $@
+else
+LOBJ := $(OBJ)
+endif
 
 all: $(B)/up.bin
 
@@ -70,10 +98,10 @@ $(B)/k/%.o: $(K)/%.c
 
 $(B)/k/%.o: $(K)/%.S
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) $(ASDEFS) -c $< -o $@
 
 # the capture loop at -O2 (its sampling rate)
-$(B)/app.o: CFLAGS += -O2
+$(B)/app.o: CFLAGS += -O2 -fno-lto
 $(B)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -83,7 +111,7 @@ $(B)/bench_cf.S $(B)/bench_tab.h: tools/genbench.py
 	@mkdir -p $(B)
 	python3 tools/genbench.py $(B)/bench_cf.S $(B)/bench_tab.h
 $(B)/bench_cf.o: $(B)/bench_cf.S
-	$(CC) $(ASFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) $(ASDEFS) -c $< -o $@
 $(B)/bench.o: $(B)/bench_tab.h
 $(B)/bench.o: CFLAGS += -I$(B)
 
@@ -102,8 +130,9 @@ $(B)/k/src/dsp_blobs.o: $(K)/src/dsp_blobs.S $(B)/dsp/dsp_fxrt.bin $(wildcard $(
 	@mkdir -p $(dir $@)
 	$(CC) $(ASFLAGS) -Wa,-I$(DM) -c $< -o $@
 
-$(B)/up.elf: $(OBJ) $(K)/kernel.ld
-	$(LD) -T $(K)/kernel.ld --gc-sections -nostdlib -Map $(B)/up.map -o $@ $(OBJ)
+# (kernel 1.61) the link through the kernel's tools/rtsram.py: the scheduler into the SRAM left free
+$(B)/up.elf: $(LOBJ) $(K)/kernel.ld $(K)/tools/rtsram.py
+	python3 $(K)/tools/rtsram.py $(OBJCOPY) -- $(LD) -T $(K)/kernel.ld --gc-sections -nostdlib -Map $(B)/up.map -o $@ $(LOBJ)
 	$(SIZE) $@
 
 $(B)/up.bin: $(B)/up.elf
@@ -119,13 +148,17 @@ image: $(B)/up.bin
 	$(FW) build $(B)/kboot -o $(IMAGE)
 	$(FW) verify $(IMAGE)
 
+# the same kernel + application as a program for the launcher (../launcher): a file for the card's /APPS
+app: $(B)/up.bin
+	python3 $(K)/tools/mkapp.py $< out/usbprobe.dpa
+
 host:
 	$(MAKE) -C host run
 
 clean:
-	rm -rf $(B)
+	rm -rf build build_lto
 	-$(MAKE) -C host clean
 
-.PHONY: all image host clean
+.PHONY: all image app host clean
 
 -include $(OBJ:.o=.d)

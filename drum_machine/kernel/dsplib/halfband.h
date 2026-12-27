@@ -34,12 +34,7 @@
 #define HB_C6 127
 #define HB_C7 (-50)
 
-CF_INLINE uint32_t hb_pack(int32_t l, int32_t r)
-{
-    l = cf_sat16((l + 0x80) >> 8);
-    r = cf_sat16((r + 0x80) >> 8);
-    return ((uint32_t)l << 16) | ((uint32_t)r & 0xffffu);
-}
+CF_INLINE uint32_t hb_pack(int32_t l, int32_t r) { return cf_pack_dac(l, r); }   /* (k2.1 cfint.h: same bits) */
 
 CF_INLINE int32_t hb_round(int32_t a) { return cf_sat16((a + 8192) >> 14); }
 

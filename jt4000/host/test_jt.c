@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include "silence.h"
 #include "jt.h"
 #include "dsplib.h"
 
@@ -42,7 +43,7 @@ static uint32_t render(int32_t *buf, uint32_t at, uint32_t ms, int32_t *peak)
     int32_t send[128];
     for (i = 0; i < n; i += 64) {
         uint32_t k = n - i < 64 ? n - i : 64, j;
-        jt_render(buf + 2 * (at + i), send, k);
+        snd_fill(jt_render(buf + 2 * (at + i), send, k), buf + 2 * (at + i), send, k);
         for (j = 0; j < 2 * k; j++) {
             int32_t a = abs(buf[2 * (at + i) + j]);
             if (a > *peak) *peak = a;

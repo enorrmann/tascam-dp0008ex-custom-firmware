@@ -8,7 +8,7 @@
 #include "board.h"
 
 #define KERNEL_NAME     "DP-008EX kernel"
-#define KERNEL_VERSION  "1.59"
+#define KERNEL_VERSION  "2.4"
 
 /* a zeroed buffer on a 16-byte SDRAM line (size a multiple of 16): movem.l bursts a line, a buffer across lines
  * does not burst at all: 91.9 cycles for 4 longs, not 36.3 (usbprobe movem_sdram_mis). kernel.ld puts .bss.a16 first in .bss. */
@@ -35,11 +35,25 @@ void     gpio_out_modify(uint32_t clear, uint32_t set);    /* GPIO_OUT, atomic *
 void     gpio1_out_modify(uint32_t clear, uint32_t set);   /* GPIO1_OUT, atomic */
 void     delay_loops(uint32_t n);
 void     delay_ms(uint32_t ms);             /* task delay when the scheduler runs */
-uint32_t uptime_ms(void);
-int      scheduler_running(void);
+/* (2.0) inline: the SD's polling loops read them all the time.  The tick count (1 kHz; 0 before the scheduler
+ * starts, the tick not running yet), and whether the scheduler runs (started, not locked: rtos.h) */
+extern volatile uint32_t rt_ticks, rt_lock;
+extern volatile uint8_t rt_started;
+static inline uint32_t uptime_ms(void) { return rt_ticks; }
+static inline int scheduler_running(void) { return rt_started && !rt_lock; }
 void     hw_early_init(void);
 void     hw_reboot(void) __attribute__((noreturn));
-void     hw_reboot_stock(int update) __attribute__((noreturn));
+enum { REBOOT_STOCK, REBOOT_UPDATE, REBOOT_LAUNCHER };       /* the TASCAM firmware, its UPDATE MODE, (2.4) our kernel in the
+                                             * flash again whatever keys are down: the launcher, back from a program */
+void     hw_reboot_stock(int what) __attribute__((noreturn));
+/* (2.4) who started this kernel: a word and its complement at BOOT_BY, over the pool's top (mempool.h), read and
+ * cleared by main().  kboot writes "BACK" (kboot/keyscan.c), the launcher "LDR1" (chain.c); power on: neither */
+#define BOOT_BY         ((volatile uint32_t *)0x007ffff8UL)
+#define BOOT_BACK       0x4241434bUL        /* "BACK": the launcher, asked for by a program's REBOOT_LAUNCHER */
+#define BOOT_LAUNCHED   0x4c445231UL        /* "LDR1": a program, from the card, by the launcher (../launcher) */
+extern uint32_t boot_by;                    /* one of them, or 0 */
+/* chain.c (the launcher only): start a kernel image that lies in the pool, as kboot starts the flash's */
+void     hw_start_image(const void *img, uint32_t bytes) __attribute__((noreturn));
 void     hw_power_off(void) __attribute__((noreturn));
 void     flash_probe(char *summary, size_t n);   /* read-only */
 void     cpu_timer_init(void);              /* no-op: cpu_us() uses TIMER1 */
@@ -64,10 +78,19 @@ struct stock_regs {
 };
 extern struct stock_regs stock;
 
+#define IMG_LOG     1u                      /* the image header's flags (start.S, the long at 0x40c): a LOG=1 build */
+
 /* ---- log.c: RAM log (+ UART0 copy) ---- */
 #define LOG_LINES   200
 #define LOG_COLS    40
+#ifdef DM_NOLOG
+/* (2.0) a build without the log: no call at all (no code, no stack, its arguments not evaluated: none of them acts);
+ * the format still checked and the arguments still "used", inside a branch the compiler drops */
+static inline __attribute__((format(printf, 1, 2))) void klog_off(const char *fmt, ...) { (void)fmt; }
+#define klog(...) ((void)(0 && (klog_off(__VA_ARGS__), 0)))
+#else
 void        klog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+#endif
 extern volatile int klog_uart_off;          /* 1 = log lines not copied to the UART (DSP link) */
 int         klog_count(void);               /* lines stored (<= LOG_LINES) */
 const char *klog_line(int i);               /* 0 = oldest */
@@ -92,6 +115,7 @@ void qspi_init(void);
 int  qspi_lock(uint32_t timeout_ticks);     /* 1 = got it */
 void qspi_unlock(void);
 int  qspi_xfer(enum qspi_dev dev, const uint16_t *w, int n);   /* n <= 16, 0 = ok (polled) */
+int  qspi_led(uint16_t w);                  /* (2.1) the LED word through the engine (the tick); 0: the bus held */
 /* the interrupt-driven engine (2.0, one client: lcd.c): start() runs in the QSPI interrupt (or with it masked)
  * and starts the next queue run with qspi_run / qspi_run32 (1) or has nothing to send (0) */
 void qspi_async_client(int (*start)(void));  /* 0 = stop (the run in flight ends first) */
@@ -139,7 +163,8 @@ void gfx_softkeys(const char *f1, const char *f2, const char *f3, const char *f4
 enum ev_type { EV_PRESS = 1, EV_RELEASE, EV_REPEAT, EV_JOG };
 struct panel_event { uint8_t type, code; int16_t value; };
 void panel_init(void);
-void panel_start(void);                     /* creates the scan task */
+void panel_start(void);                     /* the tick's scan on (2.1: no task, rt_cf.S calls panel_tick) */
+int  panel_tick(void);                      /* (rt_cf.S, the tick) one scan pass; 1 = it woke the app's task */
 int  panel_get(struct panel_event *ev, uint32_t timeout_ticks);  /* 1 = got one */
 const char *key_name(uint8_t code);
 int32_t  panel_jog_total(void);
@@ -152,14 +177,22 @@ enum { LED_REC1, LED_REC2, LED_REC3, LED_REC4, LED_REC5, LED_REC6, LED_REC7, LED
        LED_POWER, LED_PHANTOM, LED_INPUT, LED_ASSIGN, LED_UNREDO, LED_RECKEY, LED_COUNT };
 enum { LED_OFF, LED_ON, LED_BLINK, LED_FAST };
 void        led_set(int id, int mode);
+extern volatile uint32_t panel_led_gen;   /* (k2.1) +1 at each LED change, anyone's: an app's cache of its LEDs is stale */
 int         led_get(int id);
 const char *led_name(int id);
 int         key_led(uint8_t code);          /* LED of a key or -1 */
 void     panel_fader_log(int on);           /* log fader movements */
+/* (2.1) the bytes each kernel stack used at most: [0] rt_kstack (the tick's with the panel's scan, the idle loop's,
+ * the level-6 handlers', rtos.h), [1] the audio task's, [2] the app task's.  Only in the LOG builds (DM_TEST,
+ * DM_RTSTATS: the scheduler fills new stacks with 0xa5 there, RT_STATS); 0 otherwise. */
+void kernel_stacks(uint32_t used[3]);
+uint32_t stack_used(const uint32_t *bottom, uint32_t words);   /* from the bottom: the words still 0xa5a5a5a5 */
+struct rt_task *sys_app_task(void);          /* (2.0) the app task's control block (sys.c) */
 uint32_t panel_adc_late(void);              /* (1.56) row reads put off until the row settled (the task ran late) */
 enum { POT_VOL, POT_PAN, POT_REV };
 uint8_t  panel_pot(int track, int kind);    /* track 0..7, 0..127 */
 uint8_t  panel_master(void);
+extern volatile uint32_t panel_fader_gen;   /* (k2.1) +1 at each change of a pot's 0..127 (ctl_poll's no-change test) */
 int      panel_fader_last(uint32_t max_age_ticks);   /* id or -1 */
 void     panel_led_gpio(int on);
 uint32_t panel_scans(void);
@@ -210,7 +243,7 @@ void sdh_write_defaults(void);              /* CMD25 + ACMD23 on, normal write c
 int  sdh_probe_nodata(uint32_t lba, uint32_t ms, uint32_t *drained);   /* diag: CPU leaves DATA1 alone */
 void sdh_bench(void);                       /* diag: ns per register / memory access, logged */
 int  sd_probe_nodata(uint32_t lba, uint32_t ms, uint32_t *drained);
-void panel_suspend(int on);                 /* diag: panel scan task off (1) / on (0) */
+void panel_suspend(int on);                 /* diag: the panel's scan off (1) / on (0) */
 void sdh_set_fast_rx(int mode);             /* read loop: 0 generic (default), 1 SRAM, 2 SDRAM, 3 SRAM -O2 */
 void sdh_set_tx_loop(int mode);             /* write loop: 1 SRAM (default), 2 SDRAM, 3 SRAM -O2 */
 /* multi-block write timing (us), reset by the write test */
@@ -236,7 +269,11 @@ int  fs_mounted(void);
 void fs_unmount(void);
 uint32_t fs_volbase(void);                  /* first sector of the FAT volume */
 const char *fs_strerror(int fr);
+#ifdef DM_NOLOG
+static inline int fs_log_append(const char *path) { (void)path; return 0; }   /* a release: no log files, not even their names */
+#else
 int  fs_log_append(const char *path);      /* writes the RAM log, FatFs result */
+#endif
 
 /* ---- usb.c: hand the SD card to the USB card-reader bridge ---- */
 int  usb_cable(void);

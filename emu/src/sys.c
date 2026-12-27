@@ -10,9 +10,10 @@
 uint64_t sys_tps = 1400000000ull;
 uint64_t sys_next = ~0ull;
 audio_sink_fn sys_audio_out;
+audio_src_fn sys_audio_in;
 FILE *sys_uart_log;
 int sys_uart_echo;
-uint32_t sys_audio_under, sys_audio_frames, sys_send_frames, sys_mute;
+uint32_t sys_audio_under, sys_audio_frames, sys_send_frames, sys_mute, sys_input_frames, sys_input_over;
 uint16_t sys_leds;
 
 static uint8_t r1[0x10000], r2[0x10000];      /* MBAR, MBAR2: the registers' bytes (big endian) */
@@ -179,7 +180,8 @@ static void uart_line(uint8_t b)
         char *e = uline + ulen;
         while (e > uline + start && (e[-1] == '\r' || e[-1] == ' ')) e--;
         *e = 0;
-        fprintf(sys_uart_log, "%s\n", uline + start);
+        if (getenv("EMU_KTIME")) fprintf(sys_uart_log, "%s @%.3f\n", uline + start, (double)cpu.t / (double)sys_tps);
+        else fprintf(sys_uart_log, "%s\n", uline + start);
         if (sys_uart_echo) fprintf(stderr, "%s\n", uline + start);
     }
     ulen = 0;
@@ -232,6 +234,11 @@ static void dsp_byte(uint8_t b)
         return;
     }
 }
+static void dsp_reset(void)                         /* GPIO_OUT bit 5 = 0: a soft reset (hw_reboot_stock) goes by here */
+{
+    dsp_st = dsp_iic_cmd = dsp_own_up = 0;
+    dsp2_w = dsp2_n = dsp2_len = 0;
+}
 static void dsp_iic(uint8_t b, int stop)            /* IIC2: the loader's start command */
 {
     if (!sys_dsp_ack) return;
@@ -243,9 +250,12 @@ static void dsp_iic(uint8_t b, int stop)            /* IIC2: the loader's start 
 #define P3N 8        /* PDOR3 FIFO (IIS1 TX), frames */
 #define P1N 8        /* PDOR1 (IIS2 TX: the effect send) */
 #define D2N 8        /* PDIR2 (IIS3 RX: the DSP's return) */
+#define D1N 6        /* PDIR1 (IIS1 RX: the codec's ADC): the UM's 6 frames, left and right read apart */
 static uint32_t p3[P3N], p1[P1N], d2[D2N];
 static int p3_r, p3_n, p1_r, p1_n, d2_r, d2_n, p3_started, p1_started;
 static uint32_t p1_l;
+static uint32_t d1[2][D1N];                         /* [0] left, [1] right, as the registers show them */
+static int d1_r[2], d1_n[2];
 static uint32_t a_sticky;                           /* INTERRUPTSTAT's latched bits */
 static uint64_t fk;                                 /* frames since the start */
 static void dma_requests(void);
@@ -255,7 +265,87 @@ static uint32_t audio_stat(void)
     if (p1_n == 0) s |= 1u << 3;                    /* IIS2 TX empty */
     if (p3_n <= P3N - 4) s |= 1u << 4;              /* IIS1 TX (PDOR3) room for a line */
     if (d2_n) s |= 1u << 1;                         /* PDIR2 full */
+    {                                               /* PDIR1 full: DataInControl 7:6 = 1, 2, 3 or 6 frames in */
+        static const uint8_t need[4] = {1, 2, 3, 6};
+        int n = d1_n[0] < d1_n[1] ? d1_n[0] : d1_n[1];
+        if (n >= need[M2(0x030, 4) >> 6 & 3]) s |= 1u;
+    }
     return s;
+}
+/* PDIR1, PDIR3's word (UM Table 17-26): ~s s, then the 20-bit sample in bits 29:10 */
+static uint32_t pdir_word(int16_t v)
+{
+    uint32_t s = v < 0;
+    return (s ^ 1u) << 31 | s << 30 | ((uint32_t)(uint16_t)v << 14);
+}
+/* IIS1 RX: a frame from the codec's ADC.  PDIR1's source is DataInControl 12, 2:0 = 0100 (iis1RcvData); bit 10: reads
+ * as zero; bit 8 held: in reset */
+/* the codec (PCM3793A / 94A), what its ADC needs: 0x51 (5:4 L, R muted, so out of reset), 0x52 (1:0 R, L up), 0x4A (0
+ * VCOM), 0x54 (0: slave), 0x55 (7 reset).  From the stock set-up's values; EMU_CODEC="51=30,52=0": others, a set-up gone wrong */
+static uint8_t codec[128];
+static uint32_t codec_n;
+static uint64_t codec_vdown;                         /* when VCOM went down (0x4A bit 0) */
+static void codec_poke(const char *e)
+{
+    unsigned a, v;
+    for (; e && sscanf(e, "%x=%x", &a, &v) == 2; e = strchr(e, ',') ? strchr(e, ',') + 1 : 0) codec[a & 127] = (uint8_t)v;
+}
+static void codec_init(void)
+{
+    static const uint8_t R[][2] = { { 0x48, 3 }, { 0x4a, 3 }, { 0x51, 0 }, { 0x52, 0x3f }, { 0x57, 0x11 }, { 0x4f, 12 }, { 0x50, 12 }, { 0x49, 0xff } };
+    size_t i;
+    for (i = 0; i < sizeof R / sizeof R[0]; i++) codec[R[i][0]] = R[i][1];
+    codec_poke(getenv("EMU_CODEC"));
+    codec_n = 1;
+}
+void sys_codec(const char *e)              /* (dp8 -i "T codec 51=30") */
+{
+    if (!codec_n) codec_init();
+    codec_poke(e);
+}
+static void codec_write(const uint8_t *b, int n)     /* a register, then its value(s) */
+{
+    int i;
+    if (!codec_n) codec_init();
+    for (i = 1; i < n; i++) {
+        uint8_t a = (b[0] + i - 1) & 127;
+        if (a == 0x4a && (codec[a] & 1) && !(b[i] & 1)) codec_vdown = cpu.t;
+        if (a == 0x55 && (b[i] & 0x80)) memset(codec, 0, sizeof codec), codec[0x51] = 0x30;
+        else codec[a] = b[i];
+        if (getenv("EMU_CODEC")) fprintf(stderr, "codec %.3f: %02x = %02x\n", (double)cpu.t / (sys_tps ? sys_tps : 1), a, b[i]);
+    }
+}
+/* the power latch let go (GPIO1_OUT bit 17): was the codec down (0x48, 0x49, 0x4A, 0x52: 0), and VCOM for how long */
+static void codec_power_off(void)
+{
+    if (!codec_n) codec_init();
+    fprintf(stderr, "latch released: codec %s (48=%02x 49=%02x 4a=%02x 52=%02x), VCOM down %u ms\n",
+            codec[0x48] | codec[0x49] | codec[0x4a] | codec[0x52] ? "UP" : "down", codec[0x48], codec[0x49], codec[0x4a], codec[0x52],
+            codec[0x4a] & 1 ? 0u : (unsigned)((double)(cpu.t - codec_vdown) * 1000.0 / (double)(sys_tps ? sys_tps : 1)));
+}
+static void input_frame(int16_t l, int16_t r)
+{
+    uint32_t dic = M2(0x030, 4), up[2];
+    int c;
+    if (!codec_n) codec_init();
+    up[0] = (codec[0x4a] & 1) && !codec[0x54] && (codec[0x52] & 1) && !(codec[0x51] & 0x20);
+    up[1] = (codec[0x4a] & 1) && !codec[0x54] && (codec[0x52] & 2) && !(codec[0x51] & 0x10);
+    if ((dic & 0x1007) != 4 || (dic & 0x100)) return;
+    if (dic & 0x400) l = r = 0;
+    if (d1_n[0] == D1N || d1_n[1] == D1N) {         /* full: the frame is lost, both sides (17.4.4 keeps them in step) */
+        a_sticky |= 1u << 12;
+        sys_input_over++;
+        return;
+    }
+    for (c = 0; c < 2; c++) d1[c][(d1_r[c] + d1_n[c]++) % D1N] = up[c] ? pdir_word(c ? r : l) | 1u << 10 : pdir_word(0);   /* (the last of its 20 bits: an ADC is never still) */
+    sys_input_frames++;
+}
+static uint32_t pdir1_rd(int c)
+{
+    uint32_t v = 0;
+    if (d1_n[c]) v = d1[c][d1_r[c]], d1_r[c] = (d1_r[c] + 1) % D1N, d1_n[c]--;
+    else a_sticky |= 1u << 12;                      /* underrun: the same flag (UM: PDIR1 under / overrun) */
+    return v;
 }
 static void audio_frame(void)
 {
@@ -271,6 +361,11 @@ static void audio_frame(void)
     sys_mute = (M2(0x004, 4) >> 7) & 1;            /* GPIO7: the codec output muted (board.h AUDIO_MUTE_BIT) */
     if (sys_audio_out) sys_audio_out(sys_mute ? 0 : l, sys_mute ? 0 : r);
     sys_audio_frames++;
+    {
+        int16_t il = 0, ir = 0;
+        if (sys_audio_in) sys_audio_in(sys_mute ? 0 : l, sys_mute ? 0 : r, &il, &ir);
+        input_frame(il, ir);
+    }
     if (p1_n) p1_r = (p1_r + 1) % P1N, p1_n--, sys_send_frames++;
     else if (p1_started && (M2(0x094, 4) & 8)) a_sticky |= 1u << 29;
     if (M2(0x018, 4) && d2_n < D2N) d2[(d2_r + d2_n++) % D2N] = 0;   /* IIS3 RX: the DSP returns silence */
@@ -383,6 +478,8 @@ static void qspi_start(void)
     uint32_t qmr = M1(0x400, 2), qdlyr = M1(0x404, 2), qwr = M1(0x408, 2), i, n, bus = 0;
     uint32_t baud = qmr & 0xFF, qcd = qdlyr >> 8 & 0x7F, dtl = qdlyr & 0xFF;
     uint32_t newqp = qwr & 15, endqp = qwr >> 8 & 15;
+    uint8_t cb[16];
+    int cn = 0;
     if (!baud) baud = 2;
     n = ((endqp - newqp) & 15) + 1;
     for (i = 0; i < n; i++) {
@@ -394,10 +491,12 @@ static void qspi_start(void)
             if (bits > 8) lcd_byte((uint8_t)(w >> 8), a0);
             lcd_byte((uint8_t)w, a0);
         }
+        if (!(cs & 4)) cb[cn++] = (uint8_t)w;        /* the codec */
         if (!(cs & 1)) sys_leds = (uint16_t)~w;      /* the LED shift register (panel.c: w = ~led_mask) */
         qram[0x10 + q] = 0;
         bus += bits * 2 * baud + ((cmd & 0x1000) ? (qcd ? qcd : 128) : baud) + ((cmd & 0x2000) ? 32 * (dtl ? dtl : 256) : 17);
     }
+    if (cn > 1) codec_write(cb, cn);
     putb(r1, 0x408, (qwr & ~0xF0u) | endqp << 4, 2);
     ev[EV_QSPI] = cpu.t + 20ull * bus;
 }
@@ -725,6 +824,10 @@ static uint32_t mbar2_rd(uint32_t o, int s)
     if (HIT(o, s, 0x180, 4)) putb(r2, 0x180, M2(0x180, 4) | 0x80000000u, 4);   /* PLL locked */
     if (HIT(o, s, 0x406, 2)) putb(r2, 0x406, adc_value(), 2);
     if (o >= 0x440 && o < 0x460) i2c_rd(r2, 0x440, o, s);
+    if ((o >= 0x34 && o < 0x44) || (o >= 0x54 && o < 0x64)) {   /* PDIR1 L, R (written: PDOR1 L, PDOR2 L) */
+        uint32_t v = pdir1_rd(o >= 0x54);
+        return s == 4 ? v : v >> (8 * (4 - s - (int)(o & 3)));
+    }
     if (o >= 0x74 && o < 0x84) {
         uint32_t v = pdir2_rd();
         putb(r2, o & ~3u, v, 4);
@@ -734,7 +837,7 @@ static uint32_t mbar2_rd(uint32_t o, int s)
 }
 static void mbar2_wr(uint32_t o, uint32_t v, int s)
 {
-    uint32_t gout = M2(0x004, 4), gstat = M2(0x0C0, 4);
+    uint32_t gout = M2(0x004, 4), gstat = M2(0x0C0, 4), g1out = M2(0x0B4, 4);
     if (o >= 0x460 && o < 0x480) { fm_wr(o, v, s); return; }
     if (o >= 0x34 && o < 0x84) {
         audio_wr(o & ~3u, s == 4 ? v : v << (8 * (4 - s)));
@@ -757,10 +860,13 @@ static void mbar2_wr(uint32_t o, uint32_t v, int s)
         }
     }
     if (HIT(o, s, 0x0C0, 4)) putb(r2, 0x0C0, gstat & ~M2(0x0C0, 4), 4);   /* GPIO_INT_STAT: write 1 to clear */
+    if (HIT(o, s, 0x004, 4) && !(M2(0x004, 4) >> 5 & 1)) dsp_reset();            /* the DSP held in reset (DSP_RUN_BIT) */
     if (HIT(o, s, 0x004, 4) && (gout >> 31 & 1) && !(M2(0x004, 4) >> 31 & 1)) lcd_reset();   /* LCD /RES */
+    if (HIT(o, s, 0x0B4, 4) && !(g1out >> 17 & 1) && (M2(0x0B4, 4) >> 17 & 1)) codec_power_off();   /* POWER_HOLD_BIT */
     if (HIT(o, s, 0x010, 4) && (M2(0x010, 4) & 0x800)) p3_n = 0;   /* IIS1: TX FIFO reset */
     if (HIT(o, s, 0x014, 4) && (M2(0x014, 4) & 0x800)) p1_n = 0;   /* IIS2 */
     if (HIT(o, s, 0x030, 4) && (M2(0x030, 4) & 0x200)) d2_n = 0;   /* PDIR2 reset */
+    if (HIT(o, s, 0x030, 4) && (M2(0x030, 4) & 0x100)) d1_n[0] = d1_n[1] = 0;   /* PDIR1 reset */
     if (HIT(o, s, 0x09F, 1) || HIT(o, s, 0x188, 4)) dma_requests();
 }
 static uint32_t io_rd_int(uint32_t a, int s)
@@ -824,4 +930,15 @@ void sys_init(void)
     cf_io_rd = sys_io_rd;
     cf_io_wr = sys_io_wr;
     ev_recalc();
+}
+
+/* the registers as written (no read side effects), the ones not 0 */
+void sys_regs(FILE *f)
+{
+    uint32_t o;
+    fprintf(f, "regs at %08x, %.3f s\n", (unsigned)cpu.pc, (double)cpu.t / (double)sys_tps);
+    for (o = 0; o < 0x400; o += 4)
+        if (getb(r1, o, 4)) fprintf(f, "  MBAR+%03x %08x\n", (unsigned)o, (unsigned)getb(r1, o, 4));
+    for (o = 0; o < 0x480; o += 4)
+        if (getb(r2, o, 4)) fprintf(f, "  MBAR2+%03x %08x\n", (unsigned)o, (unsigned)getb(r2, o, 4));
 }

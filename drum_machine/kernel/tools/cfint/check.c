@@ -101,6 +101,23 @@ int main(void)
         bench_puts("\n");
         bad += lb;
     }
+    {                                                 /* (k2.1) cf_pack_dac = the old pack: round, saturate, join */
+        static const int32_t edge[] = { 0, 1, -1, 0x7f, 0x80, -0x80, -0x81, 0x7fff7f, 0x7fff80, 0x7fffff, 0x800000,
+                                        -0x800000, -0x800001, -0x800080, -0x800081, 0x7fffff7f, -0x7fffffff - 1 };
+        uint32_t k, pb = 0, ne = sizeof edge / sizeof edge[0];
+        for (k = 0; k < 200000u + ne * ne; k++) {
+            int32_t l, r, rl, rr;
+            if (k < ne * ne) l = edge[k / ne], r = edge[k % ne];
+            else l = (int32_t)rnd() >> (rnd() & 15), r = (int32_t)rnd() >> (rnd() & 15);
+            rl = cf_sat16((int32_t)((uint32_t)l + 0x80u) >> 8);   /* (the old pack, its wrap at the top kept) */
+            rr = cf_sat16((int32_t)((uint32_t)r + 0x80u) >> 8);
+            pb += cf_pack_dac(l, r) != (((uint32_t)rl << 16) | ((uint32_t)rr & 0xffffu));
+            pb += cf_pack16(rl, rl) != (((uint32_t)rl << 16) | ((uint32_t)rl & 0xffffu));   /* (one value twice) */
+        }
+        put_u("cfint.h cf_pack_dac = round, cf_sat16, join: differ ", pb);
+        bench_puts("\n");
+        bad += pb;
+    }
     e = cf_check(20000);
     put_u("cfint.h EMAC (cf_q31, cf_q31p, cf_q31x2, cf_q15, cf_q30, cf_esmul64, cf_esmulsh, cf_esmulshz, cf_esmac64, cf_esdot2/3, cf_imac2x2, cf_imac2s, cf_imul2, cf_imulx2/3) = C models, cf_check(20000): differ ", e);
     put_u(", unsupported ", emac_sim_unsupported);

@@ -47,6 +47,8 @@ void sstream_rings_free(void)
 }
 
 void sstream_set_task(int on) { task_on = on; }
+void (*sstream_kick)(void);
+int sstream_active(void) { return ss_stats.active; }
 
 void sstream_forget(const struct sample *s)
 {

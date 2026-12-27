@@ -30,8 +30,8 @@ GEN     := $(B)/gen
 # the render rate: the kernel's half-rate mode (kernel/src/audio.c fill_half)
 SLOOP_FS := 22050
 
-INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/port \
-       -I$(K)/third_party/freertos/include -I$(K)/third_party/fatfs -I$(K)/dsplib \
+INC := -I$(K)/include/libc -I$(K)/include -I$(K)/config -I$(K)/rtos \
+       -I$(K)/third_party/fatfs -I$(K)/dsplib \
        -I$(FXD) -Iport -Icore -Iui -I$(GEN)
 
 CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nostdinc -Wa,-I$(K)/dsplib \
@@ -39,8 +39,12 @@ CFLAGS := -mcpu=5249 -malign-int -Os -std=gnu11 -ffreestanding -fno-builtin -nos
           -fno-pic -fno-pie -ffunction-sections -fdata-sections -fno-common \
           -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-stack-protector \
           -fomit-frame-pointer -Wall -Wextra -Wno-unused-parameter -MMD -MP
+CFLAGS += -DRT_POOL=0                  # (k2.1) control blocks rt_create takes from rt_tpool (SRAM when room): no task of its own
 ASFLAGS := -mcpu=5249 $(INC) -Wa,-I$(K)/dsplib -MMD -MP
+# (k2.1) the C defines reach the assembly too: rt_cf.S's RT_STATS accounting (DM_RTSTATS / DM_TEST) was left out
+ASDEFS = $(filter -D%,$(CFLAGS))
 CFLAGS += -DAUDIO_HALF_ONLY             # kernel 1.56: SLOOP runs at 22.05 kHz only, the full-rate path stays in the SDRAM
+CFLAGS += -DAUDIO_BUF_SRAM1             # kernel 2.2: the render's block in SRAM1 (SRAM0 is full: it was 92 B over)
 
 ifneq ($(LOG),1)
 CFLAGS += -DDM_NOLOG
@@ -55,15 +59,13 @@ endif
 
 # ---- kernel (shared with the drum machine) ----
 KERNEL_C := main.c cpu.c log.c printf.c libc.c dmacopy.c panic.c qspi.c lcd.c gfx.c panel.c \
-            sd.c sdhost.c usb.c fs.c mempool.c stream.c audio.c dsp.c dspfx.c uikit.c sys.c \
+            sd.c sdhost.c usb.c fs.c mempool.c audio.c dsp.c dspfx.c uikit.c sys.c \
             dsplib_init.c kfile.c ctl.c fxui.c
 DSPLIB_C := fltemac.c flttab.c dsptab.c dsputil.c
-KSRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) $(K)/port/port.c \
-          $(K)/third_party/freertos/tasks.c $(K)/third_party/freertos/queue.c \
-          $(K)/third_party/freertos/list.c $(K)/third_party/freertos/portable/MemMang/heap_4.c \
+KSRC_C := $(addprefix $(K)/src/,$(KERNEL_C)) $(K)/rtos/rt.c $(K)/rtos/heap.c \
           $(K)/third_party/fatfs/ff.c $(K)/third_party/fatfs/ffunicode.c \
           $(addprefix $(K)/dsplib/,$(DSPLIB_C))
-KSRC_S := $(K)/src/start.S $(K)/port/portasm.S $(K)/src/dsp_blobs.S $(K)/dsplib/fltemac_cf.S
+KSRC_S := $(K)/src/start.S $(K)/rtos/rt_cf.S $(K)/src/dsp_blobs.S $(K)/dsplib/fltemac_cf.S
 
 # ---- application ----
 # port/sloop.c: SLOOP's core as one unit, -O2 (the audio path; SL_HOT functions in SRAM0)
@@ -77,6 +79,15 @@ OBJ  := $(KOBJ) $(AOBJ)
 
 all: $(B)/sl.bin
 
+# the objects follow the build's flags: a release after LOG=1 (or CHECK=1) rebuilds them all, no mixed image
+FSTAMP := $(B)/flags.txt
+FLAGS_NOW := $(CFLAGS) | $(ASFLAGS) | $(DSPFX_DEF)
+ifneq ($(file < $(FSTAMP)),$(FLAGS_NOW))
+$(shell mkdir -p $(B))
+$(file > $(FSTAMP),$(FLAGS_NOW))
+endif
+$(OBJ) $(B)/port/sloop.o $(B)/k/dsplib/fltemac_cf.o $(B)/dsp/dsp_fxrt.bin: $(FSTAMP)
+
 $(B)/k/third_party/%.o: CFLAGS += -w
 $(B)/k/src/sdhost.o: CFLAGS += -O2
 
@@ -86,7 +97,7 @@ $(B)/k/%.o: $(K)/%.c
 
 $(B)/k/%.o: $(K)/%.S
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) $(ASDEFS) -c $< -o $@
 
 $(B)/port/sloop.o: port/sloop.c $(GENH)
 	@mkdir -p $(dir $@)
@@ -101,7 +112,7 @@ $(B)/%.o: %.c
 
 $(B)/%.o: %.S
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) $(ASDEFS) -c $< -o $@
 
 # ---- SLOOP's generated tables, at the render rate (tools/: SLOOP's generators, SLOOP_FS added) ----
 $(GEN)/felucca_tables.h: tools/gen_tables.py
@@ -170,8 +181,9 @@ $(B)/port/sloop_hot.o: $(B)/port/sloop.o $(B)/hot.txt
 $(B)/ovl.txt: $(B)/sl0.elf tools/ovl.py
 	python3 tools/ovl.py $< $(B)/port/sloop.o > $@
 
-$(B)/sl.elf: $(OBJ) $(K)/kernel.ld $(B)/ovl.txt
-	$(LD) -T $(K)/kernel.ld --gc-sections -nostdlib -Map $(B)/sl.map @$(B)/ovl.txt -o $@ $(OBJ)
+# (kernel 1.61) the link through the kernel's tools/rtsram.py: the scheduler into the SRAM left free
+$(B)/sl.elf: $(OBJ) $(K)/kernel.ld $(B)/ovl.txt $(K)/tools/rtsram.py
+	python3 $(K)/tools/rtsram.py $(OBJCOPY) -- $(LD) -T $(K)/kernel.ld --gc-sections -nostdlib -Map $(B)/sl.map @$(B)/ovl.txt -o $@ $(OBJ)
 	$(SIZE) $@
 	@python3 tools/sramsize.py $@
 	@python3 tools/ovl.py --check $@
@@ -191,6 +203,10 @@ image: $(B)/sl.bin $(GEN)/SAMPLES.BIN
 	$(FW) verify $(IMAGE)
 	cp $(GEN)/SAMPLES.BIN out/sdroot/SLOOP/SAMPLES.BIN
 
+# the same kernel + application as a program for the launcher (../launcher): a file for the card's /APPS
+app: $(B)/sl.bin $(GEN)/SAMPLES.BIN
+	python3 $(K)/tools/mkapp.py $< out/sloop.dpa
+
 host:
 	$(MAKE) -C host run
 
@@ -198,6 +214,6 @@ clean:
 	rm -rf $(B)
 	-$(MAKE) -C host clean
 
-.PHONY: all image host clean
+.PHONY: all image app host clean
 
 -include $(OBJ0:.o=.d)

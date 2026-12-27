@@ -9,7 +9,6 @@
 #include "dsplib.h"
 #include "uikit.h"
 #include "mempool.h"
-#include "stream.h"
 #include "audio.h"
 #include "dsp.h"
 #include "FreeRTOS.h"
@@ -23,6 +22,11 @@
 #define SYS_TEST_MENU 1
 #else
 #define SYS_TEST_MENU 0
+#endif
+#if defined(DM_NOLOG) || defined(SYS_NO_AUDIO)     /* (the launcher keeps its log to itself: launcher/README.md) */
+#define SYS_LOG_MENU 0
+#else
+#define SYS_LOG_MENU 1
 #endif
 
 static const char *appname = "app";
@@ -94,6 +98,7 @@ int sys_get_event(struct panel_event *e, uint32_t timeout_ms)
     uint32_t t0 = uptime_ms();
     for (;;) {
         uint32_t left, el = uptime_ms() - t0;
+        audio_input_watch();                  /* (a flag to look at; it never waits) */
         if (el >= timeout_ms && timeout_ms != WAIT_FOREVER)
             return 0;
         left = timeout_ms == WAIT_FOREVER ? 100 : timeout_ms - el;
@@ -155,6 +160,13 @@ static void storage_mount(int show)
     if (show) boot_line(4, "FAT", b);
 }
 
+int sys_storage_retry(void)
+{
+    fs_unmount();
+    storage_mount(0);
+    return sys_storage_ok();
+}
+
 /* ------------------------------------------------------------------ */
 /* system screens (modal) */
 static void scr_status(void)
@@ -163,8 +175,6 @@ static void scr_status(void)
     uint32_t free_mb = 0xffffffff;
     for (;;) {
         uint32_t t = uptime_ms() / 1000;
-        struct stream_stats ss;
-        stream_get_stats(&ss);
         gfx_clear();
         ui_title("Status");
         gfx_printf(0, 1, "Uptime %u:%02u:%02u", t / 3600, t / 60 % 60, t % 60);
@@ -182,10 +192,7 @@ static void scr_status(void)
 #if SYS_TEST_MENU                         /* measurements: test build only */
         gfx_printf(0, 5, "Audio %s %uHz %u%%", audio_backend(), (unsigned)audio_rate(),
                    (unsigned)audio_load_pct());
-        gfx_printf(0, 6, "Strm r%u u%u %ums", (unsigned)ss.reads, (unsigned)ss.underruns,
-                   (unsigned)(ss.max_read_us / 1000));
 #else
-        (void)ss;
         gfx_printf(0, 5, "Audio %s %uHz", audio_backend(), (unsigned)audio_rate());
 #endif
         gfx_softkeys("BACK", "", "FREE", "");
@@ -558,7 +565,7 @@ static void wt_fill(uint32_t *w, uint32_t first, uint32_t n)
     for (i = 0; i < n; i++) w[i] = wt_word(first + i);
 }
 
-/* Per-task CPU time between cpu_mark() and cpu_log() (FreeRTOS run-time
+/* Per-task CPU time between cpu_mark() and cpu_log() (the scheduler's run-time
  * stats on cpu_us): logs "cpu <what>: name% ..." so a test can show who
  * else used the processor while it ran (ISR time counts for the task it
  * interrupted). */
@@ -858,7 +865,9 @@ static void scr_usb(void)
     klog("USB: vuelta %d", result);
 }
 
-#ifndef DM_NOLOG
+void sys_usb_mode(void) { scr_usb(); }
+
+#if SYS_LOG_MENU
 static void scr_log(void)
 {
     struct panel_event e;
@@ -1107,7 +1116,7 @@ static void leave_kernel(void)
      * (kept from the 1.0.8 sequence, see reboot_mark) */
     led_set(LED_POWER, LED_FAST);
     leave_step(0);
-    klog("reinicio a TASCAM");
+    klog("reinicio");
     audio_stop();
     leave_step(1);
     fs_unmount();
@@ -1133,7 +1142,7 @@ void sys_add_app_item(void (*label)(char *buf, int n), void (*fn)(void))
 }
 
 enum { M_APP, M_STATUS, M_AUDIO, M_USB, M_SDTEST, M_WRTEST, M_POTS, M_KEYS, M_LOG, M_DMAPROBE,
-       M_DSPPROBE, M_UPDATE, M_RESTART, M_POWEROFF };
+       M_DSPPROBE, M_PROGRAMS, M_UPDATE, M_RESTART, M_POWEROFF };
 
 static const struct { const char *name; uint8_t id; } menu_items[] = {
     { "Status", M_STATUS },
@@ -1141,13 +1150,14 @@ static const struct { const char *name; uint8_t id; } menu_items[] = {
     { "Audio test", M_AUDIO },
 #endif
     { "USB mode", M_USB },
+    { "Programs (SD)", M_PROGRAMS },         /* only in a program the launcher started */
 #if SYS_TEST_MENU
     { "SD speed test", M_SDTEST },
     { "SD write test", M_WRTEST },
     { "Pots", M_POTS },
     { "Panel (keys)", M_KEYS },
 #endif
-#ifndef DM_NOLOG
+#if SYS_LOG_MENU
     { "Log", M_LOG },
 #endif
 #if SYS_TEST_MENU
@@ -1171,6 +1181,7 @@ void sys_menu(void)
     for (;;) {
         n = 0;
         for (i = 0; i < MENU_N; i++) {
+            if (menu_items[i].id == M_PROGRAMS && boot_by != BOOT_LAUNCHED) continue;
             items[n] = menu_items[i].name;
             ids[n++] = menu_items[i].id;
             if (menu_items[i].id == M_STATUS)          /* the app's entries after Status */
@@ -1196,19 +1207,25 @@ void sys_menu(void)
         case M_DMAPROBE: scr_dmaprobe(); break;
         case M_DSPPROBE: scr_dspprobe(); break;
 #endif
-#ifndef DM_NOLOG
+#if SYS_LOG_MENU
         case M_LOG: scr_log(); break;
 #endif
+        case M_PROGRAMS:
+            if (ui_confirm("Programs", "Closes this one, back", "to the card's list")) {
+                leave_kernel();
+                hw_reboot_stock(REBOOT_LAUNCHER);
+            }
+            break;
         case M_UPDATE:
             if (ui_confirm("Update mode", "Restarts in UPDATE", "MODE (.101 in UTILITY)")) {
                 leave_kernel();
-                hw_reboot_stock(1);
+                hw_reboot_stock(REBOOT_UPDATE);
             }
             break;
         case M_RESTART:
             if (ui_confirm("Restart", "Boots the normal", "TASCAM firmware")) {
                 leave_kernel();
-                hw_reboot_stock(0);
+                hw_reboot_stock(REBOOT_STOCK);
             }
             break;
         case M_POWEROFF:
@@ -1227,18 +1244,22 @@ static void sys_task(void *arg)
     gfx_clear();
     snprintf(b, sizeof b, "%s / k%s", appname, KERNEL_VERSION);
     ui_title(b);
-    boot_line(1, "FreeRTOS", tskKERNEL_VERSION_NUMBER);
+    boot_line(1, "Scheduler", "rt " KERNEL_VERSION);
     delay_ms(30);
     boot_line(2, "Panel", panel_scans() > 10 ? "ok" : "no scan");
+#ifndef SYS_NO_AUDIO                         /* (2.4) the launcher: the codec and the DSP as kboot found them */
     boot_line(5, "Audio", "DSP...");
     audio_init();
     snprintf(b, sizeof b, "%s dsp %s", audio_backend(), dsp.started ? "ok" : "NO");
     boot_line(5, "Audio", b);
+#endif
     storage_mount(1);
+#ifndef SYS_NO_AUDIO
     if (sys_storage_ok()) {
         int fr = fs_log_append("/AUDIO.LOG");      /* boot log for the audio bring-up */
         klog("AUDIO.LOG: %s", fs_strerror(fr));
     }
+#endif
     power_seen_up = (GPIO1_READ & POWER_KEY_BIT) == 0;
     dsplib_init();                        /* kernel DSP library: EMAC filter loops checked */
     klog("app start");                    /* (was after a 600 ms pause of no known use, 1.5) */
@@ -1246,12 +1267,15 @@ static void sys_task(void *arg)
     panic("app returned");
 }
 
+static rt_task app_tcb;                      /* (1.61) SRAM when the port has room (tools/rtsram.py); its stack the heap's */
+
 void sys_start(const char *name, app_main_fn app)
 {
     appname = name;
     app_entry = app;
     pool_init();
-    /* stream_service_start(): the old byte stream service is unused (the app
-     * streams with app/core/sstream.c); not started: one task less */
-    xTaskCreate(sys_task, "app", 4096, NULL, 2, NULL);
+    /* (2.1) the old byte stream service (stream.c) is gone: the app streams with app/core/sstream.c */
+    rt_create(&app_tcb, sys_task, "app", NULL, NULL, 4096, 2);
 }
+
+struct rt_task *sys_app_task(void) { return app_tcb.sp ? &app_tcb : NULL; }

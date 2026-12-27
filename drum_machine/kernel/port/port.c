@@ -11,15 +11,35 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "board.h"
+#include "porttask.h"
 
 #define portINITIAL_FORMAT_VECTOR      ( ( StackType_t ) 0x4000 )
 #define portINITIAL_STATUS_REGISTER    ( ( StackType_t ) 0x2000 )   /* supervisor, IPL 0 */
 
 /* Saved/restored with every context (portasm.S). Non-zero before the
- * scheduler starts so that critical sections do not enable interrupts. */
+ * scheduler starts so that critical sections do not enable interrupts.
+ * (1.61) Every critical section (inline, portmacro.h), every interrupt entry
+ * and every switch reads and writes them: tools/rtsram.py moves them to SRAM
+ * first, when the port has room. */
 volatile uint32_t ulCriticalNesting = 0x9999UL;
 volatile uint32_t ulPortYieldPending = 0;
 volatile uint32_t ulPortInterruptNesting = 0;
+
+/* (1.61) the tick's stack (portasm.S PORT_ISR): 16-aligned for its movem lines when it stays in the SDRAM */
+uint32_t ulPortIsrStack[ portISR_STACK_BYTES / 4 ] __attribute__( ( section( ".bss.a16.ulPortIsrStack" ), aligned( 16 ) ) );
+_Static_assert( portISR_STACK_BYTES == 512, "portasm.S PORT_ISR: the slot at +496" );
+
+TaskHandle_t xPortTaskCreate( TaskFunction_t pxCode, const char * pcName, uint32_t ulWords, void * pvParameters,
+                              UBaseType_t uxPriority, StaticTask_t * pxTCB )
+{
+    StackType_t * pxStack = pvPortMalloc( ulWords * sizeof( StackType_t ) );
+
+    if( pxStack == NULL )
+    {
+        return NULL;
+    }
+    return xTaskCreateStatic( pxCode, pcName, ulWords, pvParameters, uxPriority, pxStack, pxTCB );
+}
 
 StackType_t * pxPortInitialiseStack( StackType_t * pxTopOfStack,
                                      TaskFunction_t pxCode,
@@ -71,6 +91,15 @@ BaseType_t xPortStartScheduler( void )
     TMR1 = TICK_TMR;
     IMR &= ~IMR_TIMER1;
 
+    {
+        uint32_t i;
+
+        for( i = 1; i < portISR_STACK_BYTES / 4 - 4; i++ )
+        {
+            ulPortIsrStack[ i ] = 0xa5a5a5a5UL;    /* kernel_stacks() (audio.c): its deepest use */
+        }
+    }
+    ulPortIsrStack[ 0 ] = portISR_STACK_MAGIC;
     ulCriticalNesting = 0UL;
     vPortStartFirstTask();
     return pdFALSE;
@@ -80,17 +109,13 @@ void vPortEndScheduler( void )
 {
 }
 
+/* (the macros are inline since 1.61: these for a caller that wants a function) */
 void vPortEnterCritical( void )
 {
-    portDISABLE_INTERRUPTS();
-    ulCriticalNesting++;
+    portENTER_CRITICAL();
 }
 
 void vPortExitCritical( void )
 {
-    ulCriticalNesting--;
-    if( ulCriticalNesting == 0 )
-    {
-        portENABLE_INTERRUPTS();
-    }
+    portEXIT_CRITICAL();
 }

@@ -3,16 +3,8 @@ build/app/ui/strmtask.o: app/ui/strmtask.c app/ui/app.h \
  kernel/include/uikit.h kernel/include/kernel.h kernel/include/sys.h \
  app/core/dm.h app/core/engine.h app/core/dm.h app/core/files.h \
  app/core/smplib.h app/core/wav.h app/core/dmio.h app/core/sstream.h \
- ../tracker/tracker.h app/core/sstream.h \
- kernel/third_party/freertos/include/FreeRTOS.h \
- kernel/config/FreeRTOSConfig.h \
- kernel/third_party/freertos/include/projdefs.h \
- kernel/third_party/freertos/include/portable.h \
- kernel/third_party/freertos/include/deprecated_definitions.h \
- kernel/port/portmacro.h \
- kernel/third_party/freertos/include/mpu_wrappers.h \
- kernel/third_party/freertos/include/task.h \
- kernel/third_party/freertos/include/list.h
+ ../tracker/tracker.h app/core/sstream.h kernel/rtos/FreeRTOS.h \
+ kernel/rtos/rtos.h kernel/rtos/task.h
 app/ui/app.h:
 kernel/include/kernel.h:
 kernel/include/board.h:
@@ -30,12 +22,6 @@ app/core/dmio.h:
 app/core/sstream.h:
 ../tracker/tracker.h:
 app/core/sstream.h:
-kernel/third_party/freertos/include/FreeRTOS.h:
-kernel/config/FreeRTOSConfig.h:
-kernel/third_party/freertos/include/projdefs.h:
-kernel/third_party/freertos/include/portable.h:
-kernel/third_party/freertos/include/deprecated_definitions.h:
-kernel/port/portmacro.h:
-kernel/third_party/freertos/include/mpu_wrappers.h:
-kernel/third_party/freertos/include/task.h:
-kernel/third_party/freertos/include/list.h:
+kernel/rtos/FreeRTOS.h:
+kernel/rtos/rtos.h:
+kernel/rtos/task.h:

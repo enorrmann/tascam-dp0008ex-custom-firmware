@@ -158,6 +158,7 @@ void fs_unmount(void)
     sd_write_window(0, 0);
 }
 
+#ifndef DM_NOLOG
 static FRESULT fput(FIL *f, const char *fmt, ...)
 {
     char b[LOG_COLS + 64];
@@ -178,10 +179,6 @@ int fs_log_append(const char *path)
     FRESULT fr, fr2;
     int i, n = klog_count();
 
-#ifdef DM_NOLOG
-    (void)path; (void)i; (void)n; (void)fr; (void)fr2; (void)f;
-    return FR_OK;                           /* release build: no log files */
-#endif
     if (!mounted)
         return FR_NOT_READY;
     fr = f_open(&f, path, FA_WRITE | FA_OPEN_APPEND);
@@ -196,3 +193,4 @@ int fs_log_append(const char *path)
     fr2 = f_close(&f);
     return fr != FR_OK ? fr : fr2;
 }
+#endif

@@ -300,7 +300,7 @@ that only compiles is not. They come from measurements on the unit
     | SRAM0 `0xA0000000` | 32 KB | loaded, copied at boot | `SRAM_CODE`, `SRAM_DATA` | hot code, hot initialised data, the audio stack |
     | SRAM1 `0xA0010000`..`0xA0016FFF` | 28 KB | NOLOAD, not cleared | `SRAM1_BSS` | DMA buffers (only SRAM1 is reachable by DMA), then hot state |
     | SRAM1 `0xA0017000`..`0xA0017FEF` | 4 KB | NOLOAD, not cleared | `SRAM1M_BSS` | hot state (under the reset stack: free while we run) |
-    | SRAM1 `0xA0018000`..`0xA001CFFF` | 20 KB | NOLOAD, not cleared | `.sram1hi.bss` | hot state, buffers |
+    | SRAM1 `0xA0018000`..`0xA001CFFF` | 20 KB | NOLOAD, not cleared | `.sram1hi.bss` | hot state, buffers; the kernel's send ring and (1.60) its level-6 interrupt stack, 160 B (`.sram1m` with `AUDIO_AUX_SRAM1M`) |
     | SRAM1 `0xA001D000`..`0xA001FFFF` | 12 KB | loaded, copied at boot | `SRAM1_CODE`, `SRAM1_DATA` | hot code (the stock SD driver's place: unused by us) |
 
     The rule for each kind:
@@ -328,6 +328,11 @@ that only compiles is not. They come from measurements on the unit
 
     `build/*.map` shows the room left in each area; the linker stops on an
     overflow.
+    The kernel takes only what the port leaves (1.61): every port links
+    through `kernel/tools/rtsram.py`, which moves the scheduler's hot data
+    and code into the room left after the port's own link, most valuable first,
+    and leaves the rest in the SDRAM (`build/*.elf.rtsram.txt`). A port that
+    grows takes the room back at its next build.
     A port that runs only at 22.05 kHz adds `-DAUDIO_HALF_ONLY` to its
     CFLAGS: the kernel's full-rate path (`fill_full`) then stays in the
     SDRAM, ~700 B of SRAM0 for the port (kernel 1.56).
@@ -536,7 +541,7 @@ that only compiles is not. They come from measurements on the unit
 
     **Big SDRAM buffers that get copied or walked go on a 16-byte line: `KBSS16`, or the pool or malloc.** Both ends of a copy on a line is the fastest case.
 
-    **`KBSS16` (`kernel.h`).** A `movem` burst stops at the line. `lcd_fb` and `shadow` were at 12 mod 16, because `kernel.ld`'s `SUBALIGN(4)` overrides `aligned(16)`; `.bss.a16` is placed before it. On the chip:
+    **`KBSS16` (`kernel.h`).** A `movem` burst stops at the line. `lcd_fb` and `shadow` were at 12 mod 16, because `kernel.ld`'s `SUBALIGN(4)` overrides `aligned(16)`; `.bss.a16` is placed before it (a section `.bss.a16.<name>` for a buffer `--gc-sections` may drop). On the chip:
     - `movem_sdram_mis`: a `movem` of 4 longs across a line costs 91.9 cycles, against 36.3 on a line. It does not burst at all.
     - `lcd_flush` with nothing changed: 107 µs before, 54 µs aligned. A full frame: 193 µs before, 118 µs aligned.
 
@@ -547,7 +552,7 @@ that only compiles is not. They come from measurements on the unit
       - 1 KB `memcpy` with both ends on a line: 35 µs. Long-aligned but off the line: 57 µs. A 1 KB `memset`: 18 µs.
       - The emulator models this.
     - `memset` stores by `movem` and `memcmp` compares longs. `libc_bad` in usbprobe checks all three against byte loops.
-    - FreeRTOS's heap (`portBYTE_ALIGNMENT`) and the pool give 16-aligned blocks.
+    - The task heap (`kernel/rtos/heap.c`) and the pool give 16-aligned blocks.
 
     **DMA copies:** `dma_copy` / `dma_copy_wait` (`src/dmacopy.c`, DMA2, interrupt at level 2, BWC 001). `dma_copy_ex(.., DMA_FAST)` (BWC 000) is faster, but the DMA then has priority and the CPU's SDRAM accesses wait out the whole copy (chip: 3.3x slower): only with nothing real-time on the SDRAM. `DMA_CPU` is `memcpy`. The table in `OPTIMIZATIONS.md` §3 says which to use. They reach SDRAM and SRAM1 and use line transfers when 16-aligned. In the hot code, `cf_lines` (`cfint.h`) copies inline by lines. `OPTIMIZATIONS.md` §2-3 says which to use.
 
@@ -584,6 +589,43 @@ that only compiles is not. They come from measurements on the unit
       fills it. No test fills it on its own; a field the runtime gains goes
       into `fxsim.h` once.
 
+28. **Samples the drum machine's way (`OPTIMIZATIONS.md` §6).** Import copies the file into the project at once (a
+    background task, `.part` + rename) and converts it to the engine's rate there (windowed sinc), not at every
+    load. Files are preallocated contiguous (`f_expand`) and moved in 32 KB requests at cluster-aligned offsets. A
+    sample in memory is a 16-aligned pool block, and the window a voice reads goes into SRAM by lines, rounded down
+    and up to a line (DMA3 prefetch, overlapped with the voice before). A sample longer than memory allows streams
+    (a head in the pool, a ring filled by a disk task), and a take goes to the card through a ring as it is
+    recorded: memory never limits a sample's length (PADLOOP, `OPTIMIZATIONS.md` §6d). Read the drum machine's code before writing
+    a sampler.
+29. **Tasks on the kernel's own scheduler (k2.0, `drum_machine/ARCHITECTURE.md` §5.6).** The FreeRTOS names work
+    (`xTaskCreate`, `vTaskDelayUntil`, notifications, queues, semaphores, mutexes), with these rules:
+    - **At most 16 tasks**, the kernel's included (audio, panel, the app's). A task's priority (0-7) becomes a bit;
+      tasks of one priority do not share the CPU by turns (no time slicing): a task runs until it blocks.
+    - **`RT_NOMAC`** OR'ed into the priority of a task that never uses the EMAC: the switch then never saves or loads
+      the EMAC for it. Only for tasks that call nothing EMAC; `kcheck.py` checks the panel.
+    - **Never block inside `vTaskSuspendAll`.** The task switches out anyway, and while the lock is held no task is
+      preempted: the others run by turns until the first one resumes and unlocks (FreeRTOS asserts on it; this
+      kernel does not check). A task that runs with the mask raised is not preempted by the tick until it lowers
+      it: keep such sections short.
+    - **A task's stack still holds its calls and its interrupts' frames**, not its context (the TCB has it): size
+      stacks from `stk` in the CPU log. Its TCB comes from `rt_tpool` (4, SRAM when room) before the heap.
+    - **Hand the SRAM to the kernel by leaving it:** `rtsram.py` puts the scheduler in what the port's link leaves,
+      in the order of `ITEMS`; `build/*.elf.rtsram.txt` says where each part went.
+
+30. **The input: when it was played, and its level (LOOPER, 2026-12-23).** To put a take on the beat the player heard,
+    number the input's frames with the output frame being heard: `frames rendered - audio_queued() - input frames so far`,
+    averaged (`looper/core/engine.c` `lp_input`). That count misses 16 frames on their way through the FIFOs and the task
+    (emulator: `dp8 -I`) and the codec's filters (~40 out + in, an estimate).
+    The input's level: the 20-bit sample is in bits 29:10 of PDIR1's word, bit 30 a second copy of the sign (the manual's
+    Table 17-26). The kernel took bits 30:15 until 2026-12-23, 6 dB low in every port; a take on the unit clipped flat at
+    16,384 and settled it. A port built after that date has its input twice as loud.
+31. **The disk task and the keys (LOOPER, 2026-12-23).** The card's driver polls and the disk task runs above the UI: file
+    work that is no block (a file that grows, a scan of the FAT) holds the keys as long as it lasts (a mute 100 ms late on
+    the emulator; steps of 201 ms on the user's card). Sleep 2 ms every ~6 in it (`breathe`, `looper/ui/disk.c`).
+32. **A recorded loop's first hit (LOOPER, 2026-12-23).** Players are 10-60 ms ahead of the click: a take cut at bar 1 loses
+    the attack. Keep ~90 ms from before bar 1, put them at the loop's end when a sound begins in them, and start PLAY that
+    much earlier (`looper/core/engine.c` `before`, `pre_roll`).
+
 ## Where to look
 
 | What | Where |
@@ -595,7 +637,7 @@ that only compiles is not. They come from measurements on the unit
 | A complete port done this way | `echofield/core/fxk.h` (models), `fx_cf.S` / `fx_emac.S`, `grain_cf.S` / `grain_emac.S`, `fxk_check.c` (CHECK=1 boot check), `tools/bench/` |
 | The rate in one place, the shared cache, the worst-block guard | `echofield/core/efrate.h`, `echofield/core/engine.c` (`render_grains`), `echofield/ui/app.c` (`cpu_guard`) |
 | Measurements, clocks, memory map | `drum_machine/ARCHITECTURE.md` §5 |
-| The CPU log by section, with what was playing | `sloop/ui/cpulog.c` (`make image LOG=1`, `/SLOOP/CPU.LOG`) |
+| The CPU log by section, with what was playing | `sloop/ui/cpulog.c` (`make image LOG=1`, `/CPU.LOG`) |
 | Hot data of a large core moved to SRAM by tool | `sloop/tools/hotdata.py`, `sloop/Makefile` (`sl0.elf`, `hot.txt`) |
 | 64-bit products on the EMAC, models, boot check | `sloop/port/slk.h`, `slk_c.c`, `slk_emac.S`, `slk_check.c`, `sloop/tools/emac/check.sh` |
 | Every engine compared before / after | `sloop/host/golden.py` |

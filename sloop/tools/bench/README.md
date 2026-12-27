@@ -10,7 +10,7 @@ Needs gcc-m68k-linux-gnu, qemu-user, and `make` once (build/gen). It uses
 
 These are instructions, not cycles. qemu has no SDRAM wait states, no
 I-cache and no EMAC: the `slk` loops run their integer forms here. The unit
-has the last word (`make image LOG=1`, `/SLOOP/CPU.LOG`).
+has the last word (`make image LOG=1`, `/CPU.LOG`).
 
 Examples:
 - idle: `run.sh -1 0 0 0 5`

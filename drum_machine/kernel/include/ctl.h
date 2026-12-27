@@ -24,11 +24,11 @@
 #define CTL_REV(t)    (16 + (t))
 #define CTL_MASTER    24
 
-struct ctl_state { uint8_t last[CTL_N]; };
+struct ctl_state { uint8_t last[CTL_N]; uint32_t seen; };   /* seen: (k2.1) panel_fader_gen at the last look */
 
 uint8_t  ctl_value(int id);                          /* current position */
 void     ctl_sync(struct ctl_state *s);              /* take the current positions as seen */
-uint32_t ctl_poll(struct ctl_state *s);              /* bit id = moved since the last call */
+uint32_t ctl_poll(struct ctl_state *s);              /* bit id = moved since the last call (nothing moved: one read) */
 const char *ctl_name(int id, char *buf, int n);      /* "Fader 3", "Pan 1", "Rev 8", "Master" */
 
 #endif

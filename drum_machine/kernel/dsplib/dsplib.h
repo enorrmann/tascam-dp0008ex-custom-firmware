@@ -30,8 +30,13 @@
 
 #if defined(__mcoldfire__)
 #define DSP_INLINE static inline __attribute__((always_inline))
+#ifndef KSEC                          /* (k2.1) a section per object: --gc-sections drops the unused (board.h) */
+#define KSEC_S2(x) #x
+#define KSEC_S(x)  KSEC_S2(x)
+#define KSEC(s)    s ".c" KSEC_S(__COUNTER__)
+#endif
 #define DSP_FAST_CODE __attribute__((section(".sram.text")))
-#define DSP_FAST_DATA __attribute__((section(".sram.data"), aligned(4)))
+#define DSP_FAST_DATA __attribute__((section(KSEC(".sram.data")), aligned(4)))
 #else
 #define DSP_INLINE static inline
 #define DSP_FAST_CODE

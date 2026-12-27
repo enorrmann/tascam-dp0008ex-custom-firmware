@@ -179,7 +179,7 @@ void jt_voice_off(int note);
 void jt_voices_release(void);
 void jt_voices_kill(void);
 /* lr: interleaved stereo, AUDIO_FS = 0x7fffff; send: effect bus (mode as dspfx_send_mode) */
-void jt_engine_render(int32_t *lr, int32_t *send, uint32_t frames);
+int jt_engine_render(int32_t *lr, int32_t *send, uint32_t frames);   /* (k2.1) 0: silence, nothing written */
 void jt_engine_send_mode(int m);            /* 1 reverb, 2 delay, 3 both (L rev R dly), 4 insert */
 void jt_engine_master(int v127);
 void jt_engine_set_clock(uint32_t (*us)(void));   /* CPU guard on (microsecond clock) */
@@ -193,7 +193,8 @@ enum { JC_KEY_ON = 1, JC_KEY_OFF, JC_ALL_OFF, JC_PANIC, JC_SEQ_PLAY, JC_SEQ_STOP
 void jt_player_init(struct jt_global *g, struct jt_seq *seqs);
 int  jt_post(int cmd, int arg);                 /* 0 = queued */
 void jt_player_block(uint32_t frames);          /* audio context: before rendering frames */
-void jt_render(int32_t *lr, int32_t *send, uint32_t frames);   /* player + engine, sub-blocks of the clock */
+int jt_render(int32_t *lr, int32_t *send, uint32_t frames);   /* player + engine, sub-blocks of the clock; (k2.1) 0: silence,
+                                                                * nothing written (dsplib/silence.h) */
 int  jt_seq_playing(void);
 int  jt_seq_pos(void);                          /* step playing, -1 = stopped */
 int  jt_arp_count(void);                        /* notes in the arpeggio */

@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * SLOOP on the DP-008EX: the CPU log (diagnostic, `make image LOG=1`).  Once a second one line into RAM, every
- * 10 s appended to /SLOOP/CPU.LOG (from the UI task, between its other work: no file access from the audio).
+ * 10 s appended to /CPU.LOG (from the UI task, between its other work: no file access from the audio).
  *
  * Columns (shares of real time, %, one decimal):
  *   t        seconds since boot
- *   tot      the whole CPU: 100 - the free time, measured by a counting task at the lowest priority against its
- *            count with the audio stopped (cpulog_init, at boot); kernel, DSP link, LCD, panel included
+ *   tot      the whole CPU: 100 - the free time, measured by the idle loop's passes (k2.1 rt_idle_n; a counting
+ *            task before) against their count with the audio stopped (cpulog_init, at boot); kernel, DSP link, LCD,
+ *            panel included
  *   app      SLOOP's render + post stage (render_cb, post_cb: the figure of the title)
  *   ui       the UI task's redraws (incl. the LCD transfer)
  *   ev p1 p2 p3 dr tx bus pfx out   the render by section (sloop_api.h SL_PR_*): sequencer, parts 1-3 (voices,
@@ -20,8 +21,10 @@
  *   k hb irq the kernel's audio profile (audio_prof, kernel 1.56): k the audio task's loop without SLOOP's render +
  *            post (the block queue, the half-rate stage, interrupts landing in it), hb that half-rate stage (send
  *            ring, effect return, the half-band up to 44.1 kHz), irq the audio interrupts' bodies / how many a second
- *   tk       each task's share (FreeRTOS run-time stats, DM_RTSTATS): audio (render, post, the kernel's half-band and
- *            sends), app (the UI loop, redraws included), panel, stream, spin (the free time), ...; an interrupt
+ *   hp       the heap's peak, KB (k2.1: of 1024, to size it)
+ *   tk       each task's share (the scheduler's run-time stats, DM_RTSTATS): audio (render, post, the kernel's half-band and
+ *            sends), app (the UI loop, redraws included), stream, IDLE (the free time), ...; k2.1: the
+ *            panel scans in the tick, no task; an interrupt
  *            counts in the task it interrupted
  * A line "t ctl <control> <value> -> param <id>": a fader or knob set a parameter (-1: a level), at that time.
  * A line starting with '#' comes first and whenever what plays changes: each part's engine and sound (m muted, +ins
@@ -44,24 +47,15 @@
 
 #ifdef SL_CPULOG
 
-#define LOGF "/SLOOP/CPU.LOG"
+#define LOGF "/CPU.LOG"                  /* the card's root, as every port */
 #define BUF  6144
 
-static volatile uint32_t spin_n;
 static uint32_t cal;                     /* spins a second with nothing else running */
 static char buf[BUF];
 static uint32_t blen, t_last, s_last, n_lines;
 static uint32_t pr_last[SL_PR_N], app_last, ui_last;
 static uint32_t ui_us;
 static struct audio_prof ap_last;        /* the kernel's audio profile (audio_prof) at the last line */
-
-
-static void spin_task(void *arg)
-{
-    (void)arg;
-    for (;;)
-        spin_n++;
-}
 
 static void put(const char *fmt, ...)
 {
@@ -159,14 +153,14 @@ static void eprof(void)
 void cpulog_init(void)
 {
     uint32_t a, t;
-    xTaskCreate(spin_task, "spin", 128, NULL, tskIDLE_PRIORITY, NULL);
+    /* (k2.1) the free spins: the idle loop's passes (rt_idle_n), no spinning task */
     vTaskDelay(pdMS_TO_TICKS(20));
-    a = spin_n;
+    a = rt_idle_n;
     t = cpu_us();
     vTaskDelay(pdMS_TO_TICKS(300));          /* the audio not started yet: nearly all of it free */
-    cal = (uint32_t)(((uint64_t)(spin_n - a) * 1000000u) / (cpu_us() - t));
+    cal = (uint32_t)(((uint64_t)(rt_idle_n - a) * 1000000u) / (cpu_us() - t));
     t_last = cpu_us();
-    s_last = spin_n;
+    s_last = rt_idle_n;
     put("=== SLOOP %s: cpu log, 1 line/s (ui/cpulog.c); free spins/s %u; loops %s (port/slk.h)\r\n",
         app_name, (unsigned)cal, slk_status);
 }
@@ -219,7 +213,7 @@ void cpulog_poll(uint32_t app_us, const char *page)
         }
         return;
     }
-    sp = spin_n - s_last;
+    sp = rt_idle_n - s_last;
     fr = cal ? (uint32_t)(((uint64_t)sp * 1000000u) / el * 1000u / cal) : 0;   /* free, 0.1 % */
     if (fr > 1000u) fr = 1000u;
     put("%5u tot%u.%u", (unsigned)(uptime_ms() / 1000), (unsigned)((1000u - fr) / 10), (unsigned)((1000u - fr) % 10));
@@ -237,13 +231,14 @@ void cpulog_poll(uint32_t app_us, const char *page)
     put("%s", fx);
     eprof();
     kprof(el);
+    put(" | hp%u", (unsigned)((xPortGetHeapSize() - xPortGetMinimumEverFreeHeapSize()) >> 10));   /* (k2.1) the heap's peak, KB */
     tasks(el);
     put("\r\n");
     memcpy(pr_last, pr, sizeof pr);
     app_last = app_us;
     ui_last = ui_us;
     t_last = now;
-    s_last = spin_n;
+    s_last = rt_idle_n;
     if (++n_lines % 10u == 0) flush();
 }
 

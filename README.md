@@ -8,14 +8,17 @@ power-on for the custom firmware, hold any key (e.g. F1 + F4) for TASCAM's.
 
 | Image | What it is | Folder |
 |---|---|---|
+| `launcher.101` | **flash this one once**: it lists the programs (`.dpa`) in the card's `/APPS` and starts them, no update for a new build | `launcher/` |
 | `drum.101` | sample drum machine / tracker | `drum_machine/` |
 | `jt4000.101` | polyphonic synth (JT-4000 model) plus engines ported from the JT-4000 SDK | `jt4000/` |
 | `echofield.101` | ECHOFIELD FM-1 granular sampler | `echofield/` |
+| `looper.101` | LOOPER: eight stereo loops in bars, metronome, send effects | `looper/` |
 | `sloop.101` | SLOOP FM-1 groovebox | `sloop/` |
 | `kernel.101` | the bare kernel (menu, SD, USB, panel tests) | `from_scratch/` |
 
 Each port builds with `make image` in its folder and writes
-`out/<name>.101`.
+`out/<name>.101`. `make app` writes the same thing as a program for the
+launcher, `out/<name>.dpa`.
 
 ## The hardware
 
@@ -31,7 +34,7 @@ Each port builds with `make image` in its folder and writes
 
 ## The engine: kernel and audio platform
 
-The shared platform is `drum_machine/kernel/` (kernel **1.59**). It grew
+The shared platform is `drum_machine/kernel/` (kernel **2.0**). It grew
 out of `from_scratch/` (boot and drivers) and every port builds against it.
 
 **Base system** (`from_scratch/ARCHITECTURE.md`)
@@ -39,8 +42,12 @@ out of `from_scratch/` (boot and drivers) and every port builds against it.
   that chooses between the custom kernel and the stock firmware from the
   keys held at power-on. The stock updater, INIT and TEST modes stay
   reachable, so a broken kernel never bricks the unit.
-- **FreeRTOS V11.3.3** with an MCF5249 port that saves the EMAC on every
-  task switch.
+- **Its own scheduler, `rt` (kernel 2.0):** FreeRTOS's API by name, made
+  for this chip. Tasks are bits (16, bit 0 the top), contexts in the TCBs,
+  no idle task, a tick that wakes nobody most of the time, the EMAC
+  switched only between tasks that use it. 3.9 KB of code (FreeRTOS was
+  13 KB), its hot path in assembly and in the SRAM each port leaves free
+  (`drum_machine/ARCHITECTURE.md` §5.6).
 - Drivers written from scratch: LCD, keys, jog, the 25 pots (with a real
   settling time on the analog mux), LEDs, POWER key and power latch, native
   SD on the flash media interface, USB card-reader handover.
@@ -146,6 +153,12 @@ The image holds the engines named in `ENGINES` in the Makefile (default
 a CPU guard. Docs: [`jt4000/README.md`](jt4000/README.md),
 [`jt4000/engines/README.md`](jt4000/engines/README.md).
 
+### LOOPER (`looper/`)
+
+Eight stereo loops recorded in bars from the inputs, with a metronome and the DSP's send effects. Emulator only so far.
+
+Docs: [`looper/README.md`](looper/README.md), [`looper/MANUAL.md`](looper/MANUAL.md) (Spanish).
+
 ### ECHOFIELD (`echofield/`)
 
 A port of [ECHOFIELD FM-1](https://github.com/Philip-Bos/echofield-fm1)
@@ -202,6 +215,10 @@ To install:
   **Update mode** from the system menu.
 - Choose the file and confirm.
 
+With `launcher.101` in the flash, a port is installed by copying its `.dpa`
+(`make app`) to the card's `/APPS`; its system menu's **Programs (SD)** goes
+back to the list (`launcher/README.md`).
+
 Most ports also build PC tests and renders with `make host`.
 
 ## Licensing
@@ -209,7 +226,7 @@ Most ports also build PC tests and renders with `make host`.
 Each port keeps its origin's license:
 - ECHOFIELD and the JT-4000 SDK engines: MIT.
 - SLOOP: GPL-3.0 (`sloop/LICENSING-SLOOP.md`).
-- FreeRTOS: MIT. FatFs: ChaN license.
+- FatFs: ChaN license. (FreeRTOS, MIT, up to kernel 1.61.)
 
 Not to be published with this repository: the stock TASCAM and Behringer
 firmware images. They are kept for study only.

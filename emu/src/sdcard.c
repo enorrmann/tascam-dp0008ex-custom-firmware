@@ -15,6 +15,16 @@ sd_timing_t sd_t = {.rd_us = 290, .wr_us = 250, .wrm_us = 60, .stop_us = 10, .ga
 uint64_t sd_reads, sd_writes, sd_cmds;
 int sd_trace;
 
+/* EMU_SDSTALL=MS,N: a card's own housekeeping: after every Nth write of many blocks it is busy MS ms (a real one now and
+ * then: a loop's read waited 80 to 540 ms on the unit, 2026-12-26) */
+static uint32_t stall_us(void)
+{
+    static int ms = -1, every = 1, n;
+    const char *e;
+    if (ms < 0) { ms = 0; if ((e = getenv("EMU_SDSTALL"))) sscanf(e, "%d,%d", &ms, &every); }
+    return ms && every > 0 && ++n % every == 0 ? (uint32_t)ms * 1000u : 0;
+}
+
 static uint8_t *img;
 static uint64_t img_n;
 static int img_dirty;
@@ -155,13 +165,28 @@ static void resp136(const uint8_t *reg)
 }
 static uint32_t r1(void) { return (uint32_t)c_state << 9 | 0x100u | (c_app ? 0x20u : 0); }
 
+static uint64_t t_cmd18;
+static void stall_dump(void);
+/* EMU_SDTRACE: the driver's last writes (register, value, time, pc), printed with the model's state when a data read
+ * is given up (a CMD12 more than 200 ms after its CMD18: the driver's 300 ms timeout) */
+static struct { uint32_t o, v, pc; uint64_t t; } wlog[512];
+static unsigned wlog_n;
+static void wlog_add(uint32_t o, uint32_t v)
+{
+    if (!sd_trace) return;
+    wlog[wlog_n % 512].o = o, wlog[wlog_n % 512].v = v, wlog[wlog_n % 512].pc = cpu.fault_pc, wlog[wlog_n % 512].t = cpu.t;
+    wlog_n++;
+}
 static void card_cmd(int cmd, uint32_t arg)          /* the command is in: the response (rsp) and the data phase */
 {
     int app = c_app, has = 1;
     uint64_t lba = arg;
     sd_cmds++;
     c_app = 0;
-    if (sd_trace) fprintf(stderr, "sd: %sCMD%d %08x (state %d)\n", app ? "A" : "", cmd, (unsigned)arg, c_state);
+    if (sd_trace) fprintf(stderr, "sd: %sCMD%d %08x (state %d) at %.6f s\n", app ? "A" : "", cmd, (unsigned)arg, c_state,
+                          (double)cpu.t / (double)sys_tps);
+    if (sd_trace && cmd == 18 && !app) t_cmd18 = cpu.t;
+    if (sd_trace && cmd == 12 && !app && cpu.t - t_cmd18 > sys_tps / 5) stall_dump();
     if (app && (cmd == 41 || cmd == 6 || cmd == 23 || cmd == 13 || cmd == 51)) {
         if (cmd == 41) { if (c_state == 0) c_state = 1; resp48(0x3F, 0xC0FF8000u, 1); }
         else resp48(cmd, r1(), 0);
@@ -202,7 +227,7 @@ static void card_cmd(int cmd, uint32_t arg)          /* the command is in: the r
     case 12:
         resp48(12, r1(), 0);
         d_mode = 0, t_d_start = NEVER;
-        if (c_state == 6 || c_state == 7) busy_end = t_cmd_end + US(sd_t.wr_us);
+        if (c_state == 6 || c_state == 7) busy_end = t_cmd_end + US(sd_t.wr_us + stall_us());
         else busy_end = t_cmd_end + US(sd_t.stop_us);
         c_state = 4;
         break;
@@ -243,7 +268,11 @@ void fm_sync(void)
         if (t_c2_txend < m) m = t_c2_txend, k = 0;
         if (t_c2_resp < m) m = t_c2_resp, k = 1;
         if (t_c2_rxend < m) m = t_c2_rxend, k = 2;
-        if (t_d_start < m && c1 == 1) m = t_d_start, k = 3;
+        /* (a packet's last word may still be unread when it ends: the next one does not start over it.  The controller
+         * holds the clock while its two words are full; without this an interrupt between a packet's last two reads
+         * lost the last word and the driver waited its 300 ms: 1-2 reads in a 46 s PADLOOP run, never on the chip,
+         * where it would happen several times a second) */
+        if (t_d_start < m && c1 == 1 && pkt_r >= rx1_n) m = t_d_start, k = 3;
         if (t_d_end < m) m = t_d_end, k = 4;
         if (t_crc < m) m = t_crc, k = 5;
         if (k < 0 || m > now) break;
@@ -268,6 +297,7 @@ void fm_sync(void)
         case 3:                                      /* a data packet starts */
             t_d_start = NEVER;
             busy1 = 1, edges |= 0x02, c1 = 2, pkt_t0 = m, rx1_n = 0, pkt_r = 0;
+            wlog_add(0xE03, (uint32_t)(m / 10));      /* (the trace: a packet starts, its time in cycles) */
             pkt_fill();
             break;
         case 4:                                      /* a packet's last bit */
@@ -276,6 +306,7 @@ void fm_sync(void)
                 rx_end_pending = 1;
                 break;
             }
+            wlog_add(0xE04, (uint32_t)pkt_r);          /* (the trace: a packet ends, words read) */
             busy1 = 0, edges |= 0x01;
             if (c1 == 3) {                           /* received */
                 stat_crc = 1;
@@ -327,6 +358,8 @@ uint32_t fm_rd(uint32_t o, int s)
         if (int_level() & 0x100) {
             uint64_t nx = (rx_ready > rx_last ? rx_ready : rx_last) + rx1_per;
             v = pkt[pkt_r++];
+            if (pkt_r == 1 || pkt_r >= rx1_n - 1) wlog_add(0xD00 + 0, (uint32_t)pkt_r);   /* (the trace: word 1, the last two) */
+            if (pkt_r >= rx1_n && t_d_start != NEVER && t_d_start < cpu.t) t_d_start = cpu.t;   /* (held: it starts now) */
             rx_last = cpu.t, rx_ready = nx;
             if (rx_end_pending && pkt_r + 1 >= rx1_n) {   /* the last word in the shifter: the end bits follow */
                 uint64_t e = (nx > cpu.t ? nx : cpu.t) + 17 * clk();
@@ -345,11 +378,24 @@ uint32_t fm_rd(uint32_t o, int s)
     return s == 4 ? v : (v >> (8 * (4 - s - (int)(o & 3)))) & (s == 1 ? 0xFFu : 0xFFFFu);
 }
 
+static void stall_dump(void)
+{
+    unsigned k;
+    fprintf(stderr, "sd: a read given up after %.1f ms: c1 %d busy1 %d edges %02x cmd1 %08x pkt_r %d rx1_n %d next_wait %d "
+            "d_mode %d d_multi %d t_d_start %s t_d_end %s pkt_t0 %.6f\n", (double)(cpu.t - t_cmd18) * 1e3 / (double)sys_tps,
+            c1, busy1, (unsigned)edges, (unsigned)cmd1, pkt_r, rx1_n, next_wait, d_mode, d_multi,
+            t_d_start == NEVER ? "never" : "set", t_d_end == NEVER ? "never" : "set", (double)pkt_t0 / (double)sys_tps);
+    for (k = wlog_n > 512 ? wlog_n - 512 : 0; k < wlog_n; k++)
+        fprintf(stderr, "sd:   %.6f s  %03x <- %08x  pc %08x\n", (double)wlog[k % 512].t / (double)sys_tps,
+                (unsigned)wlog[k % 512].o, (unsigned)wlog[k % 512].v, (unsigned)wlog[k % 512].pc);
+}
+
 void fm_wr(uint32_t o, uint32_t v, int s)
 {
     uint64_t now = cpu.t;
     if (s != 4) v <<= 8 * (4 - s - (int)(o & 3));   /* (the driver writes long words) */
     fm_sync();
+    wlog_add(o & ~3u, v);
     switch (o & ~3u) {
     case 0x460: cfg = v; break;
     case 0x47C: edges &= ~(v & 0xFF); break;

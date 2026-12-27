@@ -83,7 +83,8 @@
  *   but not across a call to an EMAC loop of its own that leaves a different
  *   MACSR (the loops in this repo restore it). Results out of 32 bits wrap.
  *
- *   Small helpers: cf_abs, cf_min, cf_max, cf_clamp, cf_sat16.
+ *   Small helpers: cf_abs, cf_min, cf_max, cf_clamp, cf_sat16; (k2.1) cf_sat16r8, cf_pack16, cf_pack_dac (the
+ *   DAC's word from a 24-bit pair).
  *
  * Checks (PORTING.md, the EMAC rule):
  *   qemu   kernel/tools/cfint/check.sh: every intrinsic against its C model
@@ -510,6 +511,29 @@ CF_INLINE int32_t cf_min(int32_t a, int32_t b) { return a < b ? a : b; }
 CF_INLINE int32_t cf_max(int32_t a, int32_t b) { return a > b ? a : b; }
 CF_INLINE int32_t cf_clamp(int32_t x, int32_t lo, int32_t hi) { return x < lo ? lo : x > hi ? hi : x; }
 CF_INLINE int32_t cf_sat16(int32_t x) { return x > 32767 ? 32767 : x < -32768 ? -32768 : x; }
+
+/* (k2.1) the DAC's word from a 24-bit mix pair (audio.c pack, halfband.h hb_pack): each channel rounded to 16 bits
+ * and saturated with one compare (the value against its own low word: no 32-bit immediates), the two joined by
+ * swap + move.w.  The same bits as cf_sat16((x + 0x80) >> 8) and (l << 16) | (r & 0xffff) (tools/cfint/check.sh) */
+CF_INLINE int32_t cf_sat16r8(int32_t x)
+{
+    x = (x + 0x80) >> 8;
+    if ((int32_t)(int16_t)x != x)
+        x = 0x7fff ^ (x >> 31);
+    return x;
+}
+CF_INLINE uint32_t cf_pack16(int32_t hi, int32_t lo)
+{
+#ifdef __mcoldfire__
+    uint32_t w = (uint32_t)hi;
+    __asm__("swap %0\n\tmove.w %1,%0" : "+&d"(w) : "d"(lo));   /* (&: with hi == lo gcc gave both one register, swapped
+                                                                  * before lo was read: LOOPER's engine_check, 2026-12-23) */
+    return w;
+#else
+    return ((uint32_t)hi << 16) | ((uint32_t)lo & 0xffffu);
+#endif
+}
+CF_INLINE uint32_t cf_pack_dac(int32_t l, int32_t r) { return cf_pack16(cf_sat16r8(l), cf_sat16r8(r)); }
 
 /* the 64-bit EMAC forms against the C ones: the product, s, 16, 28, 30, 31, 32 and 40 */
 /* the groups of the boot check (cf_check_g's g[]): which forms disagree with their models */

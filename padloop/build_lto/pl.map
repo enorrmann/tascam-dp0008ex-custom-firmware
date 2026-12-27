@@ -1,0 +1,2467 @@
+
+Secciones de salida descartadas
+
+ .text          0x00000000        0x0 build_lto/rtsram/lto.o
+ .data          0x00000000        0x0 build_lto/rtsram/lto.o
+ .bss           0x00000000        0x0 build_lto/rtsram/lto.o
+ .text.pull_sdram
+                0x00000000       0xae build_lto/rtsram/lto.o
+ .text.push_sdram
+                0x00000000       0xaa build_lto/rtsram/lto.o
+ .bss.sdram_word.0
+                0x00000000        0x4 build_lto/rtsram/lto.o
+ .bss.load_pct  0x00000000        0x4 build_lto/rtsram/lto.o
+ .bss.overruns  0x00000000        0x4 build_lto/rtsram/lto.o
+ .bss.audio_render_max_us
+                0x00000000        0x4 build_lto/rtsram/lto.o
+ .bss.audio_render_sum_us
+                0x00000000        0x4 build_lto/rtsram/lto.o
+ .bss.audio_render_n
+                0x00000000        0x4 build_lto/rtsram/lto.o
+ .bss.audio_in_peak
+                0x00000000       0x10 build_lto/rtsram/lto.o
+ .data.cap_pos  0x00000000        0x4 build_lto/rtsram/lto.o
+ .data.cap_ipos
+                0x00000000        0x4 build_lto/rtsram/lto.o
+ .bss.tap_w     0x00000000        0x4 build_lto/rtsram/lto.o
+ .bss.audio_input_frm
+                0x00000000        0x4 build_lto/rtsram/lto.o
+ .bss.audio_input_resync
+                0x00000000        0x4 build_lto/rtsram/lto.o
+ .comment       0x00000000       0x20 build_lto/rtsram/lto.o
+ .note.GNU-stack
+                0x00000000        0x0 build_lto/rtsram/lto.o
+ .bss           0x00000000        0x0 build_lto/rtsram/k_src_start.o
+ .text          0x00000000        0x0 build_lto/rtsram/k_rtos_rt_cf.o
+ .data          0x00000000        0x0 build_lto/rtsram/k_rtos_rt_cf.o
+ .bss           0x00000000        0x0 build_lto/rtsram/k_rtos_rt_cf.o
+ .text          0x00000000        0x0 build_lto/k/src/dsp_blobs.o
+ .data          0x00000000        0x0 build_lto/k/src/dsp_blobs.o
+ .bss           0x00000000        0x0 build_lto/k/src/dsp_blobs.o
+ .rodata.dsp.part0
+                0x00000000     0x20d8 build_lto/k/src/dsp_blobs.o
+ .rodata.dsp.part1
+                0x00000000     0x3870 build_lto/k/src/dsp_blobs.o
+ .rodata.dsp.probe
+                0x00000000      0xc34 build_lto/k/src/dsp_blobs.o
+ .data          0x00000000        0x0 build_lto/k/dsplib/fltemac_cf_sram.o
+ .bss           0x00000000        0x0 build_lto/k/dsplib/fltemac_cf_sram.o
+ .text          0x00000000        0x0 build_lto/k/dsplib/mixspan_cf.o
+ .data          0x00000000        0x0 build_lto/k/dsplib/mixspan_cf.o
+ .bss           0x00000000        0x0 build_lto/k/dsplib/mixspan_cf.o
+
+Configuración de la Memoria
+
+Nombre           Origen             Longitud           Atributos
+RAM              0x00600000         0x00200000         xrw
+*default*        0x00000000         0xffffffff
+
+Guión del enlazador y mapa de memoria
+
+
+.vectors        0x00600000      0x400
+ *(.vectors)
+ .vectors       0x00600000      0x400 build_lto/rtsram/k_src_start.o
+                0x00600000                _vectors
+
+.header         0x00600400       0x10
+ *(.header)
+ .header        0x00600400       0x10 build_lto/rtsram/k_src_start.o
+                0x00600400                _kernel_header
+
+.text           0x00600410    0x493c8
+ *(.text.start)
+ .text.start    0x00600410      0x10a build_lto/rtsram/k_src_start.o
+                0x00600410                irq_ignore
+                0x00600412                irq_spurious
+                0x0060041a                _start
+ *(.text .text.*)
+ .text.audio_send_isr_c
+                0x0060051a       0x3a build_lto/rtsram/lto.o
+                0x0060051a                audio_send_isr_c
+ .text.audio_input_isr_c
+                0x00600554       0x3a build_lto/rtsram/lto.o
+                0x00600554                audio_input_isr_c
+ .text.scheduler_running.lto_priv.0
+                0x0060058e       0x1c build_lto/rtsram/lto.o
+ .text.gpio_out_modify
+                0x006005aa       0x24 build_lto/rtsram/lto.o
+ .text.delay_loops
+                0x006005ce       0x12 build_lto/rtsram/lto.o
+ .text.cpu_us   0x006005e0       0x6a build_lto/rtsram/lto.o
+ .text.put.lto_priv.0
+                0x0060064a       0x22 build_lto/rtsram/lto.o
+ .text.vsnprintf
+                0x0060066c      0x422 build_lto/rtsram/lto.o
+ .text.strlen   0x00600a8e       0x14 build_lto/rtsram/lto.o
+ .text.strcmp   0x00600aa2       0x3c build_lto/rtsram/lto.o
+ .text.strrchr  0x00600ade       0x2c build_lto/rtsram/lto.o
+ .text.dma_copy_isr
+                0x00600b0a      0x13a build_lto/rtsram/lto.o
+ .text.qsetup   0x00600c44       0x50 build_lto/rtsram/lto.o
+ .text.qspi_isr
+                0x00600c94       0x44 build_lto/rtsram/lto.o
+ .text.lcd_start
+                0x00600cd8      0x15e build_lto/rtsram/lto.o
+ .text.gfx_text
+                0x00600e36      0x1b2 build_lto/rtsram/lto.o
+ .text.post.lto_priv.0
+                0x00600fe8       0x5a build_lto/rtsram/lto.o
+ .text.led_set  0x00601042       0xb8 build_lto/rtsram/lto.o
+ .text.send_cmd
+                0x006010fa      0x1e0 build_lto/rtsram/lto.o
+ .text.cmd_r    0x006012da      0x25c build_lto/rtsram/lto.o
+ .text.wait_tran
+                0x00601536       0x70 build_lto/rtsram/lto.o
+ .text.read_data
+                0x006015a6      0x312 build_lto/rtsram/lto.o
+ .text.sdh_high_speed
+                0x006018b8      0x138 build_lto/rtsram/lto.o
+ .text.write_cmd
+                0x006019f0      0x158 build_lto/rtsram/lto.o
+ .text.write_packet
+                0x00601b48      0x16c build_lto/rtsram/lto.o
+ .text.write_multi
+                0x00601cb4      0x20e build_lto/rtsram/lto.o
+ .text.send_zero
+                0x00601ec2       0x76 build_lto/rtsram/lto.o
+ .text.audio_input_stop
+                0x00601f38       0x16 build_lto/rtsram/lto.o
+ .text.dma_out_kick
+                0x00601f4e       0x48 build_lto/rtsram/lto.o
+ .text.dsp_poll_rx
+                0x00601f96       0x38 build_lto/rtsram/lto.o
+ .text.put.lto_priv.1
+                0x00601fce       0x32 build_lto/rtsram/lto.o
+ .text.dspfx_uart_isr
+                0x00602000       0x5c build_lto/rtsram/lto.o
+ .text.q_usable
+                0x0060205c       0x30 build_lto/rtsram/lto.o
+ .text.dspfx_info
+                0x0060208c       0x1e build_lto/rtsram/lto.o
+ .text.defaults
+                0x006020aa       0x6a build_lto/rtsram/lto.o
+ .text.dspfx_get
+                0x00602114       0x4c build_lto/rtsram/lto.o
+ .text.dspfx_synced
+                0x00602160       0xb0 build_lto/rtsram/lto.o
+ .text.dspfx_return
+                0x00602210       0x40 build_lto/rtsram/lto.o
+ .text.ui_list_move
+                0x00602250       0x56 build_lto/rtsram/lto.o
+ .text.ui_list_set
+                0x006022a6       0x14 build_lto/rtsram/lto.o
+ .text.sys_add_app_item
+                0x006022ba       0x34 build_lto/rtsram/lto.o
+ .text.ctl_value
+                0x006022ee       0x50 build_lto/rtsram/lto.o
+ .text.nrows    0x0060233e       0x1e build_lto/rtsram/lto.o
+ .text.ld_32    0x0060235c       0x2c build_lto/rtsram/lto.o
+ .text.clst2sect
+                0x00602388       0x28 build_lto/rtsram/lto.o
+ .text.clmt_clust
+                0x006023b0       0x3a build_lto/rtsram/lto.o
+ .text.st_clust
+                0x006023ea       0x3a build_lto/rtsram/lto.o
+ .text.sum_sfn  0x00602424       0x28 build_lto/rtsram/lto.o
+ .text.get_ldnumber
+                0x0060244c       0x40 build_lto/rtsram/lto.o
+ .text.ff_uni2oem.part.0
+                0x0060248c       0x34 build_lto/rtsram/lto.o
+ .text.get_fileinfo
+                0x006024c0      0x1b4 build_lto/rtsram/lto.o
+ .text.ff_wtoupper.part.0
+                0x00602674       0xea build_lto/rtsram/lto.o
+ .text.pad_voice
+                0x0060275e       0x56 build_lto/rtsram/lto.o
+ .text.pad_reverse
+                0x006027b4      0x14c build_lto/rtsram/lto.o
+ .text.pad_legato
+                0x00602900       0xe8 build_lto/rtsram/lto.o
+ .text.ts_groove
+                0x006029e8      0x1a2 build_lto/rtsram/lto.o
+ .text.cmd_put  0x00602b8a       0x4e build_lto/rtsram/lto.o
+ .text.pl_pad_off
+                0x00602bd8       0x18 build_lto/rtsram/lto.o
+ .text.pl_stop_all
+                0x00602bf0       0x16 build_lto/rtsram/lto.o
+ .text.pl_pad_pos
+                0x00602c06       0x8c build_lto/rtsram/lto.o
+ .text.pl_pad_left
+                0x00602c92      0x184 build_lto/rtsram/lto.o
+ .text.pl_seq_play_now
+                0x00602e16       0x18 build_lto/rtsram/lto.o
+ .text.pl_seq_stop
+                0x00602e2e       0x16 build_lto/rtsram/lto.o
+ .text.pl_seq_rec
+                0x00602e44       0x1a build_lto/rtsram/lto.o
+ .text.seq_now  0x00602e5e       0x4c build_lto/rtsram/lto.o
+ .text.seek     0x00602eaa       0x56 build_lto/rtsram/lto.o
+ .text.seq_offs_all
+                0x00602f00       0x3e build_lto/rtsram/lto.o
+ .text.seq_stop
+                0x00602f3e       0x18 build_lto/rtsram/lto.o
+ .text.pl_seq_unlock
+                0x00602f56       0x12 build_lto/rtsram/lto.o
+ .text.pl_seq_recording
+                0x00602f68       0x12 build_lto/rtsram/lto.o
+ .text.pl_seq_tick
+                0x00602f7a       0x10 build_lto/rtsram/lto.o
+ .text.clk_beat
+                0x00602f8a       0x5c build_lto/rtsram/lto.o
+ .text.take_go  0x00602fe6       0x3a build_lto/rtsram/lto.o
+ .text.loop_req
+                0x00603020      0x2c6 build_lto/rtsram/lto.o
+ .text.pl_rec_start
+                0x006032e6      0x13a build_lto/rtsram/lto.o
+ .text.pl_sb_avail
+                0x00603420       0x14 build_lto/rtsram/lto.o
+ .text.pl_loop_info
+                0x00603434       0x3e build_lto/rtsram/lto.o
+ .text.pl_pad_changed
+                0x00603472       0x10 build_lto/rtsram/lto.o
+ .text.pl_head_users
+                0x00603482       0x34 build_lto/rtsram/lto.o
+ .text.now.lto_priv.0
+                0x006034b6       0x10 build_lto/rtsram/lto.o
+ .text.ex2      0x006034c6       0x5e build_lto/rtsram/lto.o
+ .text.lg2      0x00603524       0x74 build_lto/rtsram/lto.o
+ .text.gain_of  0x00603598       0x54 build_lto/rtsram/lto.o
+ .text.hzc      0x006035ec       0x58 build_lto/rtsram/lto.o
+ .text.svf_set  0x00603644      0x134 build_lto/rtsram/lto.o
+ .text.kres     0x00603778       0x28 build_lto/rtsram/lto.o
+ .text.run4     0x006037a0       0x62 build_lto/rtsram/lto.o
+ .text.run2     0x00603802       0x54 build_lto/rtsram/lto.o
+ .text.flt2     0x00603856       0x42 build_lto/rtsram/lto.o
+ .text.flt4     0x00603898       0x42 build_lto/rtsram/lto.o
+ .text.shelf    0x006038da       0xee build_lto/rtsram/lto.o
+ .text.bell     0x006039c8       0x8c build_lto/rtsram/lto.o
+ .text.eq2      0x00603a54       0x66 build_lto/rtsram/lto.o
+ .text.wr       0x00603aba       0x88 build_lto/rtsram/lto.o
+ .text.win      0x00603b42       0xbc build_lto/rtsram/lto.o
+ .text.seg      0x00603bfe      0x170 build_lto/rtsram/lto.o
+ .text.seg_tri  0x00603d6e      0x182 build_lto/rtsram/lto.o
+ .text.rd       0x00603ef0       0x86 build_lto/rtsram/lto.o
+ .text.lfo      0x00603f76      0x102 build_lto/rtsram/lto.o
+ .text.shift    0x00604078      0x22e build_lto/rtsram/lto.o
+ .text.glide    0x006042a6       0x44 build_lto/rtsram/lto.o
+ .text.a_filt   0x006042ea      0x19a build_lto/rtsram/lto.o
+ .text.a_super  0x00604484      0x122 build_lto/rtsram/lto.o
+ .text.a_iso    0x006045a6      0x112 build_lto/rtsram/lto.o
+ .text.a_eq     0x006046b8       0x88 build_lto/rtsram/lto.o
+ .text.a_sbf    0x00604740      0x1aa build_lto/rtsram/lto.o
+ .text.a_sat    0x006048ea      0x462 build_lto/rtsram/lto.o
+ .text.comp     0x00604d4c      0x20a build_lto/rtsram/lto.o
+ .text.a_comp   0x00604f56       0x2a build_lto/rtsram/lto.o
+ .text.a_cho    0x00604f80      0x5be build_lto/rtsram/lto.o
+ .text.a_pha    0x0060553e      0x312 build_lto/rtsram/lto.o
+ .text.a_slice  0x00605850      0x12c build_lto/rtsram/lto.o
+ .text.wave     0x0060597c       0xd0 build_lto/rtsram/lto.o
+ .text.a_trem   0x00605a4c       0xfe build_lto/rtsram/lto.o
+ .text.a_ring   0x00605b4a      0x192 build_lto/rtsram/lto.o
+ .text.a_ps     0x00605cdc      0x178 build_lto/rtsram/lto.o
+ .text.a_scat   0x00605e54      0x330 build_lto/rtsram/lto.o
+ .text.a_down   0x00606184      0x5c0 build_lto/rtsram/lto.o
+ .text.ring_rd  0x00606744       0xae build_lto/rtsram/lto.o
+ .text.reverb   0x006067f2      0x48c build_lto/rtsram/lto.o
+ .text.pole     0x00606c7e       0x34 build_lto/rtsram/lto.o
+ .text.a_reso   0x00606cb2      0x5d6 build_lto/rtsram/lto.o
+ .text.a_cloud  0x00607288      0x34a build_lto/rtsram/lto.o
+ .text.amdf     0x006075d2       0x62 build_lto/rtsram/lto.o
+ .text.pitch    0x00607634      0x278 build_lto/rtsram/lto.o
+ .text.grains   0x006078ac      0x4c2 build_lto/rtsram/lto.o
+ .text.in_key   0x00607d6e       0xee build_lto/rtsram/lto.o
+ .text.a_voice  0x00607e5c      0x428 build_lto/rtsram/lto.o
+ .text.a_voco   0x00608284      0x464 build_lto/rtsram/lto.o
+ .text.need     0x006086e8       0x4a build_lto/rtsram/lto.o
+ .text.mfxr_mem
+                0x00608732       0x22 build_lto/rtsram/lto.o
+ .text.mfxr_new
+                0x00608754       0x3a build_lto/rtsram/lto.o
+ .text.mfxr_run
+                0x0060878e      0x946 build_lto/rtsram/lto.o
+ .text.mfxr_side
+                0x006090d4      0x302 build_lto/rtsram/lto.o
+ .text.mfx_name
+                0x006093d6       0x24 build_lto/rtsram/lto.o
+ .text.mfx_np   0x006093fa       0x36 build_lto/rtsram/lto.o
+ .text.par      0x00609430       0x3e build_lto/rtsram/lto.o
+ .text.mfx_def  0x0060946e       0x2a build_lto/rtsram/lto.o
+ .text.mfx_pname
+                0x00609498       0x2c build_lto/rtsram/lto.o
+ .text.list_txt
+                0x006094c4       0x62 build_lto/rtsram/lto.o
+ .text.sync_at  0x00609526       0x58 build_lto/rtsram/lto.o
+ .text.now.lto_priv.1
+                0x0060957e       0xc4 build_lto/rtsram/lto.o
+ .text.mfx_range
+                0x00609642       0x2e build_lto/rtsram/lto.o
+ .text.seq_motion
+                0x00609670      0x258 build_lto/rtsram/lto.o
+ .text.mfx_check
+                0x006098c8       0x98 build_lto/rtsram/lto.o
+ .text.ex2q     0x00609960       0xf8 build_lto/rtsram/lto.o
+ .text.hz_of    0x00609a58       0x26 build_lto/rtsram/lto.o
+ .text.bar1000  0x00609a7e       0x4e build_lto/rtsram/lto.o
+ .text.note8    0x00609acc       0x48 build_lto/rtsram/lto.o
+ .text.mhz      0x00609b14       0x24 build_lto/rtsram/lto.o
+ .text.scale_note
+                0x00609b38       0x6c build_lto/rtsram/lto.o
+ .text.mfx_wire
+                0x00609ba4     0x15f0 build_lto/rtsram/lto.o
+ .text.fx_words
+                0x0060b194       0xc6 build_lto/rtsram/lto.o
+ .text.seq_quantize
+                0x0060b25a       0xa8 build_lto/rtsram/lto.o
+ .text.sort     0x0060b302       0x74 build_lto/rtsram/lto.o
+ .text.in_mask  0x0060b376       0x38 build_lto/rtsram/lto.o
+ .text.frame_abs
+                0x0060b3ae       0x46 build_lto/rtsram/lto.o
+ .text.smp_bpm_guess
+                0x0060b3f4       0x7e build_lto/rtsram/lto.o
+ .text.smp_zero_near
+                0x0060b472       0x98 build_lto/rtsram/lto.o
+ .text.acf      0x0060b50a      0x28a build_lto/rtsram/lto.o
+ .text.muldiv.lto_priv.0
+                0x0060b794      0x164 build_lto/rtsram/lto.o
+ .text.note_expire
+                0x0060b8f8       0x3e build_lto/rtsram/lto.o
+ .text.changed  0x0060b936       0x1e build_lto/rtsram/lto.o
+ .text.P        0x0060b954       0x20 build_lto/rtsram/lto.o
+ .text.tempo_now
+                0x0060b974       0x40 build_lto/rtsram/lto.o
+ .text.tempo_put
+                0x0060b9b4       0x3e build_lto/rtsram/lto.o
+ .text.motion_push
+                0x0060b9f2       0x34 build_lto/rtsram/lto.o
+ .text.sys_check
+                0x0060ba26      0x1b6 build_lto/rtsram/lto.o
+ .text.loop_frames
+                0x0060bbdc       0x4e build_lto/rtsram/lto.o
+ .text.loop_has
+                0x0060bc2a       0x34 build_lto/rtsram/lto.o
+ .text.mot_take
+                0x0060bc5e       0x58 build_lto/rtsram/lto.o
+ .text.rec_modes_off
+                0x0060bcb6       0x40 build_lto/rtsram/lto.o
+ .text.chrom_note
+                0x0060bcf6       0x90 build_lto/rtsram/lto.o
+ .text.bank_protected
+                0x0060bd86       0x20 build_lto/rtsram/lto.o
+ .text.ptn_free
+                0x0060bda6       0x3c build_lto/rtsram/lto.o
+ .text.pad_muted
+                0x0060bde2       0x28 build_lto/rtsram/lto.o
+ .text.mute_toggle
+                0x0060be0a       0x26 build_lto/rtsram/lto.o
+ .text.link_hit
+                0x0060be30       0x88 build_lto/rtsram/lto.o
+ .text.hits_apply
+                0x0060beb8       0x78 build_lto/rtsram/lto.o
+ .text.fx_close
+                0x0060bf30       0x4c build_lto/rtsram/lto.o
+ .text.fx_i     0x0060bf7c        0xe build_lto/rtsram/lto.o
+ .text.fx_used  0x0060bf8a       0x1e build_lto/rtsram/lto.o
+ .text.pad_row_set
+                0x0060bfa8      0x31e build_lto/rtsram/lto.o
+ .text.bankvol_get
+                0x0060c2c6       0x30 build_lto/rtsram/lto.o
+ .text.pad_defaults
+                0x0060c2f6       0x2e build_lto/rtsram/lto.o
+ .text.go_home  0x0060c324       0x1c build_lto/rtsram/lto.o
+ .text.open_page
+                0x0060c340       0x3e build_lto/rtsram/lto.o
+ .text.bank_step
+                0x0060c37e       0x5c build_lto/rtsram/lto.o
+ .text.atl_get  0x0060c3da        0xa build_lto/rtsram/lto.o
+ .text.sbl_get  0x0060c3e4        0xa build_lto/rtsram/lto.o
+ .text.sbl_set  0x0060c3ee        0xc build_lto/rtsram/lto.o
+ .text.lp_get   0x0060c3fa        0xa build_lto/rtsram/lto.o
+ .text.lp_set   0x0060c404        0xc build_lto/rtsram/lto.o
+ .text.app_pads
+                0x0060c410       0x22 build_lto/rtsram/lto.o
+ .text.peak_fn  0x0060c432       0x44 build_lto/rtsram/lto.o
+ .text.fx_open.part.0
+                0x0060c476       0x72 build_lto/rtsram/lto.o
+ .text.bit      0x0060c4e8       0x26 build_lto/rtsram/lto.o
+ .text.picked   0x0060c50e       0x32 build_lto/rtsram/lto.o
+ .text.chain_len
+                0x0060c540       0x20 build_lto/rtsram/lto.o
+ .text.chain_after
+                0x0060c560       0x4e build_lto/rtsram/lto.o
+ .text.chain_queue
+                0x0060c5ae       0x48 build_lto/rtsram/lto.o
+ .text.pat_frames
+                0x0060c5f6       0x56 build_lto/rtsram/lto.o
+ .text.zoom_window
+                0x0060c64c       0x5e build_lto/rtsram/lto.o
+ .text.efx_type
+                0x0060c6aa       0x44 build_lto/rtsram/lto.o
+ .text.fx_base  0x0060c6ee       0x3a build_lto/rtsram/lto.o
+ .text.row_name
+                0x0060c728       0x7a build_lto/rtsram/lto.o
+ .text.pg_rows  0x0060c7a2       0x7c build_lto/rtsram/lto.o
+ .text.in_list  0x0060c81e       0x20 build_lto/rtsram/lto.o
+ .text.bus_rows
+                0x0060c83e       0x1a build_lto/rtsram/lto.o
+ .text.fav_get  0x0060c858        0xa build_lto/rtsram/lto.o
+ .text.sc_at    0x0060c862       0x4c build_lto/rtsram/lto.o
+ .text.sc_get   0x0060c8ae       0x14 build_lto/rtsram/lto.o
+ .text.six      0x0060c8c2        0x4 build_lto/rtsram/lto.o
+ .text.two      0x0060c8c6        0x4 build_lto/rtsram/lto.o
+ .text.five     0x0060c8ca        0x4 build_lto/rtsram/lto.o
+ .text.set_was  0x0060c8ce       0x3e build_lto/rtsram/lto.o
+ .text.find     0x0060c90c       0xb4 build_lto/rtsram/lto.o
+ .text.sp_key   0x0060c9c0       0x46 build_lto/rtsram/lto.o
+ .text.sp_key_up
+                0x0060ca06       0x42 build_lto/rtsram/lto.o
+ .text.sp_sync  0x0060ca48       0x8e build_lto/rtsram/lto.o
+ .text.sp_down  0x0060cad6       0x56 build_lto/rtsram/lto.o
+ .text.led      0x0060cb2c       0x80 build_lto/rtsram/lto.o
+ .text.sp_led   0x0060cbac       0xba build_lto/rtsram/lto.o
+ .text.dev_pad_led
+                0x0060cc66        0x6 build_lto/rtsram/lto.o
+ .text.pick_draw
+                0x0060cc6c       0x5a build_lto/rtsram/lto.o
+ .text.is_ours_name
+                0x0060ccc6       0x76 build_lto/rtsram/lto.o
+ .text.file_used
+                0x0060cd3c       0x62 build_lto/rtsram/lto.o
+ .text.pad_lost
+                0x0060cd9e       0x28 build_lto/rtsram/lto.o
+ .text.pad_free
+                0x0060cdc6       0x58 build_lto/rtsram/lto.o
+ .text.smp_streamed
+                0x0060ce1e       0x1c build_lto/rtsram/lto.o
+ .text.proj_mem
+                0x0060ce3a       0x62 build_lto/rtsram/lto.o
+ .text.le32     0x0060ce9c       0x2e build_lto/rtsram/lto.o
+ .text.muldiv.lto_priv.3
+                0x0060ceca      0x15e build_lto/rtsram/lto.o
+ .text.rs_make  0x0060d028       0xe6 build_lto/rtsram/lto.o
+ .text.progress
+                0x0060d10e       0x16 build_lto/rtsram/lto.o
+ .text.imp_busy
+                0x0060d124       0x44 build_lto/rtsram/lto.o
+ .text.imp_pending
+                0x0060d168       0x7e build_lto/rtsram/lto.o
+ .text.br_mark  0x0060d1e6       0x62 build_lto/rtsram/lto.o
+ .text.pv_off.constprop.0
+                0x0060d248       0x16 build_lto/rtsram/lto.o
+ .text.imp_running.constprop.0
+                0x0060d25e       0x86 build_lto/rtsram/lto.o
+ .text.live_sig
+                0x0060d2e4      0x4d2 build_lto/rtsram/lto.o
+ .text.smp_peaks.constprop.0
+                0x0060d7b6       0x96 build_lto/rtsram/lto.o
+ .text.cuts.constprop.0
+                0x0060d84c       0x70 build_lto/rtsram/lto.o
+ .text.a_vinyl  0x0060d8bc      0x4dc build_lto/rtsram/lto.o
+ .text.a_lofi   0x0060dd98      0x132 build_lto/rtsram/lto.o
+ .text.pl_strm_setup.constprop.0
+                0x0060deca       0x7e build_lto/rtsram/lto.o
+ .text.ipl_raise.constprop.0
+                0x0060df48       0x18 build_lto/rtsram/lto.o
+ .text.async_stop.part.0
+                0x0060df60       0x64 build_lto/rtsram/lto.o
+ .text.qspi_xfer
+                0x0060dfc4      0x11c build_lto/rtsram/lto.o
+ .text.cmd.lto_priv.0
+                0x0060e0e0       0x50 build_lto/rtsram/lto.o
+ .text.lcd_raw_flush
+                0x0060e130       0xbc build_lto/rtsram/lto.o
+ .text.lcd_flush
+                0x0060e1ec      0x12c build_lto/rtsram/lto.o
+ .text.seq_home.isra.0
+                0x0060e318       0x56 build_lto/rtsram/lto.o
+ .text.tr_lit   0x0060e36e       0x64 build_lto/rtsram/lto.o
+ .text.frames.isra.0
+                0x0060e3d2       0x5a build_lto/rtsram/lto.o
+ .text.a_dly    0x0060e42c      0x426 build_lto/rtsram/lto.o
+ .text.a_tape   0x0060e852      0x336 build_lto/rtsram/lto.o
+ .text.a_loop   0x0060eb88      0x500 build_lto/rtsram/lto.o
+ .text.a_spin   0x0060f088      0x23a build_lto/rtsram/lto.o
+ .text.a_rev    0x0060f2c2      0x2c6 build_lto/rtsram/lto.o
+ .text.seq_top.isra.0
+                0x0060f588       0xa2 build_lto/rtsram/lto.o
+ .text.seq_start
+                0x0060f62a       0x6c build_lto/rtsram/lto.o
+ .text.seq_wait_go
+                0x0060f696       0x58 build_lto/rtsram/lto.o
+ .text.live_hit
+                0x0060f6ee       0x58 build_lto/rtsram/lto.o
+ .text.commands
+                0x0060f746      0x9bc build_lto/rtsram/lto.o
+ .text.ld_clust.isra.0
+                0x00610102       0x3e build_lto/rtsram/lto.o
+ .text.ui_pressed_rep.isra.0
+                0x00610140       0x2c build_lto/rtsram/lto.o
+ .text.strncpy.isra.0
+                0x0061016c       0x38 build_lto/rtsram/lto.o
+ .text.strcpy.isra.0
+                0x006101a4       0x1a build_lto/rtsram/lto.o
+ .text.strcat.constprop.0.isra.0
+                0x006101be       0x24 build_lto/rtsram/lto.o
+ .text.delay_ms
+                0x006101e2       0x2c build_lto/rtsram/lto.o
+ .text.audio_fx_calibrate
+                0x0061020e       0x6c build_lto/rtsram/lto.o
+ .text.tx       0x0061027a       0xe0 build_lto/rtsram/lto.o
+ .text.cmd.lto_priv.1
+                0x0061035a       0x9a build_lto/rtsram/lto.o
+ .text.send_param
+                0x006103f4       0xc4 build_lto/rtsram/lto.o
+ .text.dspfx_preset
+                0x006104b8       0xc6 build_lto/rtsram/lto.o
+ .text.dspfx_resend
+                0x0061057e       0x46 build_lto/rtsram/lto.o
+ .text.dspfx_mode
+                0x006105c4       0x2c build_lto/rtsram/lto.o
+ .text.tx_done  0x006105f0       0x7c build_lto/rtsram/lto.o
+ .text.dspfx_rate
+                0x0061066c       0x8a build_lto/rtsram/lto.o
+ .text.pl_sync  0x006106f6       0x40 build_lto/rtsram/lto.o
+ .text.pl_kill  0x00610736       0x58 build_lto/rtsram/lto.o
+ .text.pad_put  0x0061078e       0x78 build_lto/rtsram/lto.o
+ .text.pl_rec_stop
+                0x00610806       0x54 build_lto/rtsram/lto.o
+ .text.pl_sb_set
+                0x0061085a       0x64 build_lto/rtsram/lto.o
+ .text.pl_sb_hold
+                0x006108be       0x6c build_lto/rtsram/lto.o
+ .text.lp_ask   0x0061092a       0x1c build_lto/rtsram/lto.o
+ .text.pl_loop_set
+                0x00610946       0x48 build_lto/rtsram/lto.o
+ .text.app_quiet
+                0x0061098e       0x64 build_lto/rtsram/lto.o
+ .text.disk_hold.part.0
+                0x006109f2       0x26 build_lto/rtsram/lto.o
+ .text.sdh_read
+                0x00610a18      0x2c0 build_lto/rtsram/lto.o
+ .text.gfx_pixel.constprop.0
+                0x00610cd8       0x32 build_lto/rtsram/lto.o
+ .text.sdh_to_idle.isra.0
+                0x00610d0a       0xf2 build_lto/rtsram/lto.o
+ .text.snprintf
+                0x00610dfc       0x22 build_lto/rtsram/lto.o
+ .text.menu_item
+                0x00610e1e       0x28 build_lto/rtsram/lto.o
+ .text.pad_label
+                0x00610e46       0x4a build_lto/rtsram/lto.o
+ .text.secs3    0x00610e90       0x58 build_lto/rtsram/lto.o
+ .text.br_item  0x00610ee8       0xc4 build_lto/rtsram/lto.o
+ .text.click_label
+                0x00610fac       0x24 build_lto/rtsram/lto.o
+ .text.voices_label
+                0x00610fd0       0x24 build_lto/rtsram/lto.o
+ .text.sys_label
+                0x00610ff4       0xf8 build_lto/rtsram/lto.o
+ .text.lp_show  0x006110ec       0x42 build_lto/rtsram/lto.o
+ .text.gen_label
+                0x0061112e      0x146 build_lto/rtsram/lto.o
+ .text.gain_label
+                0x00611274       0x78 build_lto/rtsram/lto.o
+ .text.clk_label
+                0x006112ec       0xca build_lto/rtsram/lto.o
+ .text.fav_show
+                0x006113b6       0x40 build_lto/rtsram/lto.o
+ .text.fav_label
+                0x006113f6       0xa6 build_lto/rtsram/lto.o
+ .text.sc_show  0x0061149c       0x58 build_lto/rtsram/lto.o
+ .text.sc_label
+                0x006114f4       0xaa build_lto/rtsram/lto.o
+ .text.direct_item
+                0x0061159e       0x3e build_lto/rtsram/lto.o
+ .text.oth_label
+                0x006115dc       0xe8 build_lto/rtsram/lto.o
+ .text.proj_path
+                0x006116c4       0x38 build_lto/rtsram/lto.o
+ .text.br_path  0x006116fc       0x58 build_lto/rtsram/lto.o
+ .text.browse_picked.constprop.0
+                0x00611754       0x54 build_lto/rtsram/lto.o
+ .text.ptn_label.constprop.0
+                0x006117a8       0x30 build_lto/rtsram/lto.o
+ .text.gfx_printf
+                0x006117d8       0x48 build_lto/rtsram/lto.o
+ .text.wrap2    0x00611820       0x46 build_lto/rtsram/lto.o
+ .text.notice   0x00611866       0x4e build_lto/rtsram/lto.o
+ .text.pat_undo_swap
+                0x006118b4       0x96 build_lto/rtsram/lto.o
+ .text.stop_all
+                0x0061194a       0x72 build_lto/rtsram/lto.o
+ .text.roll_up  0x006119bc      0x160 build_lto/rtsram/lto.o
+ .text.rec_mode_key
+                0x00611b1c       0x44 build_lto/rtsram/lto.o
+ .text.chain_play
+                0x00611b60       0x56 build_lto/rtsram/lto.o
+ .text.qspi_unlock
+                0x00611bb6       0x20 build_lto/rtsram/lto.o
+ .text.unlock.lto_priv.0
+                0x00611bd6       0x16 build_lto/rtsram/lto.o
+ .text.unlock.lto_priv.1
+                0x00611bec       0x16 build_lto/rtsram/lto.o
+ .text.unlock_volume
+                0x00611c02       0x3a build_lto/rtsram/lto.o
+ .text.lock.lto_priv.0
+                0x00611c3c       0x1a build_lto/rtsram/lto.o
+ .text.sd_read  0x00611c56       0x5e build_lto/rtsram/lto.o
+ .text.disk_read
+                0x00611cb4       0x36 build_lto/rtsram/lto.o
+ .text.sf_read_le16
+                0x00611cea      0x150 build_lto/rtsram/lto.o
+ .text.lock.lto_priv.1
+                0x00611e3a       0x1a build_lto/rtsram/lto.o
+ .text.pool_free_bytes
+                0x00611e54       0x36 build_lto/rtsram/lto.o
+ .text.validate
+                0x00611e8a       0x80 build_lto/rtsram/lto.o
+ .text.f_closedir.isra.0
+                0x00611f0a       0x34 build_lto/rtsram/lto.o
+ .text.qspi_lock.isra.0
+                0x00611f3e       0x24 build_lto/rtsram/lto.o
+ .text.codec_write.constprop.0
+                0x00611f62       0x30 build_lto/rtsram/lto.o
+ .text.audio_input_source
+                0x00611f92       0xf0 build_lto/rtsram/lto.o
+ .text.codec_cycle
+                0x00612082      0x132 build_lto/rtsram/lto.o
+ .text.input_set
+                0x006121b4       0x34 build_lto/rtsram/lto.o
+ .text.w2.isra.0
+                0x006121e8       0x20 build_lto/rtsram/lto.o
+ .text.vPortFree
+                0x00612208       0x9a build_lto/rtsram/lto.o
+ .text.loop_rate
+                0x006122a2      0x616 build_lto/rtsram/lto.o
+ .text.disk_kick
+                0x006128b8       0x16 build_lto/rtsram/lto.o
+ .text.memset   0x006128ce       0xc8 build_lto/rtsram/lto.o
+                0x006128ce                memset
+ .text.gfx_clear
+                0x00612996       0x18 build_lto/rtsram/lto.o
+ .text.hw_power_off
+                0x006129ae       0xc6 build_lto/rtsram/lto.o
+ .text.wait_power_off
+                0x00612a74       0x3e build_lto/rtsram/lto.o
+ .text.reboot_mark.isra.0
+                0x00612ab2       0x24 build_lto/rtsram/lto.o
+ .text.hw_reboot_stock
+                0x00612ad6      0x208 build_lto/rtsram/lto.o
+ .text.leave_step.isra.0
+                0x00612cde       0x24 build_lto/rtsram/lto.o
+ .text.span     0x00612d02      0x122 build_lto/rtsram/lto.o
+ .text.gfx_invert
+                0x00612e24       0x20 build_lto/rtsram/lto.o
+ .text.gfx_line_inv
+                0x00612e44       0x1e build_lto/rtsram/lto.o
+ .text.screen   0x00612e62       0x74 build_lto/rtsram/lto.o
+ .text.panic    0x00612ed6       0xbc build_lto/rtsram/lto.o
+ .text.pool_alloc
+                0x00612f92       0xb2 build_lto/rtsram/lto.o
+ .text.pool_free
+                0x00613044       0xa6 build_lto/rtsram/lto.o
+ .text.seq_free
+                0x006130ea       0x20 build_lto/rtsram/lto.o
+ .text.looper_free
+                0x0061310a       0x46 build_lto/rtsram/lto.o
+ .text.pv_stop  0x00613150       0x46 build_lto/rtsram/lto.o
+ .text.retired_free
+                0x00613196       0x4c build_lto/rtsram/lto.o
+ .text.head_retire
+                0x006131e2       0x5a build_lto/rtsram/lto.o
+ .text.rt_exit  0x0061323c       0x3e build_lto/rtsram/lto.o
+ .text.pvPortMalloc
+                0x0061327a      0x126 build_lto/rtsram/lto.o
+ .text.ui_list_draw.constprop.0
+                0x006133a0       0x80 build_lto/rtsram/lto.o
+ .text.gfx_vline
+                0x00613420       0x20 build_lto/rtsram/lto.o
+ .text.gfx_rect
+                0x00613440       0x72 build_lto/rtsram/lto.o
+ .text.gfx_softkeys
+                0x006134b2       0xaa build_lto/rtsram/lto.o
+ .text.ui_bar.constprop.0
+                0x0061355c       0x80 build_lto/rtsram/lto.o
+ .text.ui_title
+                0x006135dc       0x3c build_lto/rtsram/lto.o
+ .text.ui_progress
+                0x00613618       0x60 build_lto/rtsram/lto.o
+ .text.load_progress
+                0x00613678       0x20 build_lto/rtsram/lto.o
+ .text.copy_progress
+                0x00613698       0x20 build_lto/rtsram/lto.o
+ .text.import_progress
+                0x006136b8       0x20 build_lto/rtsram/lto.o
+ .text.write_progress
+                0x006136d8       0x20 build_lto/rtsram/lto.o
+ .text.title    0x006136f8       0xd2 build_lto/rtsram/lto.o
+ .text.boot_line
+                0x006137ca       0x52 build_lto/rtsram/lto.o
+ .text.sp_softkeys
+                0x0061381c      0x1ba build_lto/rtsram/lto.o
+ .text.input_meter
+                0x006139d6      0x166 build_lto/rtsram/lto.o
+ .text.note_line
+                0x00613b3c       0x40 build_lto/rtsram/lto.o
+ .text.pv_go.constprop.0
+                0x00613b7c       0xdc build_lto/rtsram/lto.o
+ .text.sdh_init
+                0x00613c58      0x620 build_lto/rtsram/lto.o
+ .text.sdh_recover.isra.0
+                0x00614278       0x70 build_lto/rtsram/lto.o
+ .text.sdh_write
+                0x006142e8      0x29a build_lto/rtsram/lto.o
+ .text.disk_write
+                0x00614582       0x86 build_lto/rtsram/lto.o
+ .text.sync_window
+                0x00614608       0x86 build_lto/rtsram/lto.o
+ .text.move_window
+                0x0061468e       0x52 build_lto/rtsram/lto.o
+ .text.put_fat  0x006146e0      0x186 build_lto/rtsram/lto.o
+ .text.get_fat.isra.0
+                0x00614866      0x12c build_lto/rtsram/lto.o
+ .text.remove_chain
+                0x00614992       0xb6 build_lto/rtsram/lto.o
+ .text.create_chain
+                0x00614a48      0x150 build_lto/rtsram/lto.o
+ .text.dir_sdi  0x00614b98       0xd6 build_lto/rtsram/lto.o
+ .text.f_lseek  0x00614c6e      0x34c build_lto/rtsram/lto.o
+ .text.audio_task
+                0x00614fba      0x5d2 build_lto/rtsram/lto.o
+ .text.rt_sem_init
+                0x0061558c       0x4a build_lto/rtsram/lto.o
+ .text.sync_fs  0x006155d6       0xec build_lto/rtsram/lto.o
+ .text.f_close  0x006156c2      0x136 build_lto/rtsram/lto.o
+ .text.sf_close
+                0x006157f8       0x3a build_lto/rtsram/lto.o
+ .text.dir_clear
+                0x00615832      0x118 build_lto/rtsram/lto.o
+ .text.dir_next
+                0x0061594a      0x106 build_lto/rtsram/lto.o
+ .text.dir_remove
+                0x00615a50       0x7a build_lto/rtsram/lto.o
+ .text.dir_read.constprop.0
+                0x00615aca      0x180 build_lto/rtsram/lto.o
+ .text.f_readdir
+                0x00615c4a       0xd8 build_lto/rtsram/lto.o
+ .text.sys_defaults
+                0x00615d22       0x44 build_lto/rtsram/lto.o
+ .text.input_update
+                0x00615d66      0x17e build_lto/rtsram/lto.o
+ .text.pv_ready
+                0x00615ee4      0x1f8 build_lto/rtsram/lto.o
+ .text.pads_in  0x006160dc       0x72 build_lto/rtsram/lto.o
+ .text.smp_put  0x0061614e       0xfa build_lto/rtsram/lto.o
+ .text.pad_clear
+                0x00616248       0x8a build_lto/rtsram/lto.o
+ .text.proj_clear
+                0x006162d2      0x10a build_lto/rtsram/lto.o
+ .text.rt_create.constprop.0
+                0x006163dc      0x1f6 build_lto/rtsram/lto.o
+ .text.startup.main
+                0x006165d2      0x516 build_lto/rtsram/lto.o
+                0x006165d2                main
+ .text.memcpy   0x00616ae8      0x106 build_lto/rtsram/lto.o
+                0x00616ae8                memcpy
+ .text.sd_init  0x00616bee       0xb2 build_lto/rtsram/lto.o
+ .text.item     0x00616ca0      0x2fe build_lto/rtsram/lto.o
+ .text.f_read   0x00616f9e      0x25a build_lto/rtsram/lto.o
+ .text.f_write  0x006171f8      0x2b0 build_lto/rtsram/lto.o
+ .text.flush    0x006174a8       0x50 build_lto/rtsram/lto.o
+ .text.wout_le16
+                0x006174f8       0xd2 build_lto/rtsram/lto.o
+ .text.copy_fn  0x006175ca      0x188 build_lto/rtsram/lto.o
+ .text.put_frames
+                0x00617752       0xb2 build_lto/rtsram/lto.o
+ .text.pl_loop_undo
+                0x00617804       0xca build_lto/rtsram/lto.o
+ .text.pl_init  0x006178ce      0x2a0 build_lto/rtsram/lto.o
+ .text.guard    0x00617b6e       0x68 build_lto/rtsram/lto.o
+ .text.put.lto_priv.2
+                0x00617bd6       0xf8 build_lto/rtsram/lto.o
+ .text.grow     0x00617cce       0x98 build_lto/rtsram/lto.o
+ .text.seq_copy
+                0x00617d66       0x7c build_lto/rtsram/lto.o
+ .text.pat_snapshot
+                0x00617de2       0x54 build_lto/rtsram/lto.o
+ .text.pat_rec_key
+                0x00617e36      0x110 build_lto/rtsram/lto.o
+ .text.motion_drop
+                0x00617f46       0xdc build_lto/rtsram/lto.o
+ .text.skipback_alloc
+                0x00618022      0x158 build_lto/rtsram/lto.o
+ .text.efx_get  0x0061817a       0xa8 build_lto/rtsram/lto.o
+ .text.efx_val  0x00618222       0x38 build_lto/rtsram/lto.o
+ .text.row_get  0x0061825a      0x42a build_lto/rtsram/lto.o
+ .text.bank_all
+                0x00618684       0x90 build_lto/rtsram/lto.o
+ .text.par_get  0x00618714       0x16 build_lto/rtsram/lto.o
+ .text.efx_range
+                0x0061872a       0x66 build_lto/rtsram/lto.o
+ .text.fx_lim   0x00618790       0x54 build_lto/rtsram/lto.o
+ .text.row_min  0x006187e4       0x62 build_lto/rtsram/lto.o
+ .text.row_max  0x00618846       0xa6 build_lto/rtsram/lto.o
+ .text.efx_text
+                0x006188ec      0x3d2 build_lto/rtsram/lto.o
+ .text.par_show
+                0x00618cbe       0x20 build_lto/rtsram/lto.o
+ .text.bus_label
+                0x00618cde       0x90 build_lto/rtsram/lto.o
+ .text.row_value.constprop.0
+                0x00618d6e      0x58e build_lto/rtsram/lto.o
+ .text.page_item
+                0x006192fc       0x80 build_lto/rtsram/lto.o
+ .text.put.lto_priv.3
+                0x0061937c      0x102 build_lto/rtsram/lto.o
+ .text.efx_defaults
+                0x0061947e       0xca build_lto/rtsram/lto.o
+ .text.sess_defaults
+                0x00619548       0xb0 build_lto/rtsram/lto.o
+ .text.sess_check
+                0x006195f8      0x49a build_lto/rtsram/lto.o
+ .text.wav_header
+                0x00619a92      0x112 build_lto/rtsram/lto.o
+ .text.wav_frames
+                0x00619ba4       0xe0 build_lto/rtsram/lto.o
+ .text.zero_snap
+                0x00619c84      0x12c build_lto/rtsram/lto.o
+ .text.mk_add   0x00619db0      0x116 build_lto/rtsram/lto.o
+ .text.wave_view
+                0x00619ec6      0x15e build_lto/rtsram/lto.o
+ .text.wave_draw
+                0x0061a024      0x1b4 build_lto/rtsram/lto.o
+ .text.pieces   0x0061a1d8       0xee build_lto/rtsram/lto.o
+ .text.head_make.isra.0
+                0x0061a2c6      0x15c build_lto/rtsram/lto.o
+ .text.pad_set  0x0061a422       0x74 build_lto/rtsram/lto.o
+ .text.pad_copy
+                0x0061a496       0x9c build_lto/rtsram/lto.o
+ .text.pad_region
+                0x0061a532       0x88 build_lto/rtsram/lto.o
+ .text.endpv_off
+                0x0061a5ba       0x60 build_lto/rtsram/lto.o
+ .text.smpedit_restore
+                0x0061a61a       0x88 build_lto/rtsram/lto.o
+ .text.pads_replace
+                0x0061a6a2       0xa2 build_lto/rtsram/lto.o
+ .text.bpm_detect.isra.0
+                0x0061a744      0x6f6 build_lto/rtsram/lto.o
+ .text.wout_put.constprop.0
+                0x0061ae3a       0x70 build_lto/rtsram/lto.o
+ .text.big_text.constprop.0
+                0x0061aeaa       0xc0 build_lto/rtsram/lto.o
+ .text.dspfx_load.isra.0
+                0x0061af6a      0x14e build_lto/rtsram/lto.o
+ .text.change   0x0061b0b8      0x198 build_lto/rtsram/lto.o
+ .text.memmove  0x0061b250       0x52 build_lto/rtsram/lto.o
+                0x0061b250                memmove
+ .text.seq_insert
+                0x0061b2a2       0xa2 build_lto/rtsram/lto.o
+ .text.tr_in    0x0061b344      0x14e build_lto/rtsram/lto.o
+ .text.seq_remove
+                0x0061b492       0x4c build_lto/rtsram/lto.o
+ .text.tr_out   0x0061b4de       0x6a build_lto/rtsram/lto.o
+ .text.mot_put.constprop.0
+                0x0061b548      0x11c build_lto/rtsram/lto.o
+ .text.efx_push
+                0x0061b664      0x1c4 build_lto/rtsram/lto.o
+ .text.efx_push_all
+                0x0061b828       0xb8 build_lto/rtsram/lto.o
+ .text.push_all
+                0x0061b8e0      0x210 build_lto/rtsram/lto.o
+ .text.stby_enter
+                0x0061baf0       0x72 build_lto/rtsram/lto.o
+ .text.stby_end
+                0x0061bb62       0x46 build_lto/rtsram/lto.o
+ .text.looper_rec_key
+                0x0061bba8      0x212 build_lto/rtsram/lto.o
+ .text.bankvol_set
+                0x0061bdba       0x38 build_lto/rtsram/lto.o
+ .text.atl_set  0x0061bdf2       0x10 build_lto/rtsram/lto.o
+ .text.row_set.part.0
+                0x0061be02      0x57c build_lto/rtsram/lto.o
+ .text.sc_set   0x0061c37e       0x1e build_lto/rtsram/lto.o
+ .text.efx_put  0x0061c39c      0x1ea build_lto/rtsram/lto.o
+ .text.row_set  0x0061c586       0x68 build_lto/rtsram/lto.o
+ .text.row_jog  0x0061c5ee      0x248 build_lto/rtsram/lto.o
+ .text.efx_knob
+                0x0061c836       0x6e build_lto/rtsram/lto.o
+ .text.fx_set   0x0061c8a4      0x12a build_lto/rtsram/lto.o
+ .text.mfx_to   0x0061c9ce       0xa4 build_lto/rtsram/lto.o
+ .text.fx_button
+                0x0061ca72      0x236 build_lto/rtsram/lto.o
+ .text.pad_event
+                0x0061cca8      0x7f4 build_lto/rtsram/lto.o
+ .text.par_set  0x0061d49c       0x1c build_lto/rtsram/lto.o
+ .text.efx_swap
+                0x0061d4b8       0x9a build_lto/rtsram/lto.o
+ .text.fav_set  0x0061d552       0x30 build_lto/rtsram/lto.o
+ .text.memcmp   0x0061d582       0x68 build_lto/rtsram/lto.o
+                0x0061d582                memcmp
+ .text.dir_find
+                0x0061d5ea      0x1dc build_lto/rtsram/lto.o
+ .text.dir_register
+                0x0061d7c6      0x376 build_lto/rtsram/lto.o
+ .text.follow_path
+                0x0061db3c      0x35c build_lto/rtsram/lto.o
+ .text.check_fs
+                0x0061de98      0x106 build_lto/rtsram/lto.o
+ .text.mount_volume
+                0x0061df9e      0x398 build_lto/rtsram/lto.o
+ .text.kf_mkdirs
+                0x0061e336      0x24c build_lto/rtsram/lto.o
+ .text.f_open   0x0061e582      0x1fa build_lto/rtsram/lto.o
+ .text.kf_read  0x0061e77c       0x76 build_lto/rtsram/lto.o
+ .text.names_load
+                0x0061e7f2       0x9c build_lto/rtsram/lto.o
+ .text.efx_init
+                0x0061e88e       0xfe build_lto/rtsram/lto.o
+ .text.f_opendir
+                0x0061e98c       0xe2 build_lto/rtsram/lto.o
+ .text.br_load  0x0061ea6e      0x214 build_lto/rtsram/lto.o
+ .text.kf_list.constprop.0
+                0x0061ec82      0x1ec build_lto/rtsram/lto.o
+ .text.f_stat   0x0061ee6e       0xbe build_lto/rtsram/lto.o
+ .text.kf_exists
+                0x0061ef2c       0x38 build_lto/rtsram/lto.o
+ .text.smp_new_name.constprop.0
+                0x0061ef64       0xd4 build_lto/rtsram/lto.o
+ .text.new_file.constprop.0
+                0x0061f038       0x7c build_lto/rtsram/lto.o
+ .text.file_stat
+                0x0061f0b4       0x42 build_lto/rtsram/lto.o
+ .text.f_rename
+                0x0061f0f6      0x1d6 build_lto/rtsram/lto.o
+ .text.f_mount.constprop.0
+                0x0061f2cc       0xcc build_lto/rtsram/lto.o
+ .text.fs_mount
+                0x0061f398       0x84 build_lto/rtsram/lto.o
+ .text.usb_off  0x0061f41c       0x50 build_lto/rtsram/lto.o
+ .text.sys_task
+                0x0061f46c      0x98c build_lto/rtsram/lto.o
+ .text.fs_unmount
+                0x0061fdf8       0x28 build_lto/rtsram/lto.o
+ .text.sys_shutdown
+                0x0061fe20       0xa8 build_lto/rtsram/lto.o
+ .text.sys_get_event
+                0x0061fec8      0x432 build_lto/rtsram/lto.o
+ .text.ui_message
+                0x006202fa       0x84 build_lto/rtsram/lto.o
+ .text.ui_confirm
+                0x0062037e       0xaa build_lto/rtsram/lto.o
+ .text.pad_ok_to_fill
+                0x00620428       0xd0 build_lto/rtsram/lto.o
+ .text.ui_menu  0x006204f8      0x180 build_lto/rtsram/lto.o
+ .text.pick_project
+                0x00620678      0x104 build_lto/rtsram/lto.o
+ .text.voices_pick
+                0x0062077c       0x4c build_lto/rtsram/lto.o
+ .text.list_loop
+                0x006207c8       0x9a build_lto/rtsram/lto.o
+ .text.bus_screen
+                0x00620862       0x5a build_lto/rtsram/lto.o
+ .text.type_menu
+                0x006208bc       0x80 build_lto/rtsram/lto.o
+ .text.ui_text_input
+                0x0062093c      0x284 build_lto/rtsram/lto.o
+ .text.app_get  0x00620bc0       0xc0 build_lto/rtsram/lto.o
+ .text.ask_pad  0x00620c80      0x1e6 build_lto/rtsram/lto.o
+ .text.value_screen
+                0x00620e66      0x1b8 build_lto/rtsram/lto.o
+ .text.bus_pick
+                0x0062101e      0x19a build_lto/rtsram/lto.o
+ .text.fav_pick
+                0x006211b8       0x62 build_lto/rtsram/lto.o
+ .text.sc_pick  0x0062121a       0x8e build_lto/rtsram/lto.o
+ .text.group_screen
+                0x006212a8      0x2f0 build_lto/rtsram/lto.o
+ .text.leave_kernel
+                0x00621598       0xe4 build_lto/rtsram/lto.o
+ .text.f_unlink.isra.0
+                0x0062167c      0x12e build_lto/rtsram/lto.o
+ .text.kf_write
+                0x006217aa       0xc8 build_lto/rtsram/lto.o
+ .text.sess_save
+                0x00621872       0x68 build_lto/rtsram/lto.o
+ .text.mark_set
+                0x006218da       0x9c build_lto/rtsram/lto.o
+ .text.sys_changed
+                0x00621976       0x30 build_lto/rtsram/lto.o
+ .text.click_pick
+                0x006219a6       0x44 build_lto/rtsram/lto.o
+ .text.gen_pick
+                0x006219ea       0xdc build_lto/rtsram/lto.o
+ .text.gain_pick
+                0x00621ac6       0x3c build_lto/rtsram/lto.o
+ .text.sys_pick
+                0x00621b02       0xe8 build_lto/rtsram/lto.o
+ .text.clk_pick
+                0x00621bea       0x6a build_lto/rtsram/lto.o
+ .text.oth_pick
+                0x00621c54      0x100 build_lto/rtsram/lto.o
+ .text.name_put
+                0x00621d54       0xc8 build_lto/rtsram/lto.o
+ .text.rename_menu
+                0x00621e1c      0x138 build_lto/rtsram/lto.o
+ .text.efx_save
+                0x00621f54       0x78 build_lto/rtsram/lto.o
+ .text.put.lto_priv.4
+                0x00621fcc      0x3ec build_lto/rtsram/lto.o
+ .text.wout_open
+                0x006223b8      0x1dc build_lto/rtsram/lto.o
+ .text.take_begin.isra.0
+                0x00622594      0x256 build_lto/rtsram/lto.o
+ .text.resample_arm
+                0x006227ea       0x22 build_lto/rtsram/lto.o
+ .text.wout_close.constprop.0
+                0x0062280c      0x22e build_lto/rtsram/lto.o
+ .text.copy_x   0x00622a3a       0xfe build_lto/rtsram/lto.o
+ .text.copy_to_proj
+                0x00622b38      0x186 build_lto/rtsram/lto.o
+ .text.take_step
+                0x00622cbe       0xca build_lto/rtsram/lto.o
+ .text.task.lto_priv.1
+                0x00622d88      0x516 build_lto/rtsram/lto.o
+ .text.kf_remove.isra.0
+                0x0062329e       0x18 build_lto/rtsram/lto.o
+ .text.clean    0x006232b6      0x148 build_lto/rtsram/lto.o
+ .text.proj_save.constprop.0
+                0x006233fe      0x354 build_lto/rtsram/lto.o
+ .text.project_save
+                0x00623752       0x84 build_lto/rtsram/lto.o
+ .text.proj_wipe
+                0x006237d6       0x5c build_lto/rtsram/lto.o
+ .text.wav_head
+                0x00623832      0x29a build_lto/rtsram/lto.o
+ .text.smp_load.part.0
+                0x00623acc      0x4ac build_lto/rtsram/lto.o
+ .text.smp_load
+                0x00623f78       0x74 build_lto/rtsram/lto.o
+ .text.file_to_pad
+                0x00623fec      0x118 build_lto/rtsram/lto.o
+ .text.rec_stop_to
+                0x00624104      0x222 build_lto/rtsram/lto.o
+ .text.rec_stop
+                0x00624326        0xe build_lto/rtsram/lto.o
+ .text.take_done
+                0x00624334       0x1c build_lto/rtsram/lto.o
+ .text.chain_poll
+                0x00624350       0x82 build_lto/rtsram/lto.o
+ .text.bounce.lto_priv.1
+                0x006243d2      0x362 build_lto/rtsram/lto.o
+ .text.stby_cancel
+                0x00624734       0x24 build_lto/rtsram/lto.o
+ .text.stby_rec
+                0x00624758      0x10a build_lto/rtsram/lto.o
+ .text.mem_to_pad
+                0x00624862      0x188 build_lto/rtsram/lto.o
+ .text.loop_to_pad
+                0x006249ea       0xb8 build_lto/rtsram/lto.o
+ .text.imports_poll
+                0x00624aa2      0x184 build_lto/rtsram/lto.o
+ .text.imports_finish
+                0x00624c26       0x5a build_lto/rtsram/lto.o
+ .text.power_off
+                0x00624c80       0x7c build_lto/rtsram/lto.o
+ .text.import_wav
+                0x00624cfc      0xa52 build_lto/rtsram/lto.o
+ .text.merge_screen
+                0x0062574e      0x786 build_lto/rtsram/lto.o
+ .text.edit_file
+                0x00625ed4       0xfe build_lto/rtsram/lto.o
+ .text.wav_import
+                0x00625fd2      0x6f0 build_lto/rtsram/lto.o
+ .text.task.lto_priv.2
+                0x006266c2       0xf6 build_lto/rtsram/lto.o
+ .text.load_or_import
+                0x006267b8       0xc6 build_lto/rtsram/lto.o
+ .text.wav_preview.constprop.0
+                0x0062687e      0x58a build_lto/rtsram/lto.o
+ .text.pv_play  0x00626e08      0x114 build_lto/rtsram/lto.o
+ .text.proj_load.constprop.0
+                0x00626f1c      0x7aa build_lto/rtsram/lto.o
+ .text.project_load
+                0x006276c6      0x282 build_lto/rtsram/lto.o
+ .text.project_menu
+                0x00627948      0x3fe build_lto/rtsram/lto.o
+ .text.utility_menu
+                0x00627d46      0xaa0 build_lto/rtsram/lto.o
+ .text.requests
+                0x006287e6     0x104a build_lto/rtsram/lto.o
+ .text.idle     0x00629830     0x1762 build_lto/rtsram/lto.o
+ .text.ptn_copy_screen
+                0x0062af92      0xa56 build_lto/rtsram/lto.o
+ .text.impexp_menu
+                0x0062b9e8      0x4e4 build_lto/rtsram/lto.o
+ .text.trrec_screen
+                0x0062becc     0x14ca build_lto/rtsram/lto.o
+ .text.stby_key
+                0x0062d396      0x248 build_lto/rtsram/lto.o
+ .text.quantize_screen
+                0x0062d5de      0x518 build_lto/rtsram/lto.o
+ .text.efx_setting
+                0x0062daf6      0x240 build_lto/rtsram/lto.o
+ .text.sp_press
+                0x0062dd36     0x2df8 build_lto/rtsram/lto.o
+ .text.app_main
+                0x00630b2e     0x303c build_lto/rtsram/lto.o
+ .text.panic_exception
+                0x00633b6a      0x272 build_lto/rtsram/lto.o
+                0x00633b6a                panic_exception
+ .text.send_irq
+                0x00633ddc       0xa6 build_lto/rtsram/lto.o
+                0x00633ddc                send_irq
+ .text.input_irq
+                0x00633e82       0xc6 build_lto/rtsram/lto.o
+                0x00633e82                input_irq
+ .text          0x00633f48       0x2e build_lto/rtsram/k_src_start.o
+                0x00633f48                exc_default
+ *(.rodata .rodata.*)
+ .rodata.vsnprintf.str1.1
+                0x00633f76     0x2bf1 build_lto/rtsram/lto.o
+                                 0x29 (tamaño antes de la relajación)
+ .rodata.mfx_pname.str1.1
+                0x00636b67        0x2 build_lto/rtsram/lto.o
+ .rodata.sync_at.str1.1
+                0x00636b67        0x5 build_lto/rtsram/lto.o
+ .rodata.row_name.str1.1
+                0x00636b67        0xa build_lto/rtsram/lto.o
+ .rodata.strcat.constprop.0.isra.0.str1.1
+                0x00636b67        0x6 build_lto/rtsram/lto.o
+ .rodata.menu_item.str1.1
+                0x00636b67        0x4 build_lto/rtsram/lto.o
+ .rodata.pad_label.str1.1
+                0x00636b67        0x5 build_lto/rtsram/lto.o
+ .rodata.secs3.str1.1
+                0x00636b67        0x9 build_lto/rtsram/lto.o
+ .rodata.br_item.str1.1
+                0x00636b67       0x1f build_lto/rtsram/lto.o
+ .rodata.click_label.str1.1
+                0x00636b67       0x10 build_lto/rtsram/lto.o
+ .rodata.voices_label.str1.1
+                0x00636b67        0xf build_lto/rtsram/lto.o
+ .rodata.sys_label.str1.1
+                0x00636b67       0x66 build_lto/rtsram/lto.o
+ .rodata.lp_show.str1.1
+                0x00636b67        0xb build_lto/rtsram/lto.o
+ .rodata.gen_label.str1.1
+                0x00636b67       0x72 build_lto/rtsram/lto.o
+ .rodata.gain_label.str1.1
+                0x00636b67       0x2b build_lto/rtsram/lto.o
+ .rodata.clk_label.str1.1
+                0x00636b67       0x46 build_lto/rtsram/lto.o
+ .rodata.fav_show.str1.1
+                0x00636b67        0xa build_lto/rtsram/lto.o
+ .rodata.fav_label.str1.1
+                0x00636b67       0x2f build_lto/rtsram/lto.o
+ .rodata.sc_show.str1.1
+                0x00636b67        0x8 build_lto/rtsram/lto.o
+ .rodata.sc_label.str1.1
+                0x00636b67       0x13 build_lto/rtsram/lto.o
+ .rodata.direct_item.str1.1
+                0x00636b67        0x9 build_lto/rtsram/lto.o
+ .rodata.oth_label.str1.1
+                0x00636b67       0x52 build_lto/rtsram/lto.o
+ .rodata.proj_path.str1.1
+                0x00636b67       0x15 build_lto/rtsram/lto.o
+ .rodata.br_path.str1.1
+                0x00636b67        0x7 build_lto/rtsram/lto.o
+ .rodata.ptn_label.constprop.0.str1.1
+                0x00636b67        0x6 build_lto/rtsram/lto.o
+ .rodata.wrap2.str1.1
+                0x00636b67        0x6 build_lto/rtsram/lto.o
+ .rodata.pat_undo_swap.str1.1
+                0x00636b67        0xe build_lto/rtsram/lto.o
+ .rodata.stop_all.str1.1
+                0x00636b67        0x5 build_lto/rtsram/lto.o
+ .rodata.roll_up.str1.1
+                0x00636b67       0x11 build_lto/rtsram/lto.o
+ .rodata.rec_mode_key.str1.1
+                0x00636b67       0x1e build_lto/rtsram/lto.o
+ .rodata.chain_play.str1.1
+                0x00636b67       0x13 build_lto/rtsram/lto.o
+ .rodata.input_set.str1.1
+                0x00636b67       0x13 build_lto/rtsram/lto.o
+ .rodata.reboot_mark.isra.0.str1.1
+                0x00636b67        0xe build_lto/rtsram/lto.o
+ .rodata.screen.str1.1
+                0x00636b67        0xb build_lto/rtsram/lto.o
+ .rodata.panic.str1.1
+                0x00636b67        0xe build_lto/rtsram/lto.o
+ .rodata        0x00636b67       0x42 build_lto/rtsram/lto.o
+ .rodata.pool_alloc.str1.1
+                0x00636ba9       0x13 build_lto/rtsram/lto.o
+ .rodata.pool_free.str1.1
+                0x00636ba9       0x13 build_lto/rtsram/lto.o
+ .rodata.str1.1
+                0x00636ba9      0xb31 build_lto/rtsram/lto.o
+ .rodata.rt_exit.str1.1
+                0x00636ba9       0x17 build_lto/rtsram/lto.o
+ .rodata.pvPortMalloc.str1.1
+                0x00636ba9       0x15 build_lto/rtsram/lto.o
+ .rodata.load_progress.str1.1
+                0x00636ba9       0x10 build_lto/rtsram/lto.o
+ .rodata.copy_progress.str1.1
+                0x00636ba9       0x1b build_lto/rtsram/lto.o
+ .rodata.import_progress.str1.1
+                0x00636ba9       0x14 build_lto/rtsram/lto.o
+ .rodata.write_progress.str1.1
+                0x00636ba9       0x11 build_lto/rtsram/lto.o
+ .rodata.title.str1.1
+                0x00636ba9       0x35 build_lto/rtsram/lto.o
+ .rodata.boot_line.str1.1
+                0x00636ba9        0xb build_lto/rtsram/lto.o
+ .rodata.sp_softkeys.str1.1
+                0x00636ba9       0x2d build_lto/rtsram/lto.o
+ .rodata.pv_go.constprop.0.str1.1
+                0x00636ba9       0x16 build_lto/rtsram/lto.o
+ .rodata.sdh_init.str1.1
+                0x00636ba9       0x2f build_lto/rtsram/lto.o
+ .rodata.audio_task.str1.1
+                0x00636ba9        0xd build_lto/rtsram/lto.o
+ .rodata.pv_ready.str1.1
+                0x00636ba9        0x8 build_lto/rtsram/lto.o
+ .rodata.rt_create.constprop.0.str1.1
+                0x00636ba9       0x1d build_lto/rtsram/lto.o
+ .rodata.main.str1.1
+                0x00636ba9       0x24 build_lto/rtsram/lto.o
+ .rodata.item.str1.1
+                0x00636ba9       0x72 build_lto/rtsram/lto.o
+ .rodata.pat_rec_key.str1.1
+                0x00636ba9       0x4c build_lto/rtsram/lto.o
+ .rodata.motion_drop.str1.1
+                0x00636ba9       0x24 build_lto/rtsram/lto.o
+ .rodata.skipback_alloc.str1.1
+                0x00636ba9       0x15 build_lto/rtsram/lto.o
+ .rodata.bank_all.str1.1
+                0x00636ba9        0xf build_lto/rtsram/lto.o
+ .rodata.efx_text.str1.1
+                0x00636ba9       0x5b build_lto/rtsram/lto.o
+ .rodata.bus_label.str1.1
+                0x00636ba9       0x14 build_lto/rtsram/lto.o
+ .rodata.row_value.constprop.0.str1.1
+                0x00636ba9       0xbb build_lto/rtsram/lto.o
+ .rodata.page_item.str1.1
+                0x00636ba9        0xe build_lto/rtsram/lto.o
+ .rodata.wav_header.str1.1
+                0x00636ba9       0x13 build_lto/rtsram/lto.o
+ .rodata.mk_add.str1.1
+                0x00636ba9       0x11 build_lto/rtsram/lto.o
+ .rodata.wave_draw.str1.1
+                0x00636ba9        0xc build_lto/rtsram/lto.o
+ .rodata.bpm_detect.isra.0.str1.1
+                0x00636ba9       0x18 build_lto/rtsram/lto.o
+ .rodata.change.str1.1
+                0x00636ba9       0x12 build_lto/rtsram/lto.o
+ .rodata.mot_put.constprop.0.str1.1
+                0x00636ba9       0x13 build_lto/rtsram/lto.o
+ .rodata.stby_enter.str1.1
+                0x00636ba9        0x8 build_lto/rtsram/lto.o
+ .rodata.looper_rec_key.str1.1
+                0x00636ba9       0x39 build_lto/rtsram/lto.o
+ .rodata.row_set.part.0.str1.1
+                0x00636ba9       0x77 build_lto/rtsram/lto.o
+ .rodata.fx_set.str1.1
+                0x00636ba9       0x22 build_lto/rtsram/lto.o
+ .rodata.mfx_to.str1.1
+                0x00636ba9        0xb build_lto/rtsram/lto.o
+ .rodata.fx_button.str1.1
+                0x00636ba9        0xf build_lto/rtsram/lto.o
+ .rodata.follow_path.str1.1
+                0x00636ba9       0x10 build_lto/rtsram/lto.o
+ .rodata.check_fs.str1.1
+                0x00636ba9        0x9 build_lto/rtsram/lto.o
+ .rodata.names_load.str1.1
+                0x00636ba9       0x16 build_lto/rtsram/lto.o
+ .rodata.efx_init.str1.1
+                0x00636ba9       0x10 build_lto/rtsram/lto.o
+ .rodata.smp_new_name.constprop.0.str1.1
+                0x00636ba9        0xa build_lto/rtsram/lto.o
+ .rodata.sys_task.str1.1
+                0x00636ba9       0x84 build_lto/rtsram/lto.o
+ .rodata.sys_shutdown.str1.1
+                0x00636ba9       0x1b build_lto/rtsram/lto.o
+ .rodata.sys_get_event.str1.1
+                0x00636ba9       0x1d build_lto/rtsram/lto.o
+ .rodata.ui_message.str1.1
+                0x00636ba9        0x3 build_lto/rtsram/lto.o
+ .rodata.ui_confirm.str1.1
+                0x00636ba9        0x4 build_lto/rtsram/lto.o
+ .rodata.pad_ok_to_fill.str1.1
+                0x00636ba9       0x10 build_lto/rtsram/lto.o
+ .rodata.ui_menu.str1.1
+                0x00636ba9        0xe build_lto/rtsram/lto.o
+ .rodata.pick_project.str1.1
+                0x00636ba9       0x24 build_lto/rtsram/lto.o
+ .rodata.voices_pick.str1.1
+                0x00636ba9       0x11 build_lto/rtsram/lto.o
+ .rodata.bus_screen.str1.1
+                0x00636ba9       0x16 build_lto/rtsram/lto.o
+ .rodata.ui_text_input.str1.1
+                0x00636ba9       0x28 build_lto/rtsram/lto.o
+ .rodata.ask_pad.str1.1
+                0x00636ba9       0x34 build_lto/rtsram/lto.o
+ .rodata.value_screen.str1.1
+                0x00636ba9       0x15 build_lto/rtsram/lto.o
+ .rodata.bus_pick.str1.1
+                0x00636ba9        0x9 build_lto/rtsram/lto.o
+ .rodata.fav_pick.str1.1
+                0x00636ba9        0x9 build_lto/rtsram/lto.o
+ .rodata.group_screen.str1.1
+                0x00636ba9       0x6b build_lto/rtsram/lto.o
+ .rodata.kf_write.str1.1
+                0x00636ba9        0x7 build_lto/rtsram/lto.o
+ .rodata.sess_save.str1.1
+                0x00636ba9        0xf build_lto/rtsram/lto.o
+ .rodata.mark_set.str1.1
+                0x00636ba9        0xb build_lto/rtsram/lto.o
+ .rodata.click_pick.str1.1
+                0x00636ba9        0xc build_lto/rtsram/lto.o
+ .rodata.gen_pick.str1.1
+                0x00636ba9        0xd build_lto/rtsram/lto.o
+ .rodata.sys_pick.str1.1
+                0x00636ba9       0x1e build_lto/rtsram/lto.o
+ .rodata.oth_pick.str1.1
+                0x00636ba9        0x8 build_lto/rtsram/lto.o
+ .rodata.name_put.str1.1
+                0x00636ba9       0x11 build_lto/rtsram/lto.o
+ .rodata.rename_menu.str1.1
+                0x00636ba9       0x1a build_lto/rtsram/lto.o
+ .rodata.put.lto_priv.4.str1.1
+                0x00636ba9        0x6 build_lto/rtsram/lto.o
+ .rodata.take_begin.isra.0.str1.1
+                0x00636ba9       0x38 build_lto/rtsram/lto.o
+ .rodata.copy_to_proj.str1.1
+                0x00636ba9       0x5c build_lto/rtsram/lto.o
+ .rodata.clean.str1.1
+                0x00636ba9        0xb build_lto/rtsram/lto.o
+ .rodata.proj_save.constprop.0.str1.1
+                0x00636ba9        0x5 build_lto/rtsram/lto.o
+ .rodata.project_save.str1.1
+                0x00636ba9       0x25 build_lto/rtsram/lto.o
+ .rodata.wav_head.str1.1
+                0x00636ba9       0x43 build_lto/rtsram/lto.o
+ .rodata.smp_load.part.0.str1.1
+                0x00636ba9       0x2e build_lto/rtsram/lto.o
+ .rodata.file_to_pad.str1.1
+                0x00636ba9       0x14 build_lto/rtsram/lto.o
+ .rodata.rec_stop_to.str1.1
+                0x00636ba9       0x2b build_lto/rtsram/lto.o
+ .rodata.bounce.lto_priv.1.str1.1
+                0x00636ba9       0x56 build_lto/rtsram/lto.o
+ .rodata.stby_rec.str1.1
+                0x00636ba9       0x13 build_lto/rtsram/lto.o
+ .rodata.loop_to_pad.str1.1
+                0x00636ba9       0x21 build_lto/rtsram/lto.o
+ .rodata.imports_poll.str1.1
+                0x00636ba9        0x7 build_lto/rtsram/lto.o
+ .rodata.import_wav.str1.1
+                0x00636ba9       0xe6 build_lto/rtsram/lto.o
+ .rodata.merge_screen.str1.1
+                0x00636ba9       0x96 build_lto/rtsram/lto.o
+ .rodata.wav_import.str1.1
+                0x00636ba9       0x26 build_lto/rtsram/lto.o
+ .rodata.load_or_import.str1.1
+                0x00636ba9        0x8 build_lto/rtsram/lto.o
+ .rodata.wav_preview.constprop.0.str1.1
+                0x00636ba9        0xb build_lto/rtsram/lto.o
+ .rodata.pv_play.str1.1
+                0x00636ba9       0x1f build_lto/rtsram/lto.o
+ .rodata.proj_load.constprop.0.str1.1
+                0x00636ba9        0xb build_lto/rtsram/lto.o
+ .rodata.project_load.str1.1
+                0x00636ba9       0x84 build_lto/rtsram/lto.o
+ .rodata.project_menu.str1.1
+                0x00636ba9       0x9b build_lto/rtsram/lto.o
+ .rodata.utility_menu.str1.1
+                0x00636ba9      0x253 build_lto/rtsram/lto.o
+ .rodata.requests.str1.1
+                0x00636ba9      0x1a5 build_lto/rtsram/lto.o
+ .rodata.idle.str1.1
+                0x00636ba9       0xba build_lto/rtsram/lto.o
+ .rodata.ptn_copy_screen.str1.1
+                0x00636ba9       0xff build_lto/rtsram/lto.o
+ .rodata.impexp_menu.str1.1
+                0x00636ba9       0xb9 build_lto/rtsram/lto.o
+ .rodata.trrec_screen.str1.1
+                0x00636ba9       0xe1 build_lto/rtsram/lto.o
+ .rodata.stby_key.str1.1
+                0x00636ba9        0xc build_lto/rtsram/lto.o
+ .rodata.quantize_screen.str1.1
+                0x00636ba9       0x90 build_lto/rtsram/lto.o
+ .rodata.efx_setting.str1.1
+                0x00636ba9       0x42 build_lto/rtsram/lto.o
+ .rodata.sp_press.str1.1
+                0x00636ba9      0x48a build_lto/rtsram/lto.o
+ .rodata.app_main.str1.1
+                0x00636ba9      0x592 build_lto/rtsram/lto.o
+ .rodata.panic_exception.str1.1
+                0x00636ba9       0xe9 build_lto/rtsram/lto.o
+ .rodata.HAS    0x00636ba9       0x34 build_lto/rtsram/lto.o
+ .rodata.VCS    0x00636bdd       0x34 build_lto/rtsram/lto.o
+ .rodata.KYS    0x00636c11       0x24 build_lto/rtsram/lto.o
+ .rodata.HFS    0x00636c35       0x35 build_lto/rtsram/lto.o
+ .rodata.LFS    0x00636c6a       0x31 build_lto/rtsram/lto.o
+ .rodata.SCS    0x00636c9b       0x9a build_lto/rtsram/lto.o
+ .rodata.MFS    0x00636d35       0x4e build_lto/rtsram/lto.o
+ .rodata.R22S   0x00636d83       0x6e build_lto/rtsram/lto.o
+ .rodata.ZHS    0x00636df1       0x52 build_lto/rtsram/lto.o
+ .rodata.LCS    0x00636e43       0x42 build_lto/rtsram/lto.o
+ .rodata.SW     0x00636e85        0x7 build_lto/rtsram/lto.o
+ .rodata.HDS    0x00636e8c       0x4b build_lto/rtsram/lto.o
+ .rodata.LDS    0x00636ed7       0x30 build_lto/rtsram/lto.o
+ .rodata.T16S   0x00636f07       0x4f build_lto/rtsram/lto.o
+ .rodata.CHS    0x00636f56       0x3d build_lto/rtsram/lto.o
+ .rodata.FX.0   0x00636f93        0x8 build_lto/rtsram/lto.o
+ *fill*         0x00636f9b        0x1 
+ .rodata.IN_MODE_NAME
+                0x00636f9c       0x14 build_lto/rtsram/lto.o
+ .rodata.CH_NAME
+                0x00636fb0       0x10 build_lto/rtsram/lto.o
+ .rodata.LPLEN_NAME
+                0x00636fc0       0x14 build_lto/rtsram/lto.o
+ .rodata.LOOP_NAME
+                0x00636fd4        0xc build_lto/rtsram/lto.o
+ .rodata.GROOVE_NAME
+                0x00636fe0       0x24 build_lto/rtsram/lto.o
+ .rodata.LPBUS_NAME
+                0x00637004       0x10 build_lto/rtsram/lto.o
+ .rodata.z.3    0x00637014      0x4a0 build_lto/rtsram/lto.o
+ .rodata.rs_kernel
+                0x006374b4     0x2002 build_lto/rtsram/lto.o
+ *fill*         0x006394b6        0x2 
+ .rodata.LEFT.1
+                0x006394b8        0x8 build_lto/rtsram/lto.o
+ .rodata.CSWTCH.121
+                0x006394c0       0x17 build_lto/rtsram/lto.o
+ .rodata.MAP    0x006394d7       0x98 build_lto/rtsram/lto.o
+ *fill*         0x0063956f        0x1 
+ .rodata.it.1.lto_priv.1
+                0x00639570       0x1c build_lto/rtsram/lto.o
+ .rodata.IB.0   0x0063958c        0xc build_lto/rtsram/lto.o
+ .rodata.SCN    0x00639598       0x18 build_lto/rtsram/lto.o
+ .rodata.SCB    0x006395b0       0x18 build_lto/rtsram/lto.o
+ .rodata.T.2    0x006395c8       0x14 build_lto/rtsram/lto.o
+ .rodata.L_BUS  0x006395dc       0x28 build_lto/rtsram/lto.o
+ .rodata.D.3    0x00639604        0x5 build_lto/rtsram/lto.o
+ *fill*         0x00639609        0x3 
+ .rodata.NN.8   0x0063960c       0x30 build_lto/rtsram/lto.o
+ .rodata.QZ_NAME
+                0x0063963c       0x28 build_lto/rtsram/lto.o
+ .rodata.T_NAME
+                0x00639664       0x28 build_lto/rtsram/lto.o
+ .rodata.SUB    0x0063968c       0x78 build_lto/rtsram/lto.o
+ .rodata.PG_NAME
+                0x00639704       0x2c build_lto/rtsram/lto.o
+ .rodata.LP_ST  0x00639730       0x18 build_lto/rtsram/lto.o
+ .rodata.P10.7  0x00639748       0x24 build_lto/rtsram/lto.o
+ .rodata.T.7    0x0063976c        0xc build_lto/rtsram/lto.o
+ .rodata.LO.3   0x00639778        0x5 build_lto/rtsram/lto.o
+ .rodata.HI.4   0x0063977d        0x5 build_lto/rtsram/lto.o
+ *fill*         0x00639782        0x2 
+ .rodata.it.5   0x00639784       0x14 build_lto/rtsram/lto.o
+ .rodata.it.6.lto_priv.0
+                0x00639798        0xc build_lto/rtsram/lto.o
+ .rodata.it.2   0x006397a4       0x10 build_lto/rtsram/lto.o
+ .rodata.it.1.lto_priv.0
+                0x006397b4       0x14 build_lto/rtsram/lto.o
+ .rodata.it.0   0x006397c8       0x20 build_lto/rtsram/lto.o
+ .rodata.SCALE_NAME
+                0x006397e8       0x1c build_lto/rtsram/lto.o
+ .rodata.ROW1.4
+                0x00639804        0x7 build_lto/rtsram/lto.o
+ .rodata.SENS.0
+                0x0063980b        0x3 build_lto/rtsram/lto.o
+ *fill*         0x0063980e        0x2 
+ .rodata.TR.2   0x00639810        0xc build_lto/rtsram/lto.o
+ .rodata.it.6.lto_priv.1
+                0x0063981c       0x10 build_lto/rtsram/lto.o
+ .rodata.ROLL_BY_LEN
+                0x0063982c        0x9 build_lto/rtsram/lto.o
+ *fill*         0x00639835        0x3 
+ .rodata.CHROM_NAME
+                0x00639838        0xc build_lto/rtsram/lto.o
+ .rodata.PL_ROLL_NAME
+                0x00639844       0x24 build_lto/rtsram/lto.o
+ .rodata.BUS_NAME
+                0x00639868        0xc build_lto/rtsram/lto.o
+ .rodata.CR_NAME
+                0x00639874        0xc build_lto/rtsram/lto.o
+ .rodata.it.19  0x00639880       0x10 build_lto/rtsram/lto.o
+ .rodata.F.12   0x00639890        0xc build_lto/rtsram/lto.o
+ .rodata.it.13  0x0063989c        0x8 build_lto/rtsram/lto.o
+ .rodata.menu_items
+                0x006398a4       0x30 build_lto/rtsram/lto.o
+ .rodata.it.21  0x006398d4       0x1c build_lto/rtsram/lto.o
+ .rodata.CNTIN_NAME
+                0x006398f0       0x10 build_lto/rtsram/lto.o
+ .rodata.NG.22  0x00639900       0x14 build_lto/rtsram/lto.o
+ .rodata.PU.15  0x00639914        0xc build_lto/rtsram/lto.o
+ .rodata.KM.16  0x00639920        0xc build_lto/rtsram/lto.o
+ .rodata.MARK_NAME
+                0x0063992c        0xc build_lto/rtsram/lto.o
+ .rodata.opt.17
+                0x00639938       0x14 build_lto/rtsram/lto.o
+ .rodata.opt.18
+                0x0063994c       0x14 build_lto/rtsram/lto.o
+ .rodata.it.11  0x00639960        0xc build_lto/rtsram/lto.o
+ .rodata.it.14  0x0063996c        0x8 build_lto/rtsram/lto.o
+ .rodata.BPM_LO
+                0x00639974        0x4 build_lto/rtsram/lto.o
+ .rodata.BPM_HI
+                0x00639978        0x4 build_lto/rtsram/lto.o
+ .rodata.it.20  0x0063997c       0x14 build_lto/rtsram/lto.o
+ .rodata.PG_ROWS
+                0x00639990       0x79 build_lto/rtsram/lto.o
+ *fill*         0x00639a09        0x1 
+ .rodata.RD     0x00639a0a      0x46e build_lto/rtsram/lto.o
+ .rodata.SCALE  0x00639e78       0x54 build_lto/rtsram/lto.o
+ .rodata.SCALE_LEN
+                0x00639ecc        0x7 build_lto/rtsram/lto.o
+ .rodata.BARS.8
+                0x00639ed3        0x5 build_lto/rtsram/lto.o
+ .rodata.IN_MODE
+                0x00639ed8        0x5 build_lto/rtsram/lto.o
+ .rodata.L_INPUT
+                0x00639edd       0x12 build_lto/rtsram/lto.o
+ .rodata.L_DIRECT
+                0x00639eef       0x2a build_lto/rtsram/lto.o
+ *fill*         0x00639f19        0x1 
+ .rodata.TRIG_LVL
+                0x00639f1a       0x16 build_lto/rtsram/lto.o
+ .rodata.QZ_TICKS
+                0x00639f30        0xa build_lto/rtsram/lto.o
+ .rodata.HARM   0x00639f3a       0x14 build_lto/rtsram/lto.o
+ .rodata.HF     0x00639f4e       0x14 build_lto/rtsram/lto.o
+ .rodata.SLICES
+                0x00639f62       0x40 build_lto/rtsram/lto.o
+ .rodata.RATES100
+                0x00639fa2        0x5 build_lto/rtsram/lto.o
+ *fill*         0x00639fa7        0x1 
+ .rodata.BT.0   0x00639fa8       0x12 build_lto/rtsram/lto.o
+ .rodata.RT.1   0x00639fba       0x12 build_lto/rtsram/lto.o
+ .rodata.PL.2   0x00639fcc        0xc build_lto/rtsram/lto.o
+ .rodata.PH.3   0x00639fd8        0xc build_lto/rtsram/lto.o
+ .rodata.AM.4   0x00639fe4       0x3c build_lto/rtsram/lto.o
+ .rodata.R22    0x0063a020       0x2c build_lto/rtsram/lto.o
+ .rodata.H.5    0x0063a04c        0x7 build_lto/rtsram/lto.o
+ *fill*         0x0063a053        0x1 
+ .rodata.TM.6   0x0063a054        0x8 build_lto/rtsram/lto.o
+ .rodata.SZ.7   0x0063a05c        0x4 build_lto/rtsram/lto.o
+ .rodata.R9     0x0063a060       0x14 build_lto/rtsram/lto.o
+ .rodata.MF     0x0063a074       0x24 build_lto/rtsram/lto.o
+ .rodata.HD     0x0063a098       0x1e build_lto/rtsram/lto.o
+ .rodata.LC     0x0063a0b6       0x24 build_lto/rtsram/lto.o
+ .rodata.T16    0x0063a0da       0x20 build_lto/rtsram/lto.o
+ .rodata.SPREAD
+                0x0063a0fa       0x1e build_lto/rtsram/lto.o
+ .rodata.CHORDS
+                0x0063a118       0x60 build_lto/rtsram/lto.o
+ .rodata.MAJ.lto_priv.1
+                0x0063a178        0x7 build_lto/rtsram/lto.o
+ .rodata.MIN    0x0063a17f        0x7 build_lto/rtsram/lto.o
+ *fill*         0x0063a186        0x2 
+ .rodata.E.lto_priv.0
+                0x0063a188     0x1b2c build_lto/rtsram/lto.o
+ .rodata.ALG    0x0063bcb4      0x144 build_lto/rtsram/lto.o
+ .rodata.MAJ.lto_priv.0
+                0x0063bdf8        0x7 build_lto/rtsram/lto.o
+ *fill*         0x0063bdff        0x1 
+ .rodata.RV_LEN
+                0x0063be00       0x10 build_lto/rtsram/lto.o
+ .rodata.RV_AP  0x0063be10        0x8 build_lto/rtsram/lto.o
+ .rodata.SC_GATE
+                0x0063be18       0x28 build_lto/rtsram/lto.o
+ .rodata.SC_STEP
+                0x0063be40       0x50 build_lto/rtsram/lto.o
+ .rodata.SC_ORD
+                0x0063be90       0x10 build_lto/rtsram/lto.o
+ .rodata.B0.0   0x0063bea0        0xc build_lto/rtsram/lto.o
+ .rodata.flt_g  0x0063beac      0x204 build_lto/rtsram/lto.o
+ .rodata.dsp_sin_tab
+                0x0063c0b0      0x802 build_lto/rtsram/lto.o
+ *fill*         0x0063c8b2        0x2 
+ .rodata.VOL.0  0x0063c8b4       0x18 build_lto/rtsram/lto.o
+ .rodata.NG_RED
+                0x0063c8cc        0xa build_lto/rtsram/lto.o
+ .rodata.PL_ROLL_DIV
+                0x0063c8d6        0x9 build_lto/rtsram/lto.o
+ .rodata.AMT.1  0x0063c8df        0x9 build_lto/rtsram/lto.o
+ .rodata.dsp_exp2_tab
+                0x0063c8e8      0x404 build_lto/rtsram/lto.o
+ .rodata.cvt2.0
+                0x0063ccec       0xbc build_lto/rtsram/lto.o
+ .rodata.cvt1.1
+                0x0063cda8      0x1f2 build_lto/rtsram/lto.o
+ .rodata.uc850  0x0063cf9a      0x100 build_lto/rtsram/lto.o
+ .rodata.ExCvt  0x0063d09a       0x80 build_lto/rtsram/lto.o
+ .rodata.LfnOfs
+                0x0063d11a        0xd build_lto/rtsram/lto.o
+ *fill*         0x0063d127        0x1 
+ .rodata.rate_txt
+                0x0063d128       0x14 build_lto/rtsram/lto.o
+ .rodata.base.0
+                0x0063d13c        0x3 build_lto/rtsram/lto.o
+ *fill*         0x0063d13f        0x1 
+ .rodata.fr_names
+                0x0063d140       0x50 build_lto/rtsram/lto.o
+ .rodata.charset
+                0x0063d190       0x49 build_lto/rtsram/lto.o
+ .rodata.sync_q24
+                0x0063d1d9        0xd build_lto/rtsram/lto.o
+ *fill*         0x0063d1e6        0x2 
+ .rodata.mods   0x0063d1e8       0x60 build_lto/rtsram/lto.o
+ .rodata.gain.1
+                0x0063d248        0x5 build_lto/rtsram/lto.o
+ .rodata.RST.2  0x0063d24d        0x2 build_lto/rtsram/lto.o
+ .rodata.CODEC_UP
+                0x0063d24f       0x32 build_lto/rtsram/lto.o
+ .rodata.keymap
+                0x0063d281       0x20 build_lto/rtsram/lto.o
+ .rodata.adcmap
+                0x0063d2a1       0x28 build_lto/rtsram/lto.o
+ *fill*         0x0063d2c9        0x1 
+ .rodata.led_bits
+                0x0063d2ca       0x1c build_lto/rtsram/lto.o
+ .rodata.font5x7
+                0x0063d2e6      0x1db build_lto/rtsram/lto.o
+ .rodata.extra5x7
+                0x0063d4c1        0xa build_lto/rtsram/lto.o
+ *fill*         0x0063d4cb        0x1 
+ .rodata.setup  0x0063d4cc       0x18 build_lto/rtsram/lto.o
+ .rodata.CODEC_DOWN
+                0x0063d4e4       0x16 build_lto/rtsram/lto.o
+ .rodata.off.0  0x0063d4fa        0x3 build_lto/rtsram/lto.o
+ .rodata.init_seq
+                0x0063d4fd        0xb build_lto/rtsram/lto.o
+ .rodata.app_name
+                0x0063d508        0xc build_lto/rtsram/lto.o
+ .rodata.dsp.own
+                0x0063d514     0x20d8 build_lto/k/src/dsp_blobs.o
+                0x0063d514                dsp_own
+                0x0063f5ec                dsp_own_end
+ .rodata.dsp.fx
+                0x0063f5ec     0xa1ec build_lto/k/src/dsp_blobs.o
+                0x0063f5ec                dsp_fxrt
+                0x006413ec                fx_reverb
+                0x006413ec                dsp_fxrt_end
+                0x00642ec8                fx_reverb_end
+                0x00642ec8                fx_delay
+                0x006445ac                fx_delay_end
+                0x006445ac                fx_revdly
+                0x0064757c                fx_granular
+                0x0064757c                fx_revdly_end
+                0x00648224                fx_resonator
+                0x00648224                fx_granular_end
+                0x00648cc8                fx_tapestop
+                0x00648cc8                fx_resonator_end
+                0x006497d8                fx_tapestop_end
+                0x006497d8                        . = ALIGN (0x4)
+
+.data           0x006497d8      0x710
+ *(.data .data.*)
+ .data.name_next
+                0x006497d8        0x4 build_lto/rtsram/lto.o
+ .data.rng      0x006497dc        0x4 build_lto/rtsram/lto.o
+ .data.str.3    0x006497e0        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006497e1        0x3 
+ .data.qz.4     0x006497e4        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006497e5        0x3 
+ .data.tr.3     0x006497e8        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006497e9        0x3 
+ .data.lvl.4    0x006497ec        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006497ed        0x3 
+ .data.div.5    0x006497f0        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006497f1        0x3 
+ .data.mk       0x006497f4       0xb8 build_lto/rtsram/lto.o
+ .data.br_info_for
+                0x006498ac        0x4 build_lto/rtsram/lto.o
+ .data.pv_pad   0x006498b0        0x4 build_lto/rtsram/lto.o
+ .data.ch_on    0x006498b4        0x4 build_lto/rtsram/lto.o
+ .data.pat_undo_for
+                0x006498b8        0x4 build_lto/rtsram/lto.o
+ .data.rec_from
+                0x006498bc        0x4 build_lto/rtsram/lto.o
+ .data.U        0x006498c0      0x214 build_lto/rtsram/lto.o
+ .data.min_b    0x00649ad4        0x4 build_lto/rtsram/lto.o
+ .data.dspfx    0x00649ad8      0x3c4 build_lto/rtsram/lto.o
+ .data.rate     0x00649e9c        0x4 build_lto/rtsram/lto.o
+ .data.in_mode  0x00649ea0        0x2 build_lto/rtsram/lto.o
+ *fill*         0x00649ea2        0x2 
+ .data.dstat    0x00649ea4        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00649ea5        0x3 
+ .data.wr_multi
+                0x00649ea8        0x4 build_lto/rtsram/lto.o
+ .data.wr_pre   0x00649eac        0x4 build_lto/rtsram/lto.o
+ .data.rx_fall  0x00649eb0        0x4 build_lto/rtsram/lto.o
+ .data.rd_multi
+                0x00649eb4        0x4 build_lto/rtsram/lto.o
+ .data.wrm_div  0x00649eb8        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00649eb9        0x3 
+ .data.clk_div  0x00649ebc        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00649ebd        0x3 
+ .data.sent.1   0x00649ec0        0x2 build_lto/rtsram/lto.o
+ *fill*         0x00649ec2        0x2 
+ .data.fader_last
+                0x00649ec4        0x4 build_lto/rtsram/lto.o
+ .data.rep_code
+                0x00649ec8        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00649ec9        0x3 
+ .data.led_named
+                0x00649ecc        0x4 build_lto/rtsram/lto.o
+ .data.cur      0x00649ed0        0x4 build_lto/rtsram/lto.o
+ .data.e_data   0x00649ed4        0x4 build_lto/rtsram/lto.o
+ .data.e_col    0x00649ed8        0x4 build_lto/rtsram/lto.o
+ .data.appname  0x00649edc        0x4 build_lto/rtsram/lto.o
+ .data          0x00649ee0        0x8 build_lto/rtsram/k_src_start.o
+                0x00649ee0                spurious_count
+                0x00649ee4                kernel_vbr
+                0x00649ee8                        . = ALIGN (0x4)
+
+.sram           0xa0000000     0x7fd8 dirección de carga 0x00649ee8
+                0xa0000000                        _sram_start = .
+ *(.sram.vbr)
+ .sram.vbr      0xa0000000      0x114 build_lto/rtsram/k_src_start.o
+                0xa0000000                vbr_sram
+                0xa0000000                rt_crit
+                0xa0000004                rt_idle_n
+                0xa0000018                rt_pdiv
+                0xa0000040                rt_ready
+                0xa0000044                rt_cur
+                0xa0000048                rt_ticks
+                0xa000004c                rt_until
+                0xa0000050                rt_isp
+                0xa0000054                rt_mac
+                0xa0000058                rt_lock
+                0xa000005c                rt_sleep
+                0xa00000c0                rt_tcb
+ *(.sram.text .sram.text.*)
+ .sram.text     0xa0000114     0x5baa build_lto/rtsram/lto.o
+                0xa0000114                audio_dma_in_isr
+                0xa000014e                audio_send_isr
+                0xa0005c32                dma_in_irq
+ *fill*         0xa0005cbe        0x2 
+ .sram.text.input
+                0xa0005cc0       0xb0 build_lto/rtsram/lto.o
+                0xa0005cc0                audio_input_isr
+ .sram.text.rt.gpio1_out_modify
+                0xa0005d70       0x24 build_lto/rtsram/lto.o
+ .sram.text.rt.start_next
+                0xa0005d94       0x68 build_lto/rtsram/lto.o
+ .sram.text.c0  0xa0005dfc       0xc2 build_lto/rtsram/lto.o
+ *fill*         0xa0005ebe        0x2 
+ .sram.text.c1  0xa0005ec0       0x38 build_lto/rtsram/lto.o
+ .sram.text.c2  0xa0005ef8       0x1a build_lto/rtsram/lto.o
+ *fill*         0xa0005f12        0x2 
+ .sram.text.rt.rt_pick
+                0xa0005f14       0x68 build_lto/rtsram/lto.o
+                0xa0005f14                rt_pick
+ .sram.text.rt.rt_sem_take_slow
+                0xa0005f7c       0xce build_lto/rtsram/lto.o
+                0xa0005f7c                rt_sem_take_slow
+ *fill*         0xa000604a        0x2 
+ .sram.text.rt.rt_core
+                0xa000604c      0x1ea build_lto/rtsram/k_rtos_rt_cf.o
+                0xa000604c                rt_tick
+ *fill*         0xa0006236        0x2 
+ .sram.text.rt.rt_switch
+                0xa0006238      0x15c build_lto/rtsram/k_rtos_rt_cf.o
+                0xa000627a                rt_trap
+                0xa00062f4                rt_idle
+                0xa000634a                rt_delay_until
+                0xa000636a                rt_delay
+ .sram.text.rt.rt_api
+                0xa0006394       0xfc build_lto/rtsram/k_rtos_rt_cf.o
+                0xa0006394                rt_unwait
+                0xa000639e                rt_sleep_on
+                0xa00063ac                rt_check
+                0xa0006400                rt_sem_take
+                0xa0006434                rt_sem_give
+                0xa000646c                rt_unlock_all
+                0xa0006486                rt_go
+ .sram.text.rt.rt_notify
+                0xa0006490       0x70 build_lto/rtsram/k_rtos_rt_cf.o
+                0xa0006490                rt_notify_take
+                0xa00064da                rt_notify_give
+ .sram.text     0xa0006500      0x50e build_lto/k/dsplib/fltemac_cf_sram.o
+                0xa0006500                flt_ladder_emac
+                0xa0006714                flt_mix_emac
+                0xa00067ae                flt_svf_emac
+                0xa00069f0                flt_emac_probe
+ *fill*         0xa0006a0e        0x2 
+ .sram.text     0xa0006a10      0x3b8 build_lto/k/dsplib/mixspan_cf.o
+                0xa0006a10                mix_span_mono_emac
+                0xa0006ab2                mix_span_stereo_emac
+                0xa0006b6e                mix_span_mono_u_emac
+                0xa0006bfa                mix_span_stereo_u_emac
+                0xa0006c86                mix_span_mono_mul
+                0xa0006d16                mix_span_stereo_mul
+ *(.sram.data .sram.data.*)
+ .sram.data.c25
+                0xa0006dc8       0x1c build_lto/rtsram/lto.o
+ .sram.data.c29
+                0xa0006de4       0x28 build_lto/rtsram/lto.o
+ .sram.data.c6  0xa0006e0c       0x10 build_lto/rtsram/lto.o
+ .sram.data.c5  0xa0006e1c       0x10 build_lto/rtsram/lto.o
+ .sram.data.c4  0xa0006e2c        0x9 build_lto/rtsram/lto.o
+ *fill*         0xa0006e35        0x3 
+ .sram.data.c7  0xa0006e38        0xa build_lto/rtsram/lto.o
+ *fill*         0xa0006e42        0x2 
+ .sram.data.c1  0xa0006e44       0x74 build_lto/rtsram/lto.o
+ .sram.data.c2  0xa0006eb8       0x10 build_lto/rtsram/lto.o
+ .sram.data.c3  0xa0006ec8        0xa build_lto/rtsram/lto.o
+ *fill*         0xa0006ed2        0x2 
+ .sram.data.c0  0xa0006ed4      0x280 build_lto/rtsram/lto.o
+ .sram.data.c8  0xa0007154       0x10 build_lto/rtsram/lto.o
+ .sram.data.c9  0xa0007164       0x14 build_lto/rtsram/lto.o
+ .sram.data.c46
+                0xa0007178        0x1 build_lto/rtsram/lto.o
+ *fill*         0xa0007179        0x3 
+ .sram.data.c35
+                0xa000717c       0x18 build_lto/rtsram/lto.o
+ .sram.data.c30
+                0xa0007194        0x8 build_lto/rtsram/lto.o
+ .sram.data.c43
+                0xa000719c        0x4 build_lto/rtsram/lto.o
+ .sram.data.c28
+                0xa00071a0        0xc build_lto/rtsram/lto.o
+ .sram.data.c44
+                0xa00071ac        0x4 build_lto/rtsram/lto.o
+ .sram.data.c12
+                0xa00071b0        0x8 build_lto/rtsram/lto.o
+ .sram.data.c41
+                0xa00071b8        0x4 build_lto/rtsram/lto.o
+ .sram.data.c40
+                0xa00071bc        0x4 build_lto/rtsram/lto.o
+ .sram.data.c13
+                0xa00071c0       0x10 build_lto/rtsram/lto.o
+ .sram.data.c27
+                0xa00071d0       0x1c build_lto/rtsram/lto.o
+ .sram.data.c26
+                0xa00071ec        0x8 build_lto/rtsram/lto.o
+ .sram.data.c36
+                0xa00071f4       0x40 build_lto/rtsram/lto.o
+ .sram.data.c23
+                0xa0007234       0x20 build_lto/rtsram/lto.o
+ .sram.data.c33
+                0xa0007254        0x1 build_lto/rtsram/lto.o
+ *fill*         0xa0007255        0x3 
+ .sram.data.c32
+                0xa0007258        0x1 build_lto/rtsram/lto.o
+ *fill*         0xa0007259        0x3 
+ .sram.data.c31
+                0xa000725c       0x28 build_lto/rtsram/lto.o
+ .sram.data.c19
+                0xa0007284       0x24 build_lto/rtsram/lto.o
+ .sram.data.c18
+                0xa00072a8       0x14 build_lto/rtsram/lto.o
+ .sram.data.c20
+                0xa00072bc       0x64 build_lto/rtsram/lto.o
+ .sram.data.c22
+                0xa0007320        0x8 build_lto/rtsram/lto.o
+ .sram.data.c21
+                0xa0007328        0x8 build_lto/rtsram/lto.o
+ .sram.data.c14
+                0xa0007330        0x8 build_lto/rtsram/lto.o
+ .sram.data.c17
+                0xa0007338      0xc04 build_lto/rtsram/lto.o
+ .sram.data.c16
+                0xa0007f3c        0x4 build_lto/rtsram/lto.o
+ .sram.data.c15
+                0xa0007f40        0x8 build_lto/rtsram/lto.o
+ .sram.data.c34
+                0xa0007f48       0x18 build_lto/rtsram/lto.o
+ .sram.data.c39
+                0xa0007f60        0x4 build_lto/rtsram/lto.o
+ .sram.data.c37
+                0xa0007f64       0x68 build_lto/rtsram/lto.o
+ .sram.data.c24
+                0xa0007fcc        0x4 build_lto/rtsram/lto.o
+ .sram.data.c11
+                0xa0007fd0        0x4 build_lto/rtsram/lto.o
+ .sram.data.c10
+                0xa0007fd4        0x4 build_lto/rtsram/lto.o
+                0xa0007fd8                        . = ALIGN (0x4)
+                0xa0007fd8                        _sram_end = .
+                0x00649ee8                        _sram_load = LOADADDR (.sram)
+                0x00000001                        ASSERT ((_sram_end <= 0xa0008000), SRAM0 (32 KB) overflow)
+                0x00651ec0                        _sram_lma_end = (_sram_load + SIZEOF (.sram))
+                0x00654da0                        _image_end = (_sram_lma_end + SIZEOF (.sram1x))
+                0x00054da0                        _image_size = (_image_end - ADDR (.vectors))
+
+.bss            0x00654da0    0x5c318
+                0x00654da0                        _bss_start = .
+ *(.bss.a16 .bss.a16.*)
+ .bss.a16       0x00654da0    0x18840 build_lto/rtsram/lto.o
+ .bss.a16.ain_ring
+                0x0066d5e0     0x2000 build_lto/rtsram/lto.o
+ *(.bss .bss.*)
+ .bss.last.32   0x0066f5e0      0x100 build_lto/rtsram/lto.o
+ .bss.fx.3      0x0066f6e0      0x4b0 build_lto/rtsram/lto.o
+ .bss.rd_fn     0x0066fb90        0x4 build_lto/rtsram/lto.o
+ .bss.busy.lto_priv.2
+                0x0066fb94        0x1 build_lto/rtsram/lto.o
+ *fill*         0x0066fb95        0x3 
+ .bss.c.2       0x0066fb98      0x690 build_lto/rtsram/lto.o
+ .bss.rs        0x00670228       0x44 build_lto/rtsram/lto.o
+ .bss.cv        0x0067026c      0x28c build_lto/rtsram/lto.o
+ .bss.names.2   0x006704f8      0x600 build_lto/rtsram/lto.o
+ .bss.busy.lto_priv.1
+                0x00670af8        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00670af9        0x3 
+ .bss.rings     0x00670afc        0x4 build_lto/rtsram/lto.o
+ .bss.retired   0x00670b00       0x60 build_lto/rtsram/lto.o
+ .bss.bounce.lto_priv.0
+                0x00670b60        0x4 build_lto/rtsram/lto.o
+ .bss.smp_mem   0x00670b64      0x140 build_lto/rtsram/lto.o
+ .bss.code.2    0x00670ca4       0x40 build_lto/rtsram/lto.o
+ .bss.known.3   0x00670ce4        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00670ce5        0x3 
+ .bss.shown.0   0x00670ce8        0xe build_lto/rtsram/lto.o
+ *fill*         0x00670cf6        0x2 
+ .bss.gen.1     0x00670cf8        0x4 build_lto/rtsram/lto.o
+ .bss.was       0x00670cfc       0x40 build_lto/rtsram/lto.o
+ .bss.n_was     0x00670d3c        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00670d3d        0x3 
+ .bss.ci        0x00670d40        0x4 build_lto/rtsram/lto.o
+ .bss.ck        0x00670d44        0x4 build_lto/rtsram/lto.o
+ .bss.fav_t     0x00670d48        0x4 build_lto/rtsram/lto.o
+ .bss.fav_dirty
+                0x00670d4c        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00670d4d        0x3 
+ .bss.fav       0x00670d50      0x1a4 build_lto/rtsram/lto.o
+ .bss.w.1       0x00670ef4      0x27c build_lto/rtsram/lto.o
+ .bss.k.8       0x00671170       0x80 build_lto/rtsram/lto.o
+ .bss.kf.9      0x006711f0        0x4 build_lto/rtsram/lto.o
+ .bss.kl.10     0x006711f4        0x4 build_lto/rtsram/lto.o
+ .bss.ka.11     0x006711f8        0x4 build_lto/rtsram/lto.o
+ .bss.ks.12     0x006711fc        0x4 build_lto/rtsram/lto.o
+ .bss.t.13      0x00671200      0xdd0 build_lto/rtsram/lto.o
+ .bss.ss        0x00671fd0       0x20 build_lto/rtsram/lto.o
+ .bss.ow        0x00671ff0      0x27c build_lto/rtsram/lto.o
+ .bss.oh        0x0067226c       0x2c build_lto/rtsram/lto.o
+ .bss.ofr       0x00672298        0x4 build_lto/rtsram/lto.o
+ .bss.out.0     0x0067229c      0x400 build_lto/rtsram/lto.o
+ .bss.send.1    0x0067269c      0x400 build_lto/rtsram/lto.o
+ .bss.lr.2      0x00672a9c      0x400 build_lto/rtsram/lto.o
+ .bss.tr        0x00672e9c        0xc build_lto/rtsram/lto.o
+ .bss.task_h.lto_priv.0
+                0x00672ea8        0x4 build_lto/rtsram/lto.o
+ .bss.page      0x00672eac        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00672ead        0x3 
+ .bss.l.0       0x00672eb0       0x10 build_lto/rtsram/lto.o
+ .bss.inited.1  0x00672ec0        0x4 build_lto/rtsram/lto.o
+ .bss.b.9       0x00672ec4       0x1c build_lto/rtsram/lto.o
+ .bss.ctx       0x00672ee0        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00672ee1        0x3 
+ .bss.seen.31   0x00672ee4        0x4 build_lto/rtsram/lto.o
+ .bss.ev_none   0x00672ee8        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00672ee9        0x3 
+ .bss.mem.27    0x00672eec       0x14 build_lto/rtsram/lto.o
+ .bss.told.29   0x00672f00       0x14 build_lto/rtsram/lto.o
+ .bss.idle_t.30
+                0x00672f14       0x14 build_lto/rtsram/lto.o
+ .bss.sub.26    0x00672f28        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00672f29        0x3 
+ .bss.ctls      0x00672f2c       0x20 build_lto/rtsram/lto.o
+ .bss.last.25   0x00672f4c        0x4 build_lto/rtsram/lto.o
+ .bss.over.23   0x00672f50        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00672f51        0x3 
+ .bss.xr_seen   0x00672f54        0x4 build_lto/rtsram/lto.o
+ .bss.seen.24   0x00672f58        0x4 build_lto/rtsram/lto.o
+ .bss.nret      0x00672f5c        0x4 build_lto/rtsram/lto.o
+ .bss.b34_off   0x00672f60        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00672f61        0x3 
+ .bss.sbv       0x00672f64       0x90 build_lto/rtsram/lto.o
+ .bss.ch_at     0x00672ff4        0x4 build_lto/rtsram/lto.o
+ .bss.app_of.0  0x00672ff8        0xa build_lto/rtsram/lto.o
+ *fill*         0x00673002        0x2 
+ .bss.app_lab.1
+                0x00673004       0x58 build_lto/rtsram/lto.o
+ .bss.ids.2     0x0067305c        0xa build_lto/rtsram/lto.o
+ *fill*         0x00673066        0x2 
+ .bss.items.3   0x00673068       0x28 build_lto/rtsram/lto.o
+ .bss.hold.lto_priv.0
+                0x00673090        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00673091        0x3 
+ .bss.hold.lto_priv.1
+                0x00673094        0x1 build_lto/rtsram/lto.o
+ *fill*         0x00673095        0x3 
+ .bss.list_done
+                0x00673098        0x4 build_lto/rtsram/lto.o
+ .bss.br        0x0067309c     0x4800 build_lto/rtsram/lto.o
+ .bss.br_info   0x0067789c       0x16 build_lto/rtsram/lto.o
+ *fill*         0x006778b2        0x2 
+ .bss.pv_line   0x006778b4       0x16 build_lto/rtsram/lto.o
+ *fill*         0x006778ca        0x2 
+ .bss.br_marks  0x006778cc        0x4 build_lto/rtsram/lto.o
+ .bss.br_n      0x006778d0        0x4 build_lto/rtsram/lto.o
+ .bss.br_cwd    0x006778d4      0x100 build_lto/rtsram/lto.o
+ .bss.br_auto   0x006779d4        0x4 build_lto/rtsram/lto.o
+ .bss.br_max    0x006779d8        0x4 build_lto/rtsram/lto.o
+ .bss.pv_on     0x006779dc        0x4 build_lto/rtsram/lto.o
+ .bss.task_h.lto_priv.1
+                0x006779e0        0x4 build_lto/rtsram/lto.o
+ .bss.seq       0x006779e4        0x4 build_lto/rtsram/lto.o
+ .bss.jobs      0x006779e8      0x8a0 build_lto/rtsram/lto.o
+ .bss.pv_cut    0x00678288        0x4 build_lto/rtsram/lto.o
+ .bss.pv_t0     0x0067828c        0x4 build_lto/rtsram/lto.o
+ .bss.pv_smp    0x00678290       0xa4 build_lto/rtsram/lto.o
+ .bss.pv_rate   0x00678334        0x4 build_lto/rtsram/lto.o
+ .bss.pv_path   0x00678338      0x100 build_lto/rtsram/lto.o
+ .bss.pv_mem    0x00678438        0x4 build_lto/rtsram/lto.o
+ .bss.pv_saved  0x0067843c       0x60 build_lto/rtsram/lto.o
+ .bss.lost      0x0067849c      0x500 build_lto/rtsram/lto.o
+ .bss.smp       0x0067899c     0x3340 build_lto/rtsram/lto.o
+ .bss.names     0x0067bcdc      0xce8 build_lto/rtsram/lto.o
+ .bss.proj_foreign
+                0x0067c9c4        0x1 build_lto/rtsram/lto.o
+ *fill*         0x0067c9c5        0x3 
+ .bss.run_done  0x0067c9c8        0x4 build_lto/rtsram/lto.o
+ .bss.run_total
+                0x0067c9cc        0x4 build_lto/rtsram/lto.o
+ .bss.xr_count  0x0067c9d0        0x4 build_lto/rtsram/lto.o
+ .bss.pg_n      0x0067c9d4       0x2c build_lto/rtsram/lto.o
+ .bss.edit_snap
+                0x0067ca00        0x1 build_lto/rtsram/lto.o
+ *fill*         0x0067ca01        0x3 
+ .bss.mot_sh    0x0067ca04       0x10 build_lto/rtsram/lto.o
+ .bss.pat_undo_ok
+                0x0067ca14        0x4 build_lto/rtsram/lto.o
+ .bss.pat_undo  0x0067ca18       0x10 build_lto/rtsram/lto.o
+ .bss.w.0       0x0067ca28      0x27c build_lto/rtsram/lto.o
+ .bss.tk        0x0067cca4      0x2a0 build_lto/rtsram/lto.o
+ .bss.ts        0x0067cf44       0x10 build_lto/rtsram/lto.o
+ .bss.rec_bpm10
+                0x0067cf54        0x2 build_lto/rtsram/lto.o
+ *fill*         0x0067cf56        0x2 
+ .bss.rec_file  0x0067cf58       0x10 build_lto/rtsram/lto.o
+ .bss.rec_pad   0x0067cf68        0x1 build_lto/rtsram/lto.o
+ *fill*         0x0067cf69        0x3 
+ .bss.rec_buf   0x0067cf6c        0x4 build_lto/rtsram/lto.o
+ .bss.lp_undo   0x0067cf70        0x4 build_lto/rtsram/lto.o
+ .bss.lp_buf    0x0067cf74        0x4 build_lto/rtsram/lto.o
+ .bss.sb_frames
+                0x0067cf78        0x4 build_lto/rtsram/lto.o
+ .bss.sb_ring   0x0067cf7c        0x4 build_lto/rtsram/lto.o
+ .bss.rec_src   0x0067cf80        0x1 build_lto/rtsram/lto.o
+ *fill*         0x0067cf81        0x3 
+ .bss.live      0x0067cf84      0x234 build_lto/rtsram/lto.o
+ .bss.E.lto_priv.1
+                0x0067d1b8        0x4 build_lto/rtsram/lto.o
+ .bss.S         0x0067d1bc      0x604 build_lto/rtsram/lto.o
+ .bss.sess_file
+                0x0067d7c0       0x1c build_lto/rtsram/lto.o
+ .bss.fm        0x0067d7dc       0x28 build_lto/rtsram/lto.o
+ .bss.us_fn     0x0067d804        0x4 build_lto/rtsram/lto.o
+ .bss.pats      0x0067d808      0x500 build_lto/rtsram/lto.o
+ .bss.rq        0x0067dd08      0x300 build_lto/rtsram/lto.o
+ .bss.cq        0x0067e008      0x100 build_lto/rtsram/lto.o
+ .bss.pads      0x0067e108     0x1e00 build_lto/rtsram/lto.o
+ .bss.pl_ss_kick
+                0x0067ff08        0x4 build_lto/rtsram/lto.o
+ .bss.Fsid      0x0067ff0c        0x2 build_lto/rtsram/lto.o
+ *fill*         0x0067ff0e        0x2 
+ .bss.FatFs     0x0067ff10        0x4 build_lto/rtsram/lto.o
+ .bss.ffmtx     0x0067ff14        0x8 build_lto/rtsram/lto.o
+ .bss.ucHeap    0x0067ff1c    0x30000 build_lto/rtsram/lto.o
+ .bss.free_b    0x006aff1c        0x4 build_lto/rtsram/lto.o
+ .bss.head      0x006aff20       0x10 build_lto/rtsram/lto.o
+ .bss.tail      0x006aff30        0x4 build_lto/rtsram/lto.o
+ .bss.klog_uart_off
+                0x006aff34        0x4 build_lto/rtsram/lto.o
+ .bss.storage_gen
+                0x006aff38        0x4 build_lto/rtsram/lto.o
+ .bss.app_item_fn
+                0x006aff3c       0x10 build_lto/rtsram/lto.o
+ .bss.app_item_label
+                0x006aff4c       0x10 build_lto/rtsram/lto.o
+ .bss.app_items
+                0x006aff5c        0x4 build_lto/rtsram/lto.o
+ .bss.audio_codec_collapses
+                0x006aff60        0x4 build_lto/rtsram/lto.o
+ .bss.on.5      0x006aff64        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006aff65        0x3 
+ .bss.audio_input_rails
+                0x006aff68        0x4 build_lto/rtsram/lto.o
+ .bss.audio_input_twins
+                0x006aff6c        0x4 build_lto/rtsram/lto.o
+ .bss.t_last.6  0x006aff70        0x4 build_lto/rtsram/lto.o
+ .bss.r_seen.7  0x006aff74        0x4 build_lto/rtsram/lto.o
+ .bss.t_seen.8  0x006aff78        0x4 build_lto/rtsram/lto.o
+ .bss.tw.9      0x006aff7c        0xc build_lto/rtsram/lto.o
+ .bss.rw.10     0x006aff88        0xc build_lto/rtsram/lto.o
+ .bss.k.11      0x006aff94        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006aff95        0x3 
+ .bss.t_win.12  0x006aff98        0x4 build_lto/rtsram/lto.o
+ .bss.on.13     0x006aff9c        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006aff9d        0x3 
+ .bss.t0.14     0x006affa0        0x4 build_lto/rtsram/lto.o
+ .bss.audio_input_dead
+                0x006affa4        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006affa5        0x3 
+ .bss.audio_codec_sets
+                0x006affa8        0x4 build_lto/rtsram/lto.o
+ .bss.power_seen_up
+                0x006affac        0x4 build_lto/rtsram/lto.o
+ .bss.power_asking
+                0x006affb0        0x4 build_lto/rtsram/lto.o
+ .bss.power_down_at
+                0x006affb4        0x4 build_lto/rtsram/lto.o
+ .bss.shutdown_hook
+                0x006affb8        0x4 build_lto/rtsram/lto.o
+ .bss.storage_state
+                0x006affbc        0x4 build_lto/rtsram/lto.o
+ .bss.q_on      0x006affc0        0x4 build_lto/rtsram/lto.o
+ .bss.txq       0x006affc4      0x200 build_lto/rtsram/lto.o
+ .bss.q_w.lto_priv.1
+                0x006b01c4        0x4 build_lto/rtsram/lto.o
+ .bss.q_r.lto_priv.1
+                0x006b01c8        0x4 build_lto/rtsram/lto.o
+ .bss.dsp       0x006b01cc       0x90 build_lto/rtsram/lto.o
+ .bss.in_ctx    0x006b025c        0x4 build_lto/rtsram/lto.o
+ .bss.in_gate   0x006b0260        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006b0261        0x3 
+ .bss.in_lr     0x006b0264      0x200 build_lto/rtsram/lto.o
+ .bss.in_pk.lto_priv.0
+                0x006b0464      0x100 build_lto/rtsram/lto.o
+ .bss.in_h      0x006b0564      0x17c build_lto/rtsram/lto.o
+ .bss.in_odd    0x006b06e0        0x4 build_lto/rtsram/lto.o
+ .bss.in_rails  0x006b06e4        0x4 build_lto/rtsram/lto.o
+ .bss.in_twins  0x006b06e8        0x4 build_lto/rtsram/lto.o
+ .bss.audio_input_lost
+                0x006b06ec        0x4 build_lto/rtsram/lto.o
+ .bss.audio_input_over
+                0x006b06f0        0x4 build_lto/rtsram/lto.o
+ .bss.in_r      0x006b06f4        0x4 build_lto/rtsram/lto.o
+ .bss.audio_ret_resync
+                0x006b06f8        0x4 build_lto/rtsram/lto.o
+ .bss.audio_kicks
+                0x006b06fc        0x4 build_lto/rtsram/lto.o
+ .bss.trash.0   0x006b0700      0x200 build_lto/rtsram/lto.o
+ .bss.audio_send_unov
+                0x006b0900        0x4 build_lto/rtsram/lto.o
+ .bss.audio_txerr
+                0x006b0904        0x4 build_lto/rtsram/lto.o
+ .bss.audio_overloads
+                0x006b0908        0x4 build_lto/rtsram/lto.o
+ .bss.post.lto_priv.1
+                0x006b090c        0x4 build_lto/rtsram/lto.o
+ .bss.audio_ret_quiet
+                0x006b0910        0x4 build_lto/rtsram/lto.o
+ .bss.calib_g   0x006b0914        0x4 build_lto/rtsram/lto.o
+ .bss.audio_send_drop
+                0x006b0918        0x4 build_lto/rtsram/lto.o
+ .bss.calib_f0  0x006b091c        0x4 build_lto/rtsram/lto.o
+ .bss.running.lto_priv.1
+                0x006b0920        0x4 build_lto/rtsram/lto.o
+ .bss.t.3.lto_priv.1
+                0x006b0924        0x4 build_lto/rtsram/lto.o
+ .bss.bad.4     0x006b0928        0x4 build_lto/rtsram/lto.o
+ .bss.cyc_at    0x006b092c        0x2 build_lto/rtsram/lto.o
+ *fill*         0x006b092e        0x2 
+ .bss.audio_send_bench
+                0x006b0930        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006b0931        0x3 
+ .bss.b24       0x006b0934        0x4 build_lto/rtsram/lto.o
+ .bss.s0.0      0x006b0938      0x200 build_lto/rtsram/lto.o
+ .bss.mounted   0x006b0b38        0x4 build_lto/rtsram/lto.o
+ .bss.fatfs     0x006b0b3c      0x234 build_lto/rtsram/lto.o
+ .bss.n_writes  0x006b0d70        0x4 build_lto/rtsram/lto.o
+ .bss.wr_hi     0x006b0d74        0x4 build_lto/rtsram/lto.o
+ .bss.wr_lo     0x006b0d78        0x4 build_lto/rtsram/lto.o
+ .bss.on        0x006b0d7c        0x4 build_lto/rtsram/lto.o
+ .bss.wr_pre_logged
+                0x006b0d80        0x4 build_lto/rtsram/lto.o
+ .bss.sdh_ws    0x006b0d84       0x28 build_lto/rtsram/lto.o
+ .bss.sdh_rs    0x006b0dac        0x8 build_lto/rtsram/lto.o
+ .bss.rx_swap   0x006b0db4        0x4 build_lto/rtsram/lto.o
+ .bss.n_reads   0x006b0db8        0x4 build_lto/rtsram/lto.o
+ .bss.hs_on     0x006b0dbc        0x4 build_lto/rtsram/lto.o
+ .bss.sd        0x006b0dc0       0x1c build_lto/rtsram/lto.o
+ .bss.sdh       0x006b0ddc       0x3c build_lto/rtsram/lto.o
+ .bss.mtx.lto_priv.1
+                0x006b0e18        0x4 build_lto/rtsram/lto.o
+ .bss.fader_last_t
+                0x006b0e1c        0x4 build_lto/rtsram/lto.o
+ .bss.fader_lg  0x006b0e20        0x4 build_lto/rtsram/lto.o
+ .bss.fader_log_on
+                0x006b0e24        0x4 build_lto/rtsram/lto.o
+ .bss.fader_log_t
+                0x006b0e28       0x74 build_lto/rtsram/lto.o
+ .bss.fader_logged
+                0x006b0e9c       0x1d build_lto/rtsram/lto.o
+ *fill*         0x006b0eb9        0x3 
+ .bss.t.3.lto_priv.0
+                0x006b0ebc        0x4 build_lto/rtsram/lto.o
+ .bss.panel_led_gen
+                0x006b0ec0        0x4 build_lto/rtsram/lto.o
+ .bss.led_mode  0x006b0ec4        0xe build_lto/rtsram/lto.o
+ *fill*         0x006b0ed2        0x2 
+ .bss.st_flushes
+                0x006b0ed4        0x4 build_lto/rtsram/lto.o
+ .bss.st_chunks
+                0x006b0ed8        0x4 build_lto/rtsram/lto.o
+ .bss.eng_hold  0x006b0edc        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006b0edd        0x3 
+ .bss.qspi_irqs
+                0x006b0ee0        0x4 build_lto/rtsram/lto.o
+ .bss.led_word  0x006b0ee4        0x4 build_lto/rtsram/lto.o
+ .bss.rt_names  0x006b0ee8       0x40 build_lto/rtsram/lto.o
+ .bss.running.lto_priv.0
+                0x006b0f28        0x4 build_lto/rtsram/lto.o
+ .bss.q         0x006b0f2c      0x140 build_lto/rtsram/lto.o
+ .bss.dmac_err  0x006b106c        0x4 build_lto/rtsram/lto.o
+ .bss.last.0    0x006b1070        0x4 build_lto/rtsram/lto.o
+ .bss.mtx.lto_priv.0
+                0x006b1074        0x4 build_lto/rtsram/lto.o
+ .bss.q_r.lto_priv.0
+                0x006b1078        0x4 build_lto/rtsram/lto.o
+ .bss.q_w.lto_priv.0
+                0x006b107c        0x4 build_lto/rtsram/lto.o
+ .bss.t_issued  0x006b1080        0x4 build_lto/rtsram/lto.o
+ .bss.t_done    0x006b1084        0x4 build_lto/rtsram/lto.o
+ .bss.dmac_on   0x006b1088        0x4 build_lto/rtsram/lto.o
+ .bss.eng_start
+                0x006b108c        0x4 build_lto/rtsram/lto.o
+ .bss.eng_busy  0x006b1090        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006b1091        0x3 
+ .bss.async_on  0x006b1094        0x4 build_lto/rtsram/lto.o
+ .bss.dirty     0x006b1098        0x4 build_lto/rtsram/lto.o
+ .bss.shadow_ok
+                0x006b109c        0x4 build_lto/rtsram/lto.o
+ .bss.mtx.lto_priv.2
+                0x006b10a0        0x4 build_lto/rtsram/lto.o
+ .bss.gap       0x006b10a4        0x4 build_lto/rtsram/lto.o
+ .bss.top       0x006b10a8        0x4 build_lto/rtsram/lto.o
+ .bss.app_entry
+                0x006b10ac        0x4 build_lto/rtsram/lto.o
+ .bss.rt_started
+                0x006b10b0        0x1 build_lto/rtsram/lto.o
+ *fill*         0x006b10b1        0x3 
+ .bss.boot_by   0x006b10b4        0x4 build_lto/rtsram/lto.o
+ *(COMMON)
+                0x006b10b8                        . = ALIGN (0x4)
+                0x006b10b8                        _bss_end = .
+
+.stack          0x006b10b8     0x2008
+                0x006b10c0                        . = ALIGN (0x10)
+ *fill*         0x006b10b8        0x8 
+                0x006b10c0                        _stack_bottom = .
+                0x006b30c0                        . = (. + 0x2000)
+ *fill*         0x006b10c0     0x2000 
+                0x006b30c0                        _stack_top = .
+                0x006b30c0                        _end = .
+
+.sram1          0xa0010000     0x6ec0 dirección de carga 0x00659ee8
+                0xa0010000                        _sram1_start = .
+ *(.sram1.bss .sram1.bss.*)
+ .sram1.bss.c4  0xa0010000      0x260 build_lto/rtsram/lto.o
+ .sram1.bss.c1  0xa0010260      0x600 build_lto/rtsram/lto.o
+ .sram1.bss.c3  0xa0010860     0x14c2 build_lto/rtsram/lto.o
+ *fill*         0xa0011d22        0xe 
+ .sram1.bss.c5  0xa0011d30       0x28 build_lto/rtsram/lto.o
+ *fill*         0xa0011d58        0x8 
+ .sram1.bss.c2  0xa0011d60     0x1400 build_lto/rtsram/lto.o
+ .sram1.bss.c0  0xa0013160     0x1b00 build_lto/rtsram/lto.o
+ .sram1.bss.c45
+                0xa0014c60      0x200 build_lto/rtsram/lto.o
+ .sram1.bss.c38
+                0xa0014e60      0x440 build_lto/rtsram/lto.o
+ .sram1.bss.c24
+                0xa00152a0     0x1000 build_lto/rtsram/lto.o
+ .sram1.bss.c10
+                0xa00162a0      0x820 build_lto/rtsram/lto.o
+ .sram1.bss.c16
+                0xa0016ac0      0x400 build_lto/rtsram/lto.o
+                0xa0016ec0                        . = ALIGN (0x4)
+                0xa0016ec0                        _rtz_sram1_start = .
+ *(.rtz.sram1 .rtz.sram1.*)
+                0xa0016ec0                        . = ALIGN (0x4)
+                0xa0016ec0                        _rtz_sram1_end = .
+                0xa0016ec0                        . = ALIGN (0x10)
+                0xa0016ec0                        _sram1_end = .
+                0x00000001                        ASSERT ((_sram1_end <= 0xa0017000), SRAM1 DMA area overflow)
+
+.sram1m         0xa0017000      0xfe0 dirección de carga 0x00660ee8
+ *(.sram1m.bss .sram1m.bss.*)
+ .sram1m.bss.c0
+                0xa0017000      0xfe0 build_lto/rtsram/lto.o
+                0xa0017fe0                        . = ALIGN (0x4)
+                0xa0017fe0                        _rtz_sram1m_start = .
+ *(.rtz.sram1m .rtz.sram1m.*)
+                0xa0017fe0                        . = ALIGN (0x4)
+                0xa0017fe0                        _rtz_sram1m_end = .
+                0xa0017fe0                        _sram1m_end = .
+                0x00000001                        ASSERT ((_sram1m_end <= 0xa0017ff0), SRAM1 middle area (4 KB) overflow)
+
+.sram1hi        0xa0018000     0x4c90 dirección de carga 0x00661ee8
+ *(.sram1hi.bss .sram1hi.bss.*)
+ .sram1hi.bss.c42
+                0xa0018000      0x200 build_lto/rtsram/lto.o
+ .sram1hi.bss.c8
+                0xa0018200      0xc00 build_lto/rtsram/lto.o
+ .sram1hi.bss.c11
+                0xa0018e00      0x400 build_lto/rtsram/lto.o
+ .sram1hi.bss.c1
+                0xa0019200      0xfc0 build_lto/rtsram/lto.o
+ .sram1hi.bss.c7
+                0xa001a1c0      0x200 build_lto/rtsram/lto.o
+ .sram1hi.bss.c4
+                0xa001a3c0      0x400 build_lto/rtsram/lto.o
+ .sram1hi.bss.c3
+                0xa001a7c0     0x2000 build_lto/rtsram/lto.o
+                0xa001c7c0                        . = ALIGN (0x4)
+                0xa001c7c0                        _rtz_sram1hi_start = .
+ *(.rtz.sram1hi .rtz.sram1hi.*)
+ .rtz.sram1hi.rt_used
+                0xa001c7c0        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.rt_tpool
+                0xa001c7c4       0x78 build_lto/rtsram/lto.o
+ .rtz.sram1hi.rt_tpool_n
+                0xa001c83c        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.t.28
+                0xa001c840       0x14 build_lto/rtsram/lto.o
+ .rtz.sram1hi.row.1
+                0xa001c854        0x1 build_lto/rtsram/lto.o
+ *fill*         0xa001c855        0x3 
+ .rtz.sram1hi.audio_tcb
+                0xa001c858       0x78 build_lto/rtsram/lto.o
+ .rtz.sram1hi.r_idx
+                0xa001c8d0        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.r_on
+                0xa001c8d4        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.wd_t0
+                0xa001c8d8        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.wd_irqs
+                0xa001c8dc        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.hw
+                0xa001c8e0        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.post_ctx
+                0xa001c8e4        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.frames_total
+                0xa001c8e8        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.ret_gain
+                0xa001c8ec        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.calib
+                0xa001c8f0        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.render_ctx
+                0xa001c8f4        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.render
+                0xa001c8f8        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.in_fn
+                0xa001c8fc        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.send_park
+                0xa001c900        0x1 build_lto/rtsram/lto.o
+ .rtz.sram1hi.s_zmux
+                0xa001c901        0x1 build_lto/rtsram/lto.o
+ *fill*         0xa001c902        0x2 
+ .rtz.sram1hi.send_mux
+                0xa001c904        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.jog_posted
+                0xa001c908        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.panel_jog_cnt
+                0xa001c90c        0x4 build_lto/rtsram/lto.o
+                0xa001c90c                panel_jog_cnt
+ .rtz.sram1hi.led_mask
+                0xa001c910        0x2 build_lto/rtsram/lto.o
+ *fill*         0xa001c912        0x2 
+ .rtz.sram1hi.keys_stable
+                0xa001c914        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.keys_prev
+                0xa001c918        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.adc_rounds
+                0xa001c91c        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.panel_fader_gen
+                0xa001c920        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.fader7
+                0xa001c924       0x1d build_lto/rtsram/lto.o
+ *fill*         0xa001c941        0x1 
+ .rtz.sram1hi.fader_f
+                0xa001c942       0x3a build_lto/rtsram/lto.o
+ .rtz.sram1hi.fader_raw
+                0xa001c97c       0x3a build_lto/rtsram/lto.o
+ *fill*         0xa001c9b6        0x2 
+ .rtz.sram1hi.rep_t
+                0xa001c9b8        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.scans
+                0xa001c9bc        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.adc_late
+                0xa001c9c0        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.row_t
+                0xa001c9c4        0x2 build_lto/rtsram/lto.o
+ *fill*         0xa001c9c6        0x2 
+ .rtz.sram1hi.dwell.2
+                0xa001c9c8        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.led_fast
+                0xa001c9cc        0x2 build_lto/rtsram/lto.o
+ .rtz.sram1hi.led_slow
+                0xa001c9ce        0x2 build_lto/rtsram/lto.o
+ .rtz.sram1hi.led_on
+                0xa001c9d0        0x2 build_lto/rtsram/lto.o
+ .rtz.sram1hi.ev_new
+                0xa001c9d2        0x1 build_lto/rtsram/lto.o
+ *fill*         0xa001c9d3        0x1 
+ .rtz.sram1hi.evbuf
+                0xa001c9d4       0x80 build_lto/rtsram/lto.o
+ .rtz.sram1hi.ev_r
+                0xa001ca54        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.ev_w
+                0xa001ca58        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.adc_state
+                0xa001ca5c        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.row
+                0xa001ca60        0x4 build_lto/rtsram/lto.o
+ .rtz.sram1hi.foot
+                0xa001ca64        0xc build_lto/rtsram/lto.o
+ .rtz.sram1hi.pwr
+                0xa001ca70        0xc build_lto/rtsram/lto.o
+ .rtz.sram1hi.panel_jog_st
+                0xa001ca7c        0xc build_lto/rtsram/lto.o
+                0xa001ca7c                panel_jog_st
+ .rtz.sram1hi.evs
+                0xa001ca88        0xc build_lto/rtsram/lto.o
+ .rtz.sram1hi.panel_on
+                0xa001ca94        0x1 build_lto/rtsram/lto.o
+                0xa001ca94                panel_on
+ *fill*         0xa001ca95        0x3 
+ .rtz.sram1hi.app_tcb
+                0xa001ca98       0x78 build_lto/rtsram/lto.o
+ .rtz.sram1hi.rt_kstack
+                0xa001cb10      0x180 build_lto/rtsram/lto.o
+                0xa001cb10                rt_kstack
+                0xa001cc90                        . = ALIGN (0x4)
+                0xa001cc90                        _rtz_sram1hi_end = .
+                0xa001cc90                        . = ALIGN (0x10)
+                0xa001cc90                        _sram1hi_end = .
+                0x00000001                        ASSERT ((_sram1hi_end <= 0xa001d000), SRAM1 high area overflow)
+
+.sram1x         0xa001d000     0x2ee0 dirección de carga 0x00651ec0
+                0xa001d000                        _sram1x_start = .
+ *(.sram1.text .sram1.text.*)
+ .sram1.text    0xa001d000     0x27c0 build_lto/rtsram/lto.o
+ .sram1.text.rt.panel_tick
+                0xa001f7c0      0x69c build_lto/rtsram/lto.o
+                0xa001f7c0                panel_tick
+ .sram1.text.rt.rt_sem_give_slow
+                0xa001fe5c       0x82 build_lto/rtsram/lto.o
+                0xa001fe5c                rt_sem_give_slow
+ *(.sram1.data .sram1.data.*)
+                0xa001fee0                        . = ALIGN (0x4)
+ *fill*         0xa001fede        0x2 
+                0xa001fee0                        _sram1x_end = .
+                0x00651ec0                        _sram1x_load = LOADADDR (.sram1x)
+                0x00000001                        ASSERT ((_sram1x_end <= 0xa0020000), SRAM1 top (12 KB) overflow)
+
+/DISCARD/
+ *(.comment)
+ *(.note*)
+ *(.eh_frame*)
+ *(.debug*)
+LOAD build_lto/rtsram/lto.o
+LOAD build_lto/rtsram/k_src_start.o
+LOAD build_lto/rtsram/k_rtos_rt_cf.o
+LOAD build_lto/k/src/dsp_blobs.o
+LOAD build_lto/k/dsplib/fltemac_cf_sram.o
+LOAD build_lto/k/dsplib/mixspan_cf.o
+OUTPUT(build_lto/pl.elf elf32-m68k)

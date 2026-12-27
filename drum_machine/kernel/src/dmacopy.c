@@ -92,7 +92,7 @@ __attribute__((interrupt_handler)) void dma_copy_isr(void)
 
 void dma_copy_init(void)
 {
-    volatile uint32_t *vbr = (volatile uint32_t *)KERNEL_BASE;
+    volatile uint32_t *vbr = kernel_vbr;
     if (dmac_on)
         return;
     DCR_DMA(DMAC_CH) = 0;

@@ -10,6 +10,10 @@
  * Integer only (no FPU, no 64-bit math on the unit): samples at 24-bit
  * split in two 12-bit halves, Q15 kernel, exact rational time steps (no
  * drift).  Loop points are scaled to the new rate.
+ * (k2.4) The usual rates have few phases (48 kHz: 147): their rows of taps
+ * are made once and each frame is two dot products on the EMAC (rsdot.h),
+ * bit for bit the frame the kernel's loop makes; that loop is left for a
+ * rate with too many phases, a very short file or no memory.
  *
  * Bits / channels: drums.ini import_16bit (system menu "Import 16-bit"):
  *   0 OFF     only the rate changes: 8 / 16-bit stay 16-bit, 24-bit stays
@@ -30,6 +34,9 @@
 #include "files.h"
 #include "wav.h"
 #include "dmio.h"
+#include "rstab.h"
+#include "rsdot.h"
+#include "cfint.h"
 
 int dm_import_16 = 0;
 uint32_t dm_conv_ms, dm_conv_io_ms;     /* wall time of the last conversion, of it in card I/O */
@@ -37,16 +44,13 @@ static uint32_t io_us;
 uint32_t dm_us(void);
 
 #define RS_FO   44100                   /* the engine's rate */
-#define RS_NZ   32
-#define RS_NPC  128
-#define RS_N    (RS_NZ * RS_NPC)
 #define RS_W    1024                    /* window: input frames per channel */
-extern const int16_t rs_kernel[RS_N + 1];
 
 /* the inner loops read these: on-chip SRAM1 on the unit (no data cache,
  * SDRAM ~25 cycles a load), shared by all conversions (dm_lock) */
-static int16_t kt[RS_N + 1] DM_SRAM1_BSS;
-static int16_t wh[2][RS_W] DM_SRAM1_BSS, wl[2][RS_W] DM_SRAM1_BSS;
+static int16_t kt[RS_N + 1] DM_SRAM1_BSS __attribute__((aligned(16)));    /* the kernel, or the frame's row of taps */
+static uint32_t wh[RS_W] DM_SRAM1_BSS, wl[RS_W] DM_SRAM1_BSS;             /* L in the upper half, R in the lower */
+#define RS_TAB  (128u * 1024u)          /* the rows' memory at most */
 
 struct plan { int conv, rs, och, obits; uint32_t frames, ls, le; };
 
@@ -251,13 +255,12 @@ struct rs {
 static void rs_load(struct rs *r, int32_t upto)    /* window covers frames .. upto */
 {
     while (r->wb + r->wn <= upto) {
-        int32_t room = RS_W - r->wn, n = 0, i, c;
+        int32_t room = RS_W - r->wn, n = 0, i;
         if (room <= 0) return;
         if (r->next < 0 || r->next >= (int32_t)r->wi->frames) {
             n = r->next < 0 ? -r->next : room;     /* silence */
             if (n > room) n = room;
-            for (i = 0; i < n; i++)
-                for (c = 0; c < r->och; c++) { wh[c][r->wn + i] = 0; wl[c][r->wn + i] = 0; }
+            for (i = 0; i < n; i++) wh[r->wn + i] = wl[r->wn + i] = 0;
         } else {
             int32_t want = (int32_t)r->wi->frames - r->next, got;
             if (want > room) want = room;
@@ -268,12 +271,12 @@ static void rs_load(struct rs *r, int32_t upto)    /* window covers frames .. up
                 r->next = (int32_t)r->wi->frames;
                 continue;
             }
-            for (i = 0; i < n; i++)
-                for (c = 0; c < r->och; c++) {
-                    int32_t x = frame_val(r->in + i * r->wi->block, r->wi, r->och, c);
-                    wh[c][r->wn + i] = (int16_t)(x >> 12);
-                    wl[c][r->wn + i] = (int16_t)(x & 0xfff);
-                }
+            for (i = 0; i < n; i++) {
+                const uint8_t *p = r->in + i * r->wi->block;
+                int32_t x = frame_val(p, r->wi, r->och, 0), y = r->och == 2 ? frame_val(p, r->wi, 2, 1) : 0;
+                wh[r->wn + i] = (uint32_t)(x >> 12) << 16 | ((uint32_t)(y >> 12) & 0xffff);
+                wl[r->wn + i] = ((uint32_t)x & 0xfff) << 16 | ((uint32_t)y & 0xfff);
+            }
         }
         r->wn += n;
         r->next += n;
@@ -285,16 +288,21 @@ static void rs_need(struct rs *r, int32_t lo, int32_t hi)
 {
     if (hi < r->wb + r->wn) return;
     if (lo > r->wb) {
-        int32_t drop = lo - r->wb, c;
+        int32_t drop = lo - r->wb;
         if (drop > r->wn) drop = r->wn;
-        for (c = 0; c < r->och; c++) {
-            memmove(wh[c], wh[c] + drop, (size_t)(r->wn - drop) * 2);
-            memmove(wl[c], wl[c] + drop, (size_t)(r->wn - drop) * 2);
-        }
+        memmove(wh, wh + drop, (size_t)(r->wn - drop) * 4);
+        memmove(wl, wl + drop, (size_t)(r->wn - drop) * 4);
         r->wb += drop;
         r->wn -= drop;
     }
     rs_load(r, hi);
+}
+
+/* the coefficient at kernel position p, Q16 */
+static inline int32_t rs_co(const int16_t *t, uint32_t p)
+{
+    uint32_t k = p >> 16;
+    return t[k] + (((t[k + 1] - t[k]) * (int32_t)((p >> 1) & 0x7fff)) >> 15);
 }
 
 /* one output frame: taps left of the point (j = j0, j0-1, ...) at kernel
@@ -305,18 +313,33 @@ __attribute__((noinline)) static void rs_taps(int och, int32_t j0, uint32_t p0, 
     uint32_t p;
     int32_t j, h0 = 0, l0 = 0, h1 = 0, l1 = 0;
     for (p = p0, j = j0; (p >> 16) < RS_N; p += hs, j--) {
-        uint32_t k = p >> 16;
-        int32_t co = kt[k] + (((kt[k + 1] - kt[k]) * (int32_t)((p >> 1) & 0x7fff)) >> 15);
-        h0 += wh[0][j] * co; l0 += wl[0][j] * co;
-        if (och == 2) { h1 += wh[1][j] * co; l1 += wl[1][j] * co; }
+        int32_t co = rs_co(kt, p);
+        h0 += ((int32_t)wh[j] >> 16) * co; l0 += ((int32_t)wl[j] >> 16) * co;
+        if (och == 2) { h1 += (int16_t)wh[j] * co; l1 += (int16_t)wl[j] * co; }
     }
     for (p = hs - p0, j = j0 + 1; (p >> 16) < RS_N; p += hs, j++) {
-        uint32_t k = p >> 16;
-        int32_t co = kt[k] + (((kt[k + 1] - kt[k]) * (int32_t)((p >> 1) & 0x7fff)) >> 15);
-        h0 += wh[0][j] * co; l0 += wl[0][j] * co;
-        if (och == 2) { h1 += wh[1][j] * co; l1 += wl[1][j] * co; }
+        int32_t co = rs_co(kt, p);
+        h0 += ((int32_t)wh[j] >> 16) * co; l0 += ((int32_t)wl[j] >> 16) * co;
+        if (och == 2) { h1 += (int16_t)wh[j] * co; l1 += (int16_t)wl[j] * co; }
     }
     acc_h[0] = h0; acc_l[0] = l0; acc_h[1] = h1; acc_l[1] = l1;
+}
+
+/* the same frames' taps as rows, one a phase: st taps, the point between nl - 1 and nl.  mem: what to free */
+static int16_t *rs_rows(uint32_t P, uint32_t g, uint32_t hs, uint32_t nl, uint32_t st, void **mem)
+{
+    int16_t *t, *row;
+    uint32_t k, p, i;
+    *mem = 0;
+    if (P > RS_TAB / 2 / st || !(*mem = dm_alloc(P * st * 2 + 16))) return 0;
+    t = (int16_t *)(((uintptr_t)*mem + 15) & ~(uintptr_t)15);
+    memset(t, 0, P * st * 2);
+    for (k = 0, row = t; k < P; k++, row += st) {
+        uint32_t p0 = muldiv(k * g, hs, RS_FO);
+        for (p = p0, i = nl; (p >> 16) < RS_N; p += hs) row[--i] = (int16_t)rs_co(rs_kernel, p);
+        for (p = hs - p0, i = nl; (p >> 16) < RS_N; p += hs) row[i++] = (int16_t)rs_co(rs_kernel, p);
+    }
+    return t;
 }
 
 static int resample(dmfile *a, const struct wav_info *wi, const struct plan *pl, struct out *o,
@@ -325,15 +348,22 @@ static int resample(dmfile *a, const struct wav_info *wi, const struct plan *pl,
     struct rs r;
     uint32_t fi = wi->rate, fo = RS_FO, hs, rho = 32768, rem = 0, n;
     int32_t idx = 0, L;
+    uint32_t g = fi, b = fo, ph = 0, last = ~0u, nl, st;
+    int16_t *tab = 0;
+    void *mem = 0;
     int c;
-    memcpy(kt, rs_kernel, sizeof kt);
+    while (b) { uint32_t t = g % b; g = b; b = t; }          /* phases: fo / gcd */
     if (fi > fo) {                          /* down: stretch the kernel, scale by fo / fi */
         hs = muldiv((uint32_t)fo * RS_NPC, 65536, fi);
         rho = muldiv(fo, 32768, fi);
     } else {
         hs = (uint32_t)RS_NPC << 16;
     }
-    L = (int32_t)(((uint32_t)RS_N << 16) / hs) + 2;      /* taps each side */
+    nl = (((uint32_t)RS_N << 16) + hs - 1) / hs;         /* taps each side at most */
+    st = (2 * nl + 7) & ~7u;
+    if (pl->frames > 4 * (fo / g)) tab = rs_rows(fo / g, g, hs, nl, st, &mem);
+    if (!tab) memcpy(kt, rs_kernel, sizeof kt);
+    L = (int32_t)nl + 9;                                 /* (a row's zeros past its last tap: inside the window) */
     memset(&r, 0, sizeof r);
     r.f = a;
     r.wi = wi;
@@ -344,7 +374,13 @@ static int resample(dmfile *a, const struct wav_info *wi, const struct plan *pl,
     for (n = 0; n < pl->frames && !o->err; n++) {
         int32_t ah[2], al[2];
         rs_need(&r, idx - L, idx + 1 + L);
-        rs_taps(pl->och, idx - r.wb, muldiv(rem, hs, fo), hs, ah, al);
+        if (tab) {
+            const uint32_t at = (uint32_t)(idx - r.wb) - (nl - 1);
+            if (ph != last) cf_lines(kt, tab + ph * st, st >> 3), last = ph;
+            rs_dot(wh + at, kt, st, &ah[0], &ah[1]);
+            rs_dot(wl + at, kt, st, &al[0], &al[1]);
+        } else
+            rs_taps(pl->och, idx - r.wb, muldiv(rem, hs, fo), hs, ah, al);
         for (c = 0; c < pl->och; c++) {
             int32_t v = (ah[c] >> 3) + ((al[c] + ((ah[c] & 7) << 12)) >> 15);
             if (rho != 32768) v = (v >> 15) * (int32_t)rho + (((v & 0x7fff) * (int32_t)rho) >> 15);
@@ -354,11 +390,16 @@ static int resample(dmfile *a, const struct wav_info *wi, const struct plan *pl,
         }
         rem += fi;
         while (rem >= fo) { rem -= fo; idx++; }
+        if (tab) {                          /* rem / g, a phase */
+            ph += fi / g;
+            while (ph >= fo / g) ph -= fo / g;
+        }
         if ((n & 4095) == 0) {
             if (done_out) *done_out = wi->data_off + (uint32_t)(idx > 0 ? idx : 0) * wi->block;
             if (show) dm_progress(what, n, pl->frames);
         }
     }
+    if (mem) dm_free(mem);
     return o->err ? -1 : 0;
 }
 

@@ -42,11 +42,16 @@ static unsigned long scan(void)
  * (not touched by the flash loader or the stock early init):
  *   "UPDT": boot the stock firmware and answer the UPDATE combo query (mode 2)
  *           with "held" once -> stock UPDATE MODE;
- *   "STCK": boot the stock firmware normally (menu "Reiniciar (TASCAM)").
+ *   "STCK": boot the stock firmware normally (menu "Reiniciar (TASCAM)");
+ *   "LNCH": (kernel 2.4) start the flash's kernel, the launcher, whatever keys are down (menu "Programs (SD)").
+ * And the answer, for the kernel (kernel.h BOOT_BY): "BACK" after "LNCH", cleared in any other case.
  */
 #define KREQ        ((volatile unsigned long *)0x007ffff0)
 #define KREQ_UPDATE 0x55504454UL          /* "UPDT" */
 #define KREQ_STOCK  0x5354434bUL          /* "STCK" */
+#define KREQ_LAUNCH 0x4c4e4348UL          /* "LNCH" */
+#define KRES        ((volatile unsigned long *)0x007ffff8)
+#define KRES_BACK   0x4241434bUL          /* "BACK" */
 
 static int kreq_is(unsigned long v)
 {
@@ -74,6 +79,16 @@ int kboot_update_requested(void)
  */
 void kboot_check(void)
 {
+    KRES[0] = 0;
+    KRES[1] = 0;
+    if (kreq_is(KREQ_LAUNCH)) {
+        KREQ[0] = 0;                /* once: the next reset goes by the keys */
+        KREQ[1] = 0;
+        KRES[0] = KRES_BACK;
+        KRES[1] = ~KRES_BACK;
+        kboot_launch();             /* returns only if the payload checksum is bad */
+        return;
+    }
     if (kreq_is(KREQ_UPDATE))
         return;                     /* consumed later by the mode 2 query */
     if (kreq_is(KREQ_STOCK)) {

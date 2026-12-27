@@ -73,7 +73,7 @@ __attribute__((interrupt_handler)) void dspfx_uart_isr(void)
 
 static void q_init(void)
 {
-    volatile uint32_t *vbr = (volatile uint32_t *)KERNEL_BASE;
+    volatile uint32_t *vbr = kernel_vbr;
     if (q_on)
         return;
     q_r = q_w = 0;
@@ -455,7 +455,7 @@ void dspfx_stats(char *b, size_t n)
     uint32_t busy = s[FXS_BUSY], tk = s[FXS_TICKS], pm = tk ? busy * 1000 / tk : 0;
     snprintf(b, n,
              " | fx %s %.4s d%u m%u st%u L%u.%u%% mx%uus ov%u un%u in%u out%u c%u/%u ld%u/%u f%u pool%u gap%uus@%u fr%u held%u tu%u@%u cn%u stl%u x%08x@%08x rx%u/%u"
-             " | snd i%u u%u d%u x%u sr%u rr%u st%u lat%d",
+             " | snd i%u u%u d%u x%u sr%u rr%u st%u rq%u lat%d",
              dspfx.up ? "up" : "DOWN", (const char *)&s[FXS_NAME], (unsigned)((s[FXS_STATE] >> 8) & 0xff),
              (unsigned)((s[FXS_STATE] >> 1) & 3), (unsigned)dspfx.st_n, (unsigned)(pm / 10), (unsigned)(pm % 10),
              (unsigned)(s[FXS_MAXBUSY] * 432 / 100), (unsigned)s[FXS_OVR], (unsigned)s[FXS_UND],
@@ -467,5 +467,6 @@ void dspfx_stats(char *b, size_t n)
              (unsigned)s[FXS_UNDIO], (unsigned)(s[FXS_HELD] >> 24), (unsigned)s[FXS_CANARY], (unsigned)(s[FXS_STALL] & 0xffff), (unsigned)s[FXS_EXCFMT], (unsigned)s[FXS_EXCPC],
              (unsigned)dspfx.rx_bytes, (unsigned)dspfx.rx_bad,
              (unsigned)audio_send_irqs, (unsigned)audio_send_under, (unsigned)audio_send_drop,
-             (unsigned)audio_send_unov, (unsigned)audio_send_resync, (unsigned)audio_ret_resync, (unsigned)audio_send_storm, (int)dspfx.lat);
+             (unsigned)audio_send_unov, (unsigned)audio_send_resync, (unsigned)audio_ret_resync, (unsigned)audio_send_storm,
+             (unsigned)audio_ret_quiet, (int)dspfx.lat);
 }

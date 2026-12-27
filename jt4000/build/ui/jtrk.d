@@ -8,7 +8,7 @@ build/ui/jtrk.o: ui/jtrk.c ../drum_machine/kernel/include/libc/stdio.h \
  ../drum_machine/kernel/include/sys.h \
  ../drum_machine/kernel/include/audio.h \
  ../drum_machine/kernel/include/kfile.h core/jt.h ../tracker/tracker.h \
- ui/jtrk.h
+ ui/jtrk.h ../drum_machine/kernel/dsplib/silence.h
 ../drum_machine/kernel/include/libc/stdio.h:
 ../drum_machine/kernel/include/libc/string.h:
 ../drum_machine/kernel/include/kernel.h:
@@ -22,3 +22,4 @@ build/ui/jtrk.o: ui/jtrk.c ../drum_machine/kernel/include/libc/stdio.h \
 core/jt.h:
 ../tracker/tracker.h:
 ui/jtrk.h:
+../drum_machine/kernel/dsplib/silence.h:

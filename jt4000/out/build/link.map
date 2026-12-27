@@ -34,37 +34,41 @@ Guión del enlazador y mapa de memoria
                 0x00095810                kboot_entry
                 0x00095844                kboot_launch
 
-.payload2       0x000958b8    0x3881c
+.payload2       0x000958b8    0x37d70
  kboot__kboot.o(.ext.payload)
- .ext.payload   0x000958b8    0x3881c kboot__kboot.o
+ .ext.payload   0x000958b8    0x37d70 kboot__kboot.o
                 0x000958b8                kernel_payload
 
-.o3             0x000ce0d4       0xc4
+.o3             0x000cd628       0xc4
  kboot__keyscan.o(.text.scan)
- .text.scan     0x000ce0d4       0xc4 kboot__keyscan.o
+ .text.scan     0x000cd628       0xc4 kboot__keyscan.o
 
-.o4             0x000ce198       0x30
+.o4             0x000cd6ec       0x22
+ kboot__keyscan.o(.text.kreq_is)
+ .text.kreq_is  0x000cd6ec       0x22 kboot__keyscan.o
+
+.o5             0x000cd70e       0x20
  kboot__keyscan.o(.text.kboot_update_requested)
  .text.kboot_update_requested
-                0x000ce198       0x30 kboot__keyscan.o
-                0x000ce198                kboot_update_requested
+                0x000cd70e       0x20 kboot__keyscan.o
+                0x000cd70e                kboot_update_requested
 
-.o5             0x000ce1c8       0x64
+.o6             0x000cd72e       0x8e
  kboot__keyscan.o(.text.kboot_check)
  .text.kboot_check
-                0x000ce1c8       0x64 kboot__keyscan.o
-                0x000ce1c8                kboot_check
+                0x000cd72e       0x8e kboot__keyscan.o
+                0x000cd72e                kboot_check
 
-.o6             0x000ce22c       0x10
+.o7             0x000cd7bc       0x10
  kboot__keyscan.o(.rodata.colmask.0)
  .rodata.colmask.0
-                0x000ce22c       0x10 kboot__keyscan.o
+                0x000cd7bc       0x10 kboot__keyscan.o
 
-.o7             0x000ce23c       0xa4
+.o8             0x000cd7cc       0xa4
  kboot__unlz.o(.text.kboot_unlz)
  .text.kboot_unlz
-                0x000ce23c       0xa4 kboot__unlz.o
-                0x000ce23c                kboot_unlz
+                0x000cd7cc       0xa4 kboot__unlz.o
+                0x000cd7cc                kboot_unlz
 
 /DISCARD/
  *(.comment)

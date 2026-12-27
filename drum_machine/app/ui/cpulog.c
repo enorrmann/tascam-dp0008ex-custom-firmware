@@ -51,6 +51,7 @@
 #include "ff.h"
 #include "semphr.h"
 
+#ifdef DM_TEST                              /* (k1.61) the task states (configUSE_TRACE_FACILITY): test builds only */
 #define NT       16
 #define BUF      8192
 
@@ -125,6 +126,7 @@ static void line(uint32_t el)
         char fx[200];
         dspfx_stats(fx, sizeof fx);
         put("%s", fx);
+        put(" | hp%u", (unsigned)((xPortGetHeapSize() - xPortGetMinimumEverFreeHeapSize()) >> 10));   /* (k2.1) heap peak, KB */
         put(" | ui %c ev%u dr%u drw%u lcd%u pg%u ctl%u sav%u\r\n", "hts"[app_where < 3 ? app_where : 0],
             (unsigned)(app_events - ev0), (unsigned)(app_draws - dr0),
             (unsigned)((app_draw_us - dw0) / 1000), (unsigned)((lus - lus0) / 1000),
@@ -162,24 +164,24 @@ static void cpulog_task(void *arg)
     }
 }
 
+#endif /* DM_TEST */
+
 /* UI, before the card may leave (system menu / USB): the lines so far */
 void cpulog_flush(void)
 {
-#ifndef DM_TEST
-    return;                                 /* measurements: test build only */
-#endif
+#ifdef DM_TEST                              /* measurements: test build only */
     if (!mtx) return;
     xSemaphoreTake(mtx, portMAX_DELAY);
     flush();
     xSemaphoreGive(mtx);
+#endif
 }
 
 void cpulog_start(void)
 {
-#ifndef DM_TEST
-    return;                                 /* measurements: test build only (no /CPU.LOG) */
-#endif
+#ifdef DM_TEST                              /* measurements: test build only (no /CPU.LOG) */
     mtx = xSemaphoreCreateMutex();
     xTaskCreate(cpulog_task, "cpulog", 1024, NULL, 6, NULL);
+#endif
 }
 

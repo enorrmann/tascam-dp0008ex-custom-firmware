@@ -40,7 +40,7 @@ typedef uint32_t (*engine_clock_fn)(void);
 void engine_set_clock(engine_clock_fn fn);
 /* same + the effect send bus (each sample's "send" level, post volume /
  * pan and master; send may be 0) */
-void engine_render_send(int32_t *lr, int32_t *send, uint32_t frames);
+int engine_render_send(int32_t *lr, int32_t *send, uint32_t frames);   /* (k2.1) 0: silence, nothing written */
 /* what the send bus carries: 1 = stereo x "send" (reverb), 2 = stereo x
  * "send2" (delay), 3 = L mono x send, R mono x send2 (both effects),
  * 4 = insert: the whole output (post master) and the dry output silent */

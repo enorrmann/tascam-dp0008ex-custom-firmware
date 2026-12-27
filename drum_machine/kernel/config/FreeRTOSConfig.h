@@ -4,13 +4,17 @@
 /* DP-008EX kernel - FreeRTOS V11.3.3 configuration */
 
 #define configUSE_PREEMPTION                     1
-#define configUSE_PORT_OPTIMISED_TASK_SELECTION  0
+/* (1.61) The kernel's own changes inside third_party/freertos/tasks.c, each marked configDP8_LEAN: the periodic
+ * tasks' blocking calls (xTaskDelayUntil, vTaskDelay, ulTaskGenericNotifyTake) in one inline critical section,
+ * without vTaskSuspendAll / xTaskResumeAll.  0 = upstream's code. */
+#define configDP8_LEAN                           1
+#define configUSE_PORT_OPTIMISED_TASK_SELECTION  1    /* (1.61) a bit a priority, the top one by 3 compares (portmacro.h) */
 #define configUSE_TICKLESS_IDLE                  0
 #define configCPU_CLOCK_HZ                       ( 0 )      /* not used by this port */
 #define configTICK_RATE_HZ                       ( 1000 )   /* TIMER1 like stock: ~1 ms */
 #define configMAX_PRIORITIES                     ( 8 )
 #define configMINIMAL_STACK_SIZE                 ( 256 )    /* words */
-#define configMAX_TASK_NAME_LEN                  ( 12 )
+#define configMAX_TASK_NAME_LEN                  ( 8 )      /* (1.61) was 12: the TCB 4 bytes smaller; names <= 7 */
 #define configTICK_TYPE_WIDTH_IN_BITS            TICK_TYPE_WIDTH_32_BITS
 #define configIDLE_SHOULD_YIELD                  1
 #define configUSE_TASK_NOTIFICATIONS             1
@@ -20,7 +24,13 @@
 #define configUSE_COUNTING_SEMAPHORES            0
 #define configQUEUE_REGISTRY_SIZE                0
 #define configUSE_QUEUE_SETS                     0
+/* (1.61) The tick rotates tasks of one priority only in the LOG builds (DM_TEST, DM_RTSTATS): there the CPU log's
+ * spin_task shares priority 0 with the idle task.  A release has one task a priority: the tick's check is gone. */
+#if defined(DM_TEST) || defined(DM_RTSTATS)
 #define configUSE_TIME_SLICING                   1
+#else
+#define configUSE_TIME_SLICING                   0
+#endif
 #define configUSE_NEWLIB_REENTRANT               0
 #define configENABLE_BACKWARD_COMPATIBILITY      0
 #define configNUM_THREAD_LOCAL_STORAGE_POINTERS  0
@@ -53,7 +63,11 @@
 #else
 #define configGENERATE_RUN_TIME_STATS            0
 #endif
+#if defined(DM_TEST) || defined(DM_RTSTATS)           /* (1.61) uxTaskGetSystemState: the CPU logs only (TCB -8 B) */
 #define configUSE_TRACE_FACILITY                 1
+#else
+#define configUSE_TRACE_FACILITY                 0
+#endif
 #ifndef __ASSEMBLER__
 #include <stdint.h>
 uint32_t cpu_us(void);
@@ -76,7 +90,9 @@ uint32_t cpu_us(void);
 
 /* Assert -> panic screen */
 void vAssertCalled( const char * file, int line );
-#define configASSERT( x )    if( ( x ) == 0 ) vAssertCalled( __FILE__, __LINE__ )
+/* (1.61) an assert is a TRAP #15 (2 bytes): the panic shows "assert" and the PC after it (addr2line PC-2). It was
+ * a call with the file and the line, ~20 bytes each: FreeRTOS's code 1.7 KB smaller, its hot functions ~10 %. */
+#define configASSERT( x )    do { if( ( x ) == 0 ) __asm volatile ( "trap #15" ); } while( 0 )
 
 /* API */
 #define INCLUDE_vTaskPrioritySet                 0

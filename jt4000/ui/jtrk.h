@@ -11,7 +11,7 @@ struct jtrk_out {
     void (*on)(int midi, int vel, int track, int chord);   /* audio context: a note starts, vel 1..127;
                                               * chord: with the track's note before, the same instant */
     void (*off)(int midi);                   /* audio context */
-    void (*render)(int32_t *lr, int32_t *send, uint32_t frames);
+    int (*render)(int32_t *lr, int32_t *send, uint32_t frames);   /* (k2.1) 0: silence, nothing written */
     void (*live)(int midi, int on);          /* UI task: a pad played straight */
     void (*tempo)(int bpm, int restart);     /* audio context, optional: the tracker's tempo while it plays,
                                               * restart = its step 0 starts now */
@@ -20,7 +20,8 @@ struct jtrk_out {
 extern const struct jtrk_out jtrk_jt;
 
 void jtrk_init(uint32_t rate);              /* after the card is up: opens the last pattern */
-void jtrk_render(const struct jtrk_out *o, int32_t *lr, int32_t *send, uint32_t frames);   /* audio: tracker + engine */
+int jtrk_render(const struct jtrk_out *o, int32_t *lr, int32_t *send, uint32_t frames);   /* audio: tracker + engine;
+                                                         * (k2.1) 0: silence, nothing written */
 void jtrk_target(const struct jtrk_out *o);   /* UI task: who the pads' straight notes go to (0 = JT) */
 void jtrk_draw(void);
 void jtrk_event(const struct panel_event *e);

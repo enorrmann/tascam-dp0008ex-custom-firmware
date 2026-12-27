@@ -20,6 +20,7 @@
 #include "mempool.h"
 #include "sddec.h"
 #include "bench.h"
+#include "rtbench.h"
 
 const char app_name[] = "USBPROBE 1.0";
 
@@ -266,10 +267,24 @@ static void calibrate(uint32_t boot_ms, char *res, int resn)
     bench_run(rec, boot_ms, cal_out);
     kf_mkdirs("/USBPROBE/X");
     if (sys_storage_ok() && kf_write("/USBPROBE/EMUCAL.TXT", lg, lgn) >= 0)
-        snprintf(res, resn, "EMUCAL.TXT ok");
+        snprintf(res, resn, "EMUCAL ok");
     else
-        snprintf(res, resn, "EMUCAL.TXT no escrito");
+        snprintf(res, resn, "EMUCAL no");
     klog("usbprobe: calibration, %u bytes", (unsigned)lgn);
+}
+
+/* the kernel's own costs (rtbench.c) into /RTBENCH.TXT, the card's root, once a boot */
+static void kernel_costs(char *res, int resn)
+{
+    uint32_t n = strlen(res);
+    screen("Midiendo el kernel", "(interrupciones, tareas,", "~7 s; el audio se corta)", NULL);
+    lgn = 0;
+    rtbench_run(cal_out);
+    if (sys_storage_ok() && kf_write("/RTBENCH.TXT", lg, lgn) >= 0)
+        snprintf(res + n, resn - n, ", RTBENCH ok");
+    else
+        snprintf(res + n, resn - n, ", RTBENCH no");
+    klog("usbprobe: kernel costs, %u bytes", (unsigned)lgn);
 }
 
 void app_main(void)
@@ -301,6 +316,7 @@ void app_main(void)
         idx++;
     }
     calibrate(boot_ms, res, sizeof res);
+    kernel_costs(res, sizeof res);
     for (;;) {
         snprintf(st, sizeof st, "cable USB: %s", usb_cable() ? "SI" : "NO");
         screen("1 conecta USB al PC", "2 PLAY: capturar", st, res[0] ? res : "MENU: sistema");

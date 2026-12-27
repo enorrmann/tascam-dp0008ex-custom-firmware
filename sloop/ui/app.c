@@ -45,6 +45,7 @@ const char app_name[] = "SLOOP " SL_VERSION;
 #define F_SESSION DIR "/SESSION.BIN"
 #define SAVE_MS   3000
 #define DRAW_MS   60                     /* at most ~16 redraws a second (each ~5 ms: the CPU log) */
+#define LIVE_MS   500                    /* (k2.1) a value that moves by itself (the load, the record state): its rate */
 #define NPROJ     16
 
 #define P(x)  (SL_P_##x)
@@ -127,6 +128,7 @@ static struct {
     uint32_t hash, hash_t;
     int smp_ok;
     uint8_t master;
+    uint32_t sig;                                    /* (k2.1) live_sig() at the last redraw */
 } U;
 static struct ctl_state ctl;
 
@@ -271,7 +273,7 @@ static void fx_poll(void)
 static uint32_t ld_us, ld_frames, ld_blk_us, ld_maxw;
 static volatile uint32_t ld_pm, ld_max, ld_windows, app_us;   /* app_us: render + post, us since boot (the CPU log) */
 
-static void render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
+static int render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
 {
     static int32_t nosend[2 * 128];
     uint32_t t0 = cpu_us();
@@ -287,12 +289,15 @@ static void render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
     } else
         sl_render(lr, send, frames <= AUDIO_AUX_N ? audio_aux : 0, frames);   /* (32 at half rate) */
     ld_blk_us = cpu_us() - t0;
+    return 1;
 }
 
-static void post_cb(int32_t *lr, uint32_t frames, void *ctx)
+static int post_cb(int32_t *lr, uint32_t *out, uint32_t frames, int sound, void *ctx)
 {
+    (void)out;                            /* (k2.2: the kernel packs lr) */
     uint32_t t0 = cpu_us(), us, pm;      /* counted with the render: the guard sees the whole engine */
     (void)ctx;
+    if (!sound) memset(lr, 0, frames * 8u);   /* (the render always sounds: never here) */
     sl_post(lr, frames);
     us = ld_blk_us + (cpu_us() - t0);
     ld_us += us;
@@ -305,6 +310,7 @@ static void post_cb(int32_t *lr, uint32_t frames, void *ctx)
         ld_us = ld_frames = ld_maxw = 0;
         ld_windows++;
     }
+    return 1;
 }
 
 /* the CPU guard, every 200 ms window, by cycles (core/voice.c voice_cost_cap: a note that does not fit gives up
@@ -786,6 +792,21 @@ static void list_draw(void)
     }
 }
 
+/* (k2.1, OPTIMIZATIONS.md §0) what the screen shows that moves with no key: the loop draws again only when this
+ * changed (it redrew every 500 ms with nothing changed).  The load as the title shows it, the drop-out mark (2 s),
+ * the transport; keys, knobs and notices set U.dirty. */
+#define SIG(v) (h = (h ^ (uint32_t)(v)) * 0x01000193u)
+static uint32_t live_sig(void)
+{
+    static uint32_t seen, when;
+    uint32_t h = 0x811c9dc5u, bad = audio_overloads + audio_underruns, l = (ld_max + 5u) / 10u;
+    if (bad != seen) { seen = bad; when = uptime_ms(); }
+    SIG(l > 999 ? 999 : l); SIG(when && uptime_ms() - when < 2000);
+    SIG(sl_playing()); SIG(sl_rec_state()); SIG(sl_song_on()); SIG(sl_live_section()); SIG(sl_sel());
+    return h;
+}
+#undef SIG
+
 static void redraw(void)
 {
     gfx_clear();
@@ -1109,12 +1130,16 @@ void app_main(void)
             storage_back();
             U.dirty = 1;
         }
-        if ((U.dirty && uptime_ms() - last >= DRAW_MS) || uptime_ms() - last > 500) {
-            uint32_t t0 = cpu_us();
-            redraw();
-            cpulog_ui(cpu_us() - t0);
-            U.dirty = 0;
-            last = uptime_ms();
+        if (uptime_ms() - last >= DRAW_MS) {   /* (k2.1) only what changed: a key, or live_sig() at most every LIVE_MS */
+            uint32_t g = live_sig();
+            if (U.dirty || (g != U.sig && uptime_ms() - last >= LIVE_MS)) {
+                uint32_t t0 = cpu_us();
+                redraw();
+                cpulog_ui(cpu_us() - t0);
+                U.sig = g;
+                U.dirty = 0;
+                last = uptime_ms();
+            }
         }
         controls_poll();
         sl_poll();                                   /* FM6: PTCH turned, or a sound changed under a note -> its patch */

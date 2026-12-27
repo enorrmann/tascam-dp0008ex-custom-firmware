@@ -52,6 +52,7 @@ const char app_name[] = "ECHOFIELD " EF_VERSION;
 #define D_SAMPLES DIR "/SAMPLES"
 #define SAVE_MS   2000
 #define DRAW_MS   40
+#define LIVE_MS   100                    /* (k2.1) a value that moves by itself (load, grains): its screen rate */
 #define BROWSE_MS 350                    /* jog on HOME: the preset loads when it rests */
 #define NUSER     16
 #define REC_SECS  30u
@@ -128,6 +129,7 @@ static struct {
     uint32_t seed;
     uint8_t in_on;                       /* the codec's input runs (input_update) */
     int32_t in_pk[2];                    /* its meter, L (A) and R (B), 16-bit, falling */
+    uint32_t sig, ld_show, ld_mean, ld_t; /* (k2.1) live_sig() at the last redraw; the loads the screen shows, when taken */
 } U;
 
 static struct ctl_state ctl;
@@ -367,20 +369,23 @@ static uint32_t ld_us, ld_frames, ld_blk_us, ld_maxw;
 static volatile uint32_t ld_pct, ld_max, ld_windows;
 static volatile uint32_t app_us_tot;     /* render + post, running total (the CPU log) */
 
-static void render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
+static int render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
 {
     uint32_t t0 = cpu_us();
     (void)ctx;
     ef_render(lr, fx_on ? send : 0, frames);
     if (send && !fx_on) memset(send, 0, frames * 8);
     ld_blk_us = cpu_us() - t0;
+    return 1;
 }
 
 static volatile int32_t out_gain = 32768;
-static void post_cb(int32_t *lr, uint32_t frames, void *ctx)
+static int post_cb(int32_t *lr, uint32_t *out, uint32_t frames, int sound, void *ctx)
 {
+    (void)out;                            /* (k2.2: the kernel packs lr) */
     uint32_t t0 = cpu_us(), us, pct;      /* counted with the render: the guard sees the whole engine */
     (void)ctx;
+    if (!sound) memset(lr, 0, frames * 8u);   /* (the render always sounds: never here) */
     ef_post(lr, frames, out_gain);
     us = ld_blk_us + (cpu_us() - t0);
     ld_us += us;
@@ -393,6 +398,7 @@ static void post_cb(int32_t *lr, uint32_t frames, void *ctx)
         ld_us = ld_frames = ld_maxw = 0;
         ld_windows++;
     }
+    return 1;
 }
 
 static void master_set(int v)
@@ -686,7 +692,7 @@ static void status_line(char *t, int n)
 static void title(const char *what)
 {
     char t[TEXT_COLS + 1];
-    snprintf(t, sizeof t, "%-7.7s %-8.8s%s%3u%%", what, S.cur.name, S.edited ? "*" : " ", (unsigned)ld_max);   /* the worst block */
+    snprintf(t, sizeof t, "%-7.7s %-8.8s%s%3u%%", what, S.cur.name, S.edited ? "*" : " ", (unsigned)U.ld_show);   /* the worst block */
     ui_title(t);
 }
 
@@ -705,7 +711,7 @@ static void home_draw(void)
     }
     gfx_printf(0, 4, "%-6s %.14s", MODE_NAME[S.cur.p[P_MODE] >> 16], source_short());
     status_line(t, sizeof t);
-    gfx_printf(0, 5, "%-8.8s g%2u%c a%2u x%-2u", t, m->grains, E->shed ? '!' : ' ', (unsigned)(ld_pct > 99 ? 99 : ld_pct),
+    gfx_printf(0, 5, "%-8.8s g%2u%c a%2u x%-2u", t, m->grains, E->shed ? '!' : ' ', (unsigned)U.ld_mean,
                (unsigned)(xr_count > 99 ? 99 : xr_count));   /* a: the mean load, x: the drop-outs since the preset */
     if (U.note[0]) { gfx_printf(0, 6, "%.21s", U.note); gfx_line_inv(6); }
     else if (input_meter()) {}
@@ -758,6 +764,33 @@ static void page_draw(void)
     gfx_softkeys(U.page == PG_SOUND ? "[SND]" : "SOUND", U.page == PG_GRAIN ? "[GRN]" : "GRAIN",
                  U.page == PG_COLOUR ? "[COL]" : "COLOUR", U.page == PG_KEYS ? "[KEY]" : "KEYS");
 }
+
+/* (k2.1, OPTIMIZATIONS.md §0) what the open screen shows that moves with no key: the loop draws again only when
+ * this changed (it redrew every 100 ms with nothing changed).  The loads as shown (taken twice a second); keys,
+ * knobs and notices set U.dirty. */
+#define SIG(v) (h = (h ^ (uint32_t)(v)) * 0x01000193u)
+static uint32_t live_sig(void)
+{
+    uint32_t h = 0x811c9dc5u;
+    const ef_meter_t *m = ef_meter();
+    if (uptime_ms() - U.ld_t >= 500) {
+        U.ld_t = uptime_ms();
+        U.ld_show = ld_max;
+        U.ld_mean = ld_pct > 99 ? 99 : ld_pct;
+    }
+    SIG(U.ld_show); SIG(S.edited); SIG(S.at);
+    if (U.in_on && ((U.screen == SCR_PAGE && U.page == PG_SAMPLE) || (rec_buf && rec_from == REC_INPUT)))
+        SIG(uptime_ms() / LIVE_MS);       /* the input's meter on the screen: live */
+    if (U.screen == SCR_PAGE) {
+        SIG(ef_listening()); SIG(E->max_grains);
+        return h;
+    }
+    SIG(m->grains); SIG(E->shed); SIG(U.ld_mean); SIG(xr_count);
+    SIG(E->play); SIG(E->freeze); SIG(ef_rec_on()); SIG(U.punch); SIG(S.in_fx);
+    SIG(m->oracle_note); SIG(m->oracle_name[0]); SIG(m->oracle_name[1]); SIG(m->oracle_name[2]);
+    return h;
+}
+#undef SIG
 
 static void redraw(void)
 {
@@ -1286,10 +1319,14 @@ void app_main(void)
             storage_back();
             U.dirty = 1;
         }
-        if ((U.dirty && uptime_ms() - last >= DRAW_MS) || uptime_ms() - last > 100) {
-            redraw();
-            U.dirty = 0;
-            last = uptime_ms();
+        if (uptime_ms() - last >= DRAW_MS) {   /* (k2.1) only what changed: a key, or live_sig() at most every LIVE_MS */
+            uint32_t g = live_sig();
+            if (U.dirty || (g != U.sig && uptime_ms() - last >= LIVE_MS)) {
+                redraw();
+                U.sig = g;
+                U.dirty = 0;
+                last = uptime_ms();
+            }
         }
         idle();
         if (!sys_get_event(&e, U.dirty ? 5 : 20))

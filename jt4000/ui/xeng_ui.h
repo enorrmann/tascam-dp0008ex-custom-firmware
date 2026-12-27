@@ -9,6 +9,7 @@
 struct panel_event;
 
 const struct xeng *xui_engine(void);       /* the ported engine playing, 0 = the JT-4000 engine */
+int  xui_live(void);                        /* (k2.1) its screen moves by itself: redraw it at the live rate */
 const char *xui_engine_name(void);
 void xui_sram_init(void);                   /* clears the engines' SRAM1 areas: first thing at start */
 int xui_jt_ready(void);                     /* the JT engine's code is in SRAM0 (else: silence) */
@@ -17,7 +18,7 @@ void xui_load(void);                        /* ENGINE.BIN: starts the engine sav
 void xui_save(void);
 void xui_poll_save(void);
 int  xui_select(void);                      /* engine menu; 1 = changed */
-void xui_render(int32_t *lr, int32_t *send, uint32_t frames);
+int xui_render(int32_t *lr, int32_t *send, uint32_t frames);   /* (k2.1) 1: the SDK's engines write every block */
 void xui_set_voices(int n);                 /* the Polyphony setting (1..16): to the engine now and at each start */
 struct jtrk_out;
 const struct jtrk_out *xui_trk_out(void);  /* the engine in its tracker mode (TRACK EDIT plays it), else 0 */

@@ -70,6 +70,7 @@ static const char *vector_name(unsigned v)
     case 11: return "line F";
     case 14: return "format error";
     case 24: return "spurious irq";
+    case 47: return "assert";            /* (1.61) configASSERT: TRAP #15, the PC after it */
     }
     if (v >= 25 && v <= 31) return "autovector irq";
     if (v >= 32 && v <= 47) return "trap";

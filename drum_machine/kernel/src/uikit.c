@@ -224,3 +224,11 @@ void ui_progress(const char *title, const char *what, uint32_t done, uint32_t to
     ui_bar(4, 36, LCD_W - 8, 9, done >> 8, total >> 8);
     lcd_flush();
 }
+
+uint32_t ui_sig_mem(uint32_t h, const void *p, uint32_t n)
+{
+    const uint8_t *b = p;
+    while (n--)
+        h = ui_sig(h, *b++);
+    return h;
+}

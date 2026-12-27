@@ -20,14 +20,40 @@
 
 #define AUDIO_FS        0x7fffff          /* full scale of a rendered sample */
 #define AUDIO_MAX_BLOCK 256               /* frames per callback, upper bound */
+/* (k2.2) AUDIO_CHUNK: the frames of a render call at 44.1 kHz (half of them at 22.05): 64, or 128 in a port's CFLAGS
+ * (-DAUDIO_CHUNK=128), the whole DMA block in one call.  An engine's fixed work a call (each voice's set-up: its
+ * envelope, its window's prefetch, its span's bounds) then goes over twice the frames.  Nothing is heard later: the
+ * calls of 64 came in pairs back to back anyway (a block is rendered when the converter has taken one), so a command
+ * never reached the second of a pair.  The cost: the two call buffers twice the size (1 KB more of SRAM) and the
+ * engine's own. */
+#ifndef AUDIO_CHUNK
+#define AUDIO_CHUNK 64
+#endif
 
-/* lr = dry output; send = the effect send bus (same format), always
- * written by the callback (zeros when nothing is sent) */
-typedef void (*audio_render_fn)(int32_t *lr, int32_t *send, uint32_t frames, void *ctx);
-/* 1.54: called after the effects return is mixed in, before the output is
- * packed: lr (24-bit scale) may be changed in place (a master stage on the
- * whole mix: level, limiter, recording).  Audio task, SRAM-speed code wanted. */
-typedef void (*audio_post_fn)(int32_t *lr, uint32_t frames, void *ctx);
+/* lr = dry output; send = the effect send bus (same format), both written by the callback (zeros when nothing is
+ * sent).  (k2.1) Returns 1 when it wrote them; 0 when the block is silence: NEITHER written, the kernel takes both
+ * as zeros (no send packed: once the ring holds only zeros nothing is written there; the effects return mixed only
+ * if it brings sound; the output blocks the same).  An engine returns 0 only when nothing of it sounds any more:
+ * voices, inputs, its effects' tails (each engine knows them; OPTIMIZATIONS.md section 0).
+ * (k2.2) AUDIO_DRY: lr written, the send silent and NOT written (nothing goes to the DSP's effect: its level at 0, no
+ * voice on a send bus): the kernel packs no send, and once the ring holds only zeros its interrupt is parked as in a
+ * silence (11,025 a second less) and a return that brings nothing is not mixed. */
+#ifndef AUDIO_DRY
+#define AUDIO_DRY 2                       /* (dsplib/silence.h has it too: the engines' PC builds) */
+#endif
+typedef int (*audio_render_fn)(int32_t *lr, int32_t *send, uint32_t frames, void *ctx);
+/* 1.54: called after the effects return is mixed in, before the output is packed: lr (24-bit scale) may be changed
+ * in place (a master stage on the whole mix: level, limiter, recording).  Audio task, SRAM-speed code wanted.
+ * (k2.1) sound 1: lr holds the mix; 0: the mix is silence and lr was NOT written (garbage): the post returns 0 (the
+ * output silence, lr not read) or writes all of lr itself and returns 1.  Returns 1 when lr holds the output.
+ * (k2.2) out: where the converter's words of these frames go (one a frame, L in 31:16 and R in 15:0: cfint.h
+ * cf_pack_dac(l, r), rounded and saturated).  A post whose last loop already has each sample in a register (its
+ * master level) writes them there itself and returns AUDIO_PACKED: the kernel then does not read lr (its own pass over
+ * the block, ~35 cycles a frame, gone).  Returning 1 as before, the kernel packs lr. */
+#ifndef AUDIO_PACKED
+#define AUDIO_PACKED 2
+#endif
+typedef int (*audio_post_fn)(int32_t *lr, uint32_t *out, uint32_t frames, int sound, void *ctx);
 
 void        audio_init(void);             /* system layer, once at boot */
 void        audio_test_tone(uint32_t ms);
@@ -65,7 +91,7 @@ void        audio_fx_return(int32_t q15);             /* return level, 0 = not m
  * send's L), the kernel sends it in the second frame of each pair while audio_send_mux(1) (dspfx_load: a FXH_MUX
  * module) and clears it after each block.  At 44.1 kHz the pair's first frame carries the mean of the two sends, its
  * second the mean of the two aux values: what the DSP's runtime makes of a pair at divider 2 anyway. */
-#define AUDIO_AUX_N 64
+#define AUDIO_AUX_N AUDIO_CHUNK
 extern int32_t audio_aux[AUDIO_AUX_N];
 void        audio_send_mux(int on);
 int32_t     audio_fx_calibrate(uint32_t timeout_ms);  /* wet latency, frames; -1 = no return */
@@ -89,10 +115,51 @@ void        audio_prof(struct audio_prof *p);
 enum { AUDIO_IN_MIC_LOW, AUDIO_IN_MIC_HIGH, AUDIO_IN_LINE_LOW, AUDIO_IN_LINE_MID, AUDIO_IN_LINE_HIGH, AUDIO_IN_MODES };
 typedef void (*audio_input_fn)(const int32_t *lr, uint32_t frames, void *ctx);
 int         audio_input_source(int mode_a, int mode_b);   /* 0 = ok, -1 = bad mode, -2 = the QSPI timed out */
+/* (2.2, 2026-12-25 b) the same a part at a time (a log build of LOOPER: what the input does after each): the mic switches,
+ * 0x57, 0x5A, the gain of A, of B */
+#define AUDIO_IN_SW  1u
+#define AUDIO_IN_57  2u
+#define AUDIO_IN_5A  4u
+#define AUDIO_IN_GA  8u
+#define AUDIO_IN_GB  16u
+#define AUDIO_IN_ALL 31u
+int         audio_input_source_part(int mode_a, int mode_b, unsigned parts);
 void        audio_input_start(audio_input_fn fn, void *ctx);
 void        audio_input_stop(void);
+/* (2.2, 2026-12-25) a codec that came up wrong gives exact zeros: a second of them and it is taken down, reset and set up
+ * again (1.2 s, the output muted), twice at most.  sys_get_event calls it; a UI that waits any other way calls it itself.
+ * audio_input_dead: 0 alive, 1 / 2 cycled once / twice, 3 no use; audio_codec_sets: how many times it was
+ * set again or cycled.  (k2.4) No call waits: the cycle goes a step a call.
+ * audio_codec_off: the codec's power down, for hw_power_off only (interrupts masked, 0.8 s) */
+void        audio_codec_off(void);
+void        audio_input_watch(void);
+#ifndef DM_NOLOG                             /* (log builds only) */
+/* (2.2, 2026-12-25 b) the codec asked what is wrong (audio.c codec_probe): audio_input_watch does it when
+ * audio_input_probe asked, and only then (k2.4: it holds its caller 3 s).  A row a step: why (3 asked), the step
+ * (0 as it was, 1 0x57, 2 0x52, 3 0x51, 4 0x5A and the gains, 5 the rest to 0x59, 6 the mic switches turned over, 7 back),
+ * the peak of A and B and 10 x the mean of |x| of each over 200 ms, 16-bit scale.  audio_probe_n counts the rows. */
+#define AUDIO_PROBE_ROWS 16u
+void        audio_input_probe(void);
+extern volatile uint32_t audio_probe_n;
+extern uint16_t audio_probe_row[AUDIO_PROBE_ROWS][6];
+#endif
+#ifdef AUDIO_SPY                             /* (a log build) the words as they are: from the codec (in), or a block to it and
+                                              * the DSP's return for it (out, ret; ret 0: none). In the audio task */
+typedef void (*audio_spy_fn)(const uint32_t *in, const uint32_t *out, const uint32_t *ret, uint32_t frames);
+extern volatile audio_spy_fn audio_spy;
+#endif
+extern volatile uint8_t audio_input_dead;
+extern volatile uint32_t audio_codec_sets;
+/* (2.2) the codec's collapse (both channels loud and equal: audio_input_watch gives
+ * the application silence for its input while it lasts, k2.4; the output plays on):
+ * how many; and, as diagnostics, the twin frames seen, the frames with both at the rails, the watch's passes with a word out of frame (PDIR1's ~s s), PDIR1's
+ * L / R resyncs (INTERRUPTSTAT bit 11) */
+extern volatile uint32_t audio_codec_collapses, audio_input_twins, audio_input_rails, audio_input_frm, audio_input_resync;
 extern volatile uint32_t audio_input_irqs, audio_input_over, audio_input_lost;   /* interrupts, PDIR1 overruns, frames lost (the task late) */
 extern volatile uint32_t audio_send_irqs, audio_send_under, audio_send_drop, audio_send_unov, audio_ret_resync, audio_send_storm, audio_send_resync;
+extern volatile uint32_t audio_ret_quiet;    /* (k2.2) passes whose return was not mixed (the send parked, nothing back) */
+extern volatile uint8_t audio_send_bench;   /* (k2.1) RTBENCH: the send's rare path (C) keeps its ring full, the
+                                             * level-6 windows (the audio task masked) then time the common one */
 extern volatile int audio_tone_left_only;         /* blocks rendered late */
 
 #endif

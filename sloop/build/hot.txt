@@ -97,7 +97,7 @@
 --rename-section .bss.lk_w=.sram.data.hot.lk_w
 --rename-section .bss.lk_r=.sram.data.hot.lk_r
 --rename-section .bss.lk_q=.sram.data.hot.lk_q
---rename-section .rodata.CSWTCH.1824=.sram.data.hot.CSWTCH.1824
+--rename-section .rodata.CSWTCH.1826=.sram.data.hot.CSWTCH.1826
 --rename-section .data.master_cur=.sram.data.hot.master_cur
 --rename-section .bss.lce=.sram.data.hot.lce
 --rename-section .bss.lc_l2=.sram.data.hot.lc_l2

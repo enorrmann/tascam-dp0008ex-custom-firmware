@@ -102,7 +102,7 @@ in_chord_i                    4 .bss.in_chord_i                  input_on, key_d
 lk_w                          4 .bss.lk_w                        key_down, key_up
 lk_r                          4 .bss.lk_r                        key_down, key_up
 lk_q                         32 .bss.lk_q                        key_down, key_up
-CSWTCH.1824                  40 .rodata.CSWTCH.1824              chord_revoice, key_down
+CSWTCH.1826                  40 .rodata.CSWTCH.1826              chord_revoice, key_down
 master_cur                    4 .data.master_cur                 mix_post
 lce                          16 .bss.lce                         mix_post
 lc_l2                         4 .bss.lc_l2                       mix_post

@@ -7,7 +7,7 @@ DP-008EX on our kernel (`../drum_machine/kernel`, 1.55+).
 
     make image      out/sloop.101, and out/sdroot/SLOOP/SAMPLES.BIN for the card
     make -C host    PC tests against SLOOP's own host render (host/README.md)
-    make image LOG=1   the same with the kernel log and /SLOOP/CPU.LOG: a line a second, the whole CPU,
+    make image LOG=1   the same with the kernel log and /CPU.LOG: a line a second, the whole CPU,
                        SLOOP's render by section, the UI, voices, engines, each task's share (columns: ui/cpulog.c)
     tools/bench/run.sh the render in qemu: instructions by function, the code a block runs (tools/bench/README.md)
 

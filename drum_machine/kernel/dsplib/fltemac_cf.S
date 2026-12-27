@@ -99,6 +99,7 @@
         .endm
 
         .global flt_ladder_emac
+        .type   flt_ladder_emac, @function             /* (the profiler and the tools: a function) */
 flt_ladder_emac:
         lea     -L_FRM(%sp),%sp
         movem.l %d2-%d7/%a2-%a6,L_LOC(%sp)
@@ -178,6 +179,7 @@ flt_ladder_emac:
         .endm
 
         .global flt_mix_emac
+        .type   flt_mix_emac, @function             /* (the profiler and the tools: a function) */
 flt_mix_emac:
         lea     -M_FRM(%sp),%sp
         movem.l %d2-%d7,4(%sp)
@@ -290,6 +292,7 @@ flt_mix_emac:
         .endm
 
         .global flt_svf_emac
+        .type   flt_svf_emac, @function             /* (the profiler and the tools: a function) */
 flt_svf_emac:
         lea     -S_FRM(%sp),%sp
         movem.l %d2-%d7/%a2-%a5,S_LOC(%sp)
@@ -336,6 +339,7 @@ flt_svf_emac:
 /* uint32_t flt_emac_probe(void): 0.5 x 0.5 in fractional mode, read back
  * (0x20000000 if the product is a Q31 x Q31 one, as fltemac.h assumes) */
         .global flt_emac_probe
+        .type   flt_emac_probe, @function             /* (the profiler and the tools: a function) */
 flt_emac_probe:
         move.l  %macsr,%d1
         move.l  #0x20,%macsr

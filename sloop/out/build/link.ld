@@ -3,11 +3,12 @@ SECTIONS
   .o0 0x3314c : { KEEP(kboot__kboot.o(.at.0x3314c)) }
   .o1 0x95810 : { KEEP(kboot__kboot.o(.text)) }
   .payload2 0x958b8 : { KEEP(kboot__kboot.o(.ext.payload)) }
-  .o3 0xd61d4 : { KEEP(kboot__keyscan.o(.text.scan)) }
-  .o4 0xd6298 : { KEEP(kboot__keyscan.o(.text.kboot_update_requested)) }
-  .o5 0xd62c8 : { KEEP(kboot__keyscan.o(.text.kboot_check)) }
-  .o6 0xd632c : { KEEP(kboot__keyscan.o(.rodata.colmask.0)) }
-  .o7 0xd633c : { KEEP(kboot__unlz.o(.text.kboot_unlz)) }
+  .o3 0xd597c : { KEEP(kboot__keyscan.o(.text.scan)) }
+  .o4 0xd5a40 : { KEEP(kboot__keyscan.o(.text.kreq_is)) }
+  .o5 0xd5a62 : { KEEP(kboot__keyscan.o(.text.kboot_update_requested)) }
+  .o6 0xd5a82 : { KEEP(kboot__keyscan.o(.text.kboot_check)) }
+  .o7 0xd5b10 : { KEEP(kboot__keyscan.o(.rodata.colmask.0)) }
+  .o8 0xd5b20 : { KEEP(kboot__unlz.o(.text.kboot_unlz)) }
   /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.gnu*) *(.debug*) kboot__kboot.o(.data) kboot__kboot.o(.bss) kboot__keyscan.o(.text) kboot__keyscan.o(.data) kboot__keyscan.o(.bss) kboot__unlz.o(.text) kboot__unlz.o(.data) kboot__unlz.o(.bss) }
 }
 app_entry = 0xa720;

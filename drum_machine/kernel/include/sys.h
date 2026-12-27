@@ -20,6 +20,9 @@ int  sys_get_event(struct panel_event *e, uint32_t timeout_ms);
 int      sys_storage_ok(void);           /* card mounted */
 uint32_t sys_storage_gen(void);          /* changes on every unmount / mount */
 void     sys_menu(void);                 /* modal system menu */
+/* (2.4) for the launcher: the USB mode's screen; the card looked for again (1 = mounted) */
+void     sys_usb_mode(void);
+int      sys_storage_retry(void);
 /* the app's pad handler (REC1-8 press/release), so pads still sound on the
  * system screens that capture audio (Prueba de audio) */
 void     sys_set_shutdown_hook(void (*fn)(void));   /* runs before power off (card mounted) */

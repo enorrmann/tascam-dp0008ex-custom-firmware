@@ -35,5 +35,10 @@ int  ui_menu_k(const char *title, const char *const *items, int n, int sel, uint
 int  ui_text_input(const char *title, char *buf, size_t n);            /* 1 = OK */
 void ui_progress(const char *title, const char *what, uint32_t done, uint32_t total);
 void ui_bar(int x, int y, int w, int h, uint32_t v, uint32_t max);     /* horizontal bar */
+/* (k2.1, OPTIMIZATIONS.md §0) a screen's live signature: redraw only when it changed.  ui_sig mixes a value in,
+ * ui_sig_mem the bytes of a block (a struct the screen shows); start from UI_SIG0 */
+#define UI_SIG0 0x811c9dc5u
+static inline uint32_t ui_sig(uint32_t h, uint32_t v) { return (h ^ v) * 0x01000193u; }
+uint32_t ui_sig_mem(uint32_t h, const void *p, uint32_t n);
 
 #endif

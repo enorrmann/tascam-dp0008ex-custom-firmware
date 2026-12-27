@@ -14,6 +14,7 @@
 #define APP_VERSION "2.0.0"
 #define AUDIO_RATE  44100
 #define UI_DRAW_MS  40                     /* shortest time between two redraws */
+#define UI_LIVE_MS  120                    /* (k2.1) a value that moves by itself (the step playing): its rate */
 extern volatile uint32_t app_events, app_draws;   /* CPU log: panel events, redraws */
 extern volatile uint8_t app_where;
 extern volatile uint32_t app_draw_us, app_ctl_us, app_save_us;   /* CPU log: time spent */                /* CPU log: 0 home, 1 tracker, 2 sample settings */
@@ -34,7 +35,7 @@ extern struct app A;
 
 /* app.c */
 void app_redraw(void);
-void mixspan_select(void);                 /* mixspan_sel.c: CHECK=1 builds: the EMAC voice loops checked */
+void mixspan_select(void);                 /* (kernel src/mixspan_sel.c) CHECK=1 builds: the EMAC voice loops checked */
 int  app_common_event(const struct panel_event *e);   /* 1 = consumed */
 void app_kit_path(char *dst, size_t n, const char *kitname);
 void app_set_slot(int i, const char *src);   /* kit sample i: "" clears, else copies src into the project and uses it */
@@ -83,6 +84,7 @@ void tracker_init(void);                   /* before audio_start */
 int  tracker_stop(void);                   /* 1 = was playing */
 struct trk_song *tracker_song(void);
 void tracker_pattern_menu(void);
+uint32_t tracker_live(void);               /* (k2.1) its screen's live signature: the step playing */
 int  tracker_rec_on(void);                 /* REC (edit / record) on */           /* TRACK EDIT pressed on the tracker */
 void tracker_draw(void);
 void tracker_event(const struct panel_event *e);

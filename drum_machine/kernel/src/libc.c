@@ -11,7 +11,11 @@ static inline void line_cp(uint8_t *d, const uint8_t *s)
                     : : "a"(d), "a"(s) : "d0", "d1", "a0", "a1", "memory");
 }
 
-void *memset(void *d, int c, size_t n)
+/* (k2.1) gcc calls these by itself (struct copies, zeroing): an LTO link sees no call to them before it makes its
+ * code, and would drop them without this */
+#define KLIBC_USED __attribute__((used, externally_visible))
+
+KLIBC_USED void *memset(void *d, int c, size_t n)
 {
     uint8_t *p = d;
     uint32_t v = (uint8_t)c;
@@ -32,7 +36,7 @@ void *memset(void *d, int c, size_t n)
     return d;
 }
 
-void *memcpy(void *d, const void *s, size_t n)
+KLIBC_USED void *memcpy(void *d, const void *s, size_t n)
 {
     uint8_t *dp = d;
     const uint8_t *sp = s;
@@ -49,7 +53,7 @@ void *memcpy(void *d, const void *s, size_t n)
     return d;
 }
 
-void *memmove(void *d, const void *s, size_t n)
+KLIBC_USED void *memmove(void *d, const void *s, size_t n)
 {
     uint8_t *dp = d;
     const uint8_t *sp = s;
@@ -60,7 +64,7 @@ void *memmove(void *d, const void *s, size_t n)
     return d;
 }
 
-int memcmp(const void *a, const void *b, size_t n)
+KLIBC_USED int memcmp(const void *a, const void *b, size_t n)
 {
     const uint8_t *x = a, *y = b;
     if ((((uintptr_t)x | (uintptr_t)y) & 3) == 0)          /* longs while they are equal, then the byte that differs */

@@ -49,6 +49,7 @@ const char app_name[] = "JT-4000 " JT_VERSION;
 #define D_SYX     DIR "/SYX"
 #define SAVE_MS   2000
 #define DRAW_MS   40
+#define LIVE_MS   120                    /* (k2.1) a value that moves by itself (the step, the voices' cap): its screen rate */
 
 static jt_patch bank[JT_PRESETS];
 static jt_patch ed;                        /* edit buffer: what plays */
@@ -70,6 +71,7 @@ static struct {
     uint8_t pad_note[8], pads;             /* note each held pad plays, pads down */
     uint8_t pads_trk;                      /* a ported engine's pads held into TRACK EDIT */
     uint8_t last_ctl;
+    uint32_t sig;                         /* (k2.1) live_sig() at the last redraw */
 } U;
 
 static void mark_glob(void) { U.glob_dirty = 1; U.changed = uptime_ms(); }
@@ -158,25 +160,22 @@ extern int32_t *volatile xh_auxp;              /* eng/xhost.h: the engines' thir
 static volatile uint32_t ld_pct;
 uint32_t app_load_pct(void) { return ld_pct; }
 
-static void render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
+static int render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
 {
     uint32_t t0 = cpu_us();
+    int snd = 0;                                /* (k2.1) 0: silence, nothing written (audio.h) */
     (void)ctx;
     xh_auxp = frames <= AUDIO_AUX_N ? audio_aux : 0;    /* the third send (xhost.h xh_fx_aux) */
     if (xui_engine()) {
         const struct jtrk_out *o = xui_trk_out();          /* its tracker mode: TRACK EDIT plays it */
-        if (o) jtrk_render(o, lr, send, frames);
-        else xui_render(lr, send, frames);
-    } else if (xui_jt_ready()) jtrk_render(&jtrk_jt, lr, send, frames);   /* tracker + JT engine */
-    else {                                      /* an engine's code being loaded */
-        memset(lr, 0, frames * 8);
-        if (send) memset(send, 0, frames * 8);
-    }
-    ld_us += cpu_us() - t0;
+        snd = o ? jtrk_render(o, lr, send, frames) : xui_render(lr, send, frames);
+    } else if (xui_jt_ready()) snd = jtrk_render(&jtrk_jt, lr, send, frames);   /* tracker + JT engine */
+    ld_us += cpu_us() - t0;                     /* (else an engine's code being loaded: silence) */
     if ((ld_frames += frames) >= RATE / 5) {    /* 0.2 s of audio = 200000 us */
         ld_pct = ld_us * 100u / (ld_frames * 10000u / (RATE / 100));   /* us x 100 / us of audio */
         ld_us = ld_frames = 0;
     }
+    return snd;
 }
 
 static void load_preset(int i)
@@ -726,6 +725,26 @@ static void preset_menu(void)
     }
 }
 
+/* (k2.1, OPTIMIZATIONS.md §0) what the open screen shows that moves with no key: the loop draws again only when
+ * this changed (it redrew every 120 ms with nothing changed).  Keys, knobs and notices set U.dirty. */
+#define SIG(v) (h = (h ^ (uint32_t)(v)) * 0x01000193u)
+static uint32_t live_sig(void)
+{
+    uint32_t h = 0x811c9dc5u;
+    if (xui_engine() && !(U.screen == SCR_TRK && xui_trk_out())) {
+        if (xui_live()) SIG(uptime_ms() / LIVE_MS);
+        return h;
+    }
+    SIG(jtrk_playing()); SIG(jtrk_step());
+    if (U.screen == SCR_HOME) {
+        struct jt_engine_stats st;
+        jt_engine_stats(&st);
+        SIG(st.cap); SIG(G.arp_on && jt_arp_count()); SIG(G.preset);
+    }
+    return h;
+}
+#undef SIG
+
 /* ---------------------------------------------------------------- */
 static void redraw(void)
 {
@@ -928,10 +947,14 @@ void app_main(void)
             storage_back();
             U.dirty = 1;
         }
-        if ((U.dirty && uptime_ms() - last >= DRAW_MS) || uptime_ms() - last > 120) {
-            redraw();
-            U.dirty = 0;
-            last = uptime_ms();
+        if (uptime_ms() - last >= DRAW_MS) {   /* (k2.1) only what changed: a key, or live_sig() at most every LIVE_MS */
+            uint32_t g = live_sig();
+            if (U.dirty || (g != U.sig && uptime_ms() - last >= LIVE_MS)) {
+                redraw();
+                U.sig = g;
+                U.dirty = 0;
+                last = uptime_ms();
+            }
         }
         idle();
         if (!sys_get_event(&e, U.dirty ? 5 : 20))

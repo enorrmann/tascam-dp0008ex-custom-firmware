@@ -60,6 +60,7 @@
         .endm
 
         .global tr_super_emac
+        .type   tr_super_emac, @function             /* (the profiler and the tools: a function) */
 tr_super_emac:
         lea     -P_FRM(%sp),%sp
         movem.l %d2-%d7/%a2-%a6,P_LOC(%sp)
@@ -132,6 +133,7 @@ tr_super_emac:
         .set    F_EDG,  F_FRM + 36
 
         .global tr_svf_vca_emac
+        .type   tr_svf_vca_emac, @function             /* (the profiler and the tools: a function) */
 tr_svf_vca_emac:
         lea     -F_FRM(%sp),%sp
         movem.l %d2-%d7/%a2-%a6,F_LOC(%sp)

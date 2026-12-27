@@ -42,6 +42,7 @@
 #include "jt.h"
 #include "tracker.h"
 #include "jtrk.h"
+#include "silence.h"
 
 #define PDIR     "/PATTERNS"                 /* on the card's root: shared by every app */
 #define OLD_PDIR "/JT4000/PATTERNS"          /* before: moved to PDIR at start */
@@ -124,11 +125,12 @@ static void collect(void *ctx, uint32_t off, const struct trk_event *e)
     if (nev < NEV) { evs[nev].off = off; evs[nev].e = *e; nev++; }
 }
 
-void jtrk_render(const struct jtrk_out *o, int32_t *lr, int32_t *send, uint32_t frames)
+int jtrk_render(const struct jtrk_out *o, int32_t *lr, int32_t *send, uint32_t frames)
 {
     static uint8_t was_playing;
     uint32_t pos = 0, g;
     int i, ei = 0, any = 0;
+    snd_pieces sp = SND_PIECES;
     if (o != out) {                             /* another engine: what sounded there is gone with it */
         out = o;
         memset(tn, 0, sizeof tn);
@@ -144,7 +146,7 @@ void jtrk_render(const struct jtrk_out *o, int32_t *lr, int32_t *send, uint32_t 
     if (out->tempo && player.playing) out->tempo(song.bpm, !was_playing);
     was_playing = player.playing;
     for (i = 0; i < NNOTES; i++) any |= tn[i].on;
-    if (!nev && !any) { out->render(lr, send, frames); return; }
+    if (!nev && !any) return out->render(lr, send, frames);
     while (pos < frames) {                      /* pos: a multiple of g */
         uint32_t next = frames, d;
         while (ei < nev && evs[ei].off / g * g <= pos) {
@@ -157,7 +159,7 @@ void jtrk_render(const struct jtrk_out *o, int32_t *lr, int32_t *send, uint32_t 
             if (tn[i].on && pos + (tn[i].left + g - 1) / g * g < next) next = pos + (tn[i].left + g - 1) / g * g;
         if (next <= pos) next = pos + g;
         if (next > frames) next = frames;
-        out->render(lr + 2 * pos, send ? send + 2 * pos : 0, next - pos);
+        snd_piece(&sp, lr, send, pos, next - pos, out->render(lr + 2 * pos, send ? send + 2 * pos : 0, next - pos));
         d = next - pos;
         for (i = 0; i < NNOTES; i++)
             if (tn[i].on) {
@@ -166,6 +168,7 @@ void jtrk_render(const struct jtrk_out *o, int32_t *lr, int32_t *send, uint32_t 
             }
         pos = next;
     }
+    return snd_done(&sp);
 }
 
 /* UI: let the audio context play a note for gate frames */

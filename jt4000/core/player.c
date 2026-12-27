@@ -14,6 +14,7 @@
 #include <string.h>
 #include "jt.h"
 #include "dsplib.h"
+#include "silence.h"
 
 #define QN 64
 #define KEYS 16
@@ -329,9 +330,10 @@ void jt_player_block(uint32_t frames)
 
 static uint32_t frames_to(int32_t t) { return t <= 0 ? 0 : (uint32_t)(t + 255) >> 8; }
 
-void jt_render(int32_t *lr, int32_t *send, uint32_t frames)
+int jt_render(int32_t *lr, int32_t *send, uint32_t frames)
 {
     uint32_t pos = 0;
+    snd_pieces sp = SND_PIECES;
     jt_player_block(frames);
     while (pos < frames) {
         uint32_t n = frames - pos, f;
@@ -345,7 +347,7 @@ void jt_render(int32_t *lr, int32_t *send, uint32_t frames)
             if (PL.seq_off >= 0 && (f = frames_to(PL.seq_off)) < n) n = f;
         }
         if (n) {
-            jt_engine_render(lr + 2 * pos, send ? send + 2 * pos : 0, n);
+            snd_piece(&sp, lr, send, pos, n, jt_engine_render(lr + 2 * pos, send ? send + 2 * pos : 0, n));
             pos += n;
             q = (int32_t)(n << 8);
             if (PL.arp_run) {
@@ -370,4 +372,5 @@ void jt_render(int32_t *lr, int32_t *send, uint32_t frames)
         }
         if (PL.seq_run && PL.seq_t <= 0) seq_tick();
     }
+    return snd_done(&sp);
 }

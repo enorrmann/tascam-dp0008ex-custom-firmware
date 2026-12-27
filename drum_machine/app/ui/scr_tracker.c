@@ -174,6 +174,8 @@ static void input(int in)
 }
 
 int tracker_rec_on(void) { return edit_on; }
+/* (k2.1, OPTIMIZATIONS.md §0) what the tracker's screen shows that moves with no key: the step playing */
+uint32_t tracker_live(void) { return ui_sig(ui_sig(UI_SIG0, player.playing), player.playing ? player.pos : 0); }
 
 /* realtime record (REC on, playing): the pad sounds at once and goes on
  * the step NEAREST to what is heard (quantized), on the current track

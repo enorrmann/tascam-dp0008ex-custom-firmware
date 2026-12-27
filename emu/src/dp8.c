@@ -23,6 +23,8 @@ static void usage(void)
             "  -d SD.IMG    the SD card's image (tools/mkfat.py); without it, no card.  -w: write changes back\n"
             "  -i SCRIPT    input events (README.md: key, press, jog, pot, power, lcd, quit)\n"
             "  -W OUT.WAV   the audio out (IIS1 to the codec: 44 100 Hz, stereo)\n"
+            "  -I IN.WAV    the codec's input (44 100 Hz, 16-bit, mono or stereo), from the start, then silence\n"
+            "  -I cable[:N] the input is the audio out, N frames later (default 40: about a codec's converters)\n"
             "  -L OUT.PNG   the LCD at the end (-x N: the scale, default 4)\n"
             "  -t           the LCD as text at the end\n"
             "  -k FILE      the kernel log (UART0) to FILE (default stdout); -K: none\n"
@@ -32,7 +34,13 @@ static void usage(void)
             "  -B           boot from the reset vector (the stock flash loader and early init) instead of calling kboot\n"
             "  -D           answer the DSP's handshakes (it is not emulated: without -D it is absent)\n"
             "  -q           no summary\n"
-            "  env EMU_MISALIGN=N: the misaligned operands and the movem.l off their lines, the top N sites (from -p)\n");
+            "  env EMU_MISALIGN=N: the misaligned operands and the movem.l off their lines, the top N sites (from -p)\n"
+            "  env EMU_SDRAM=N: every SDRAM data access (from -p, with -e): by function and the top N sites\n"
+            "               (instruction -> object), as slbench -D\n"
+            "  env EMU_PCHIST=function: where its cycles go, by instruction (with -e and -f, from -p)\n"
+            "  env EMU_REGS=hexpc: the peripheral registers (MBAR, MBAR2) each time the PC gets there: how a program finds the chip\n"
+            "  env EMU_SDTRACE=1: every SD command with its time; a read given up (the driver's 300 ms) dumps the\n"
+            "               controller's state and the last register writes\n");
     exit(2);
 }
 
@@ -56,9 +64,65 @@ static void wav_hdr(FILE *f, uint32_t frames)      /* 44 100 Hz, 16-bit stereo, 
     }
 }
 
+/* ---------------------------------------------------------------- the codec's input (-I) */
+static int16_t *in_pcm;                          /* interleaved stereo */
+static uint32_t in_frames, in_pos;
+static uint32_t cab[4096], cab_n, cab_w;
+static void in_wav(int16_t ol, int16_t or_, int16_t *l, int16_t *r)
+{
+    (void)ol, (void)or_;
+    if (in_pos < in_frames) *l = in_pcm[2 * in_pos], *r = in_pcm[2 * in_pos + 1], in_pos++;
+}
+static void in_cable(int16_t ol, int16_t or_, int16_t *l, int16_t *r)
+{
+    uint32_t v;
+    cab[cab_w & 4095] = (uint32_t)(uint16_t)ol << 16 | (uint16_t)or_;
+    v = cab[(cab_w - cab_n) & 4095];
+    cab_w++;
+    *l = (int16_t)(v >> 16), *r = (int16_t)v;
+}
+static uint32_t le(const uint8_t *p, int n) { uint32_t v = 0; while (n--) v = v << 8 | p[n]; return v; }
+static void in_open(const char *a)
+{
+    FILE *f;
+    uint8_t h[12], *d;
+    uint32_t ch = 0, bits = 0, rate = 0, n, i;
+    if (!strncmp(a, "cable", 5) && (!a[5] || a[5] == ':')) {
+        cab_n = a[5] ? (uint32_t)atoi(a + 6) : 40;
+        if (cab_n > 4095) { fprintf(stderr, "dp8: cable: 0..4095 frames\n"); exit(2); }
+        sys_audio_in = in_cable;
+        return;
+    }
+    if (!(f = fopen(a, "rb"))) { perror(a); exit(2); }
+    if (fread(h, 1, 12, f) != 12 || memcmp(h, "RIFF", 4) || memcmp(h + 8, "WAVE", 4)) goto bad;
+    while (fread(h, 1, 8, f) == 8) {
+        n = le(h + 4, 4);
+        if (!(d = malloc(n + 2))) goto bad;
+        n = (uint32_t)fread(d, 1, n + (n & 1), f);
+        if (!memcmp(h, "fmt ", 4) && n >= 16) ch = le(d + 2, 2), rate = le(d + 4, 4), bits = le(d + 14, 2);
+        else if (!memcmp(h, "data", 4)) {
+            if (bits != 16 || rate != 44100 || ch < 1 || ch > 2) goto bad;
+            in_frames = n / 2 / ch;
+            in_pcm = malloc(4 * (size_t)in_frames + 4);
+            for (i = 0; i < in_frames; i++) {
+                in_pcm[2 * i] = (int16_t)le(d + 2 * ch * i, 2);
+                in_pcm[2 * i + 1] = (int16_t)le(d + 2 * ch * i + 2 * (ch - 1), 2);
+            }
+            free(d);
+            fclose(f);
+            sys_audio_in = in_wav;
+            return;
+        }
+        free(d);
+    }
+bad:
+    fprintf(stderr, "dp8: %s: not a 44 100 Hz 16-bit WAV\n", a);
+    exit(2);
+}
+
 /* ---------------------------------------------------------------- the script */
 typedef struct { uint64_t t; int op, a, b; char s[200]; } sev_t;
-enum { S_KEY, S_JOG, S_POT, S_POWER, S_FOOT, S_LCD, S_LCDTXT, S_QUIT, S_MARK };
+enum { S_KEY, S_JOG, S_POT, S_POWER, S_FOOT, S_LCD, S_LCDTXT, S_QUIT, S_MARK, S_CODEC };
 static sev_t *sev;
 static int nsev, sev_i;
 static uint64_t sev_next = ~0ull;
@@ -103,6 +167,7 @@ static void script_load(const char *path)
         else if (!strcmp(cmd, "foot")) sev_add(t, S_FOOT, strcmp(a1, "up") != 0, 0, 0);
         else if (!strcmp(cmd, "lcd")) sev_add(t, strcmp(a1, "text") ? S_LCD : S_LCDTXT, 0, 0, a1);
         else if (!strcmp(cmd, "mark")) sev_add(t, S_MARK, 0, 0, a1);
+        else if (!strcmp(cmd, "codec")) sev_add(t, S_CODEC, 0, 0, a1);
         else if (!strcmp(cmd, "quit")) sev_add(t, S_QUIT, 0, 0, 0);
         else { fprintf(stderr, "%s:%d: unknown command %s\n", path, ln, cmd); exit(2); }
     }
@@ -111,6 +176,7 @@ static void script_load(const char *path)
     sev_next = nsev ? sev[0].t : ~0ull;
 }
 static int lcd_scale = 4;
+static uint32_t regs_pc = ~0u;                     /* EMU_REGS: the peripheral registers when the PC gets there */
 static void script_run(void)
 {
     while (sev_i < nsev && sev[sev_i].t <= cpu.t) {
@@ -124,6 +190,7 @@ static void script_run(void)
         case S_LCD: if (lcd_png(e->s, lcd_scale)) fprintf(stderr, "dp8: cannot write %s\n", e->s); break;
         case S_LCDTXT: printf("[LCD at %.3f s]\n", (double)cpu.t / (double)sys_tps); lcd_text(stdout); break;
         case S_MARK: fprintf(stderr, "dp8: %.3f s %s\n", (double)cpu.t / (double)sys_tps, e->s); break;
+        case S_CODEC: sys_codec(e->s); break;
         case S_QUIT: quit = 1; break;
         }
     }
@@ -131,46 +198,174 @@ static void script_run(void)
 }
 
 /* ---------------------------------------------------------------- the profile (-e, -f) */
-static uint64_t *fcyc, *fins;
+static uint64_t *fcyc, *fins, *ffetch, *fsdc;
 static uint64_t prof_other, prof_from, prof_total;
+/* EMU_PCHIST=function: where inside one function its cycles go, by instruction (its offset), the top 24 */
+#define HIST_N 4096
+static int hist_fn = -1;
+static uint64_t hist_c[HIST_N], hist_n[HIST_N];
 static void prof(uint32_t pc, uint32_t dt)
 {
     if (cpu.t < prof_from) return;
     prof_total += dt;
     int i = sym_func_at(pc);
-    if (i >= 0) fcyc[i] += dt, fins[i]++;
+    if (i >= 0) fcyc[i] += dt, fins[i]++, ffetch[i] += cf_ifstall;
     else prof_other += dt;
+    if (i == hist_fn && i >= 0) {
+        uint32_t o = (pc - sym_func_addr(i)) >> 1;
+        if (o < HIST_N) hist_c[o] += dt, hist_n[o]++;
+    }
+}
+static void hist_print(uint64_t total)
+{
+    int k, i;
+    if (hist_fn < 0) return;
+    printf("%s by instruction (EMU_PCHIST): offset, %% of the CPU, times, cycles each\n", sym_func_name(hist_fn));
+    for (k = 0; k < 24; k++) {
+        int b = -1;
+        for (i = 0; i < HIST_N; i++)
+            if (hist_c[i] && (b < 0 || hist_c[i] > hist_c[b])) b = i;
+        if (b < 0) break;
+        printf("    +0x%-4x %6.2f %% %10llu x %6.1f\n", (unsigned)b * 2, 100.0 * (double)hist_c[b] / (double)total,
+               (unsigned long long)hist_n[b], (double)hist_c[b] / 10.0 / (double)hist_n[b]);
+        hist_c[b] = 0;
+    }
 }
 static void prof_print(int top, uint64_t total)
 {
     int n = sym_nfuncs(), k, i;
     uint64_t idle = 0;
-    for (i = 0; i < n; i++)                         /* idle: FreeRTOS's, and SLOOP's CPU.LOG spinner (cpulog.c) */
-        if (!strcmp(sym_func_name(i), "prvIdleTask") || !strcmp(sym_func_name(i), "spin_task")) idle += fcyc[i];
-    printf("CPU: %.1f %% busy (idle tasks prvIdleTask + spin_task: %.1f %% of the time)\n",
+    for (i = 0; i < n; i++)                         /* idle: the kernel's (2.0 rt_idle, before FreeRTOS's), the CPU logs' spinner */
+        if (!strcmp(sym_func_name(i), "rt_idle") || !strcmp(sym_func_name(i), "prvIdleTask") ||
+            !strcmp(sym_func_name(i), "spin_task")) idle += fcyc[i];
+    printf("CPU: %.1f %% busy (idle: rt_idle / prvIdleTask + spin_task: %.1f %% of the time)\n",
            100.0 - 100.0 * (double)idle / (double)total, 100.0 * (double)idle / (double)total);
-    printf("%-36s %8s %7s %6s\n", "function", "Mcycles", "%", "CPI");
+    printf("%-36s %8s %7s %6s %7s %7s %s\n", "function", "Mcycles", "%", "CPI", "fetchw%", "sdram%", "where");
     for (k = 0; k < top; k++) {
         int b = -1;
         for (i = 0; i < n; i++)
             if (fcyc[i] && (b < 0 || fcyc[i] > fcyc[b])) b = i;
         if (b < 0) break;
-        printf("%-36s %8.2f %6.2f%% %6.2f\n", sym_func_name(b), (double)fcyc[b] / 1e7, 100.0 * (double)fcyc[b] / (double)total,
-               fins[b] ? (double)fcyc[b] / 10.0 / (double)fins[b] : 0.0);
+        /* fetchw: the share of its cycles waiting for its instructions (code in the SDRAM); sdram: for its data in the
+         * SDRAM (EMU_SDRAM only) */
+        printf("%-36s %8.2f %6.2f%% %6.2f %6.1f%% %6.1f%% %s\n", sym_func_name(b), (double)fcyc[b] / 1e7,
+               100.0 * (double)fcyc[b] / (double)total, fins[b] ? (double)fcyc[b] / 10.0 / (double)fins[b] : 0.0,
+               100.0 * (double)ffetch[b] / (double)fcyc[b], fsdc ? 100.0 * (double)fsdc[b] / (double)fcyc[b] : 0.0,
+               sym_func_addr(b) >= 0xA0000000u ? "SRAM" : "SDRAM");
         fcyc[b] = 0;
     }
     if (prof_other) printf("%-36s %8.2f %6.2f%%\n", "(no symbol)", (double)prof_other / 1e7, 100.0 * (double)prof_other / (double)total);
 }
 
+/* ---------------------------------------------------------------- EMU_SDRAM=N: every SDRAM data access (slbench -D) */
+#define SD_N (1u << 16)
+typedef struct { uint32_t pc, obj, n, rd; uint64_t cyc; } sd_site_t;
+static sd_site_t *sd_tab;
+static int sd_top;
+static const sym_t **dsyms;                          /* the data objects, by address */
+static int ndsyms;
+static int dsym_cmp(const void *x, const void *y)
+{
+    uint32_t a = (*(const sym_t *const *)x)->addr, b = (*(const sym_t *const *)y)->addr;
+    return a < b ? -1 : a > b;
+}
+static void dsym_init(void)
+{
+    int i;
+    dsyms = malloc(sizeof *dsyms * (size_t)(nsyms + 1));
+    for (i = 0; i < nsyms; i++)
+        if (!syms[i].func && syms[i].size) dsyms[ndsyms++] = &syms[i];
+    qsort(dsyms, (size_t)ndsyms, sizeof *dsyms, dsym_cmp);
+}
+static uint32_t sd_obj_at(uint32_t a)                /* index in dsyms, or 0x80000000 | the 4 KB page */
+{
+    int lo = 0, hi = ndsyms - 1, m;
+    if (ndsyms && a >= dsyms[0]->addr) {
+        while (lo < hi) {
+            m = (lo + hi + 1) / 2;
+            if (dsyms[m]->addr <= a) lo = m; else hi = m - 1;
+        }
+        if (a < dsyms[lo]->addr + dsyms[lo]->size) return (uint32_t)lo;
+    }
+    return 0x80000000u | (a >> 12);
+}
+static void sd_hook(uint32_t pc, uint32_t a, int sz, int wr, uint32_t cyc)
+{
+    uint32_t o, h, k;
+    int f;
+    (void)sz;
+    if (cpu.t < prof_from) return;
+    f = sym_func_at(pc);
+    if (f >= 0) fsdc[f] += cyc;
+    o = sd_obj_at(a);
+    h = (pc * 2654435761u ^ o * 40503u) & (SD_N - 1u);
+    for (k = 0; k < SD_N; k++, h = (h + 1u) & (SD_N - 1u)) {
+        sd_site_t *e = &sd_tab[h];
+        if (!e->n) e->pc = pc, e->obj = o;
+        if (e->pc == pc && e->obj == o) {
+            e->n++, e->rd += !wr, e->cyc += cyc;
+            return;
+        }
+    }
+}
+static void sd_report(uint64_t total)
+{
+    int nf = sym_nfuncs(), i, j;
+    uint64_t *fr = calloc((size_t)nf + 1, 8), *fw = calloc((size_t)nf + 1, 8), *fc = calloc((size_t)nf + 1, 8), tot = 0;
+    uint32_t k;
+    char on[64];
+    double secs = (double)total / 10.0 / 139.87e6;
+    for (k = 0; k < SD_N; k++) {
+        sd_site_t *e = &sd_tab[k];
+        int f;
+        if (!e->n) continue;
+        f = sym_func_at(e->pc);
+        f = f < 0 ? nf : f;
+        fr[f] += e->rd, fw[f] += e->n - e->rd, fc[f] += e->cyc, tot += e->cyc;
+    }
+    printf("SDRAM data (EMU_SDRAM): %.1f %% of the CPU; by function (%% of the CPU, reads / writes a second):\n",
+           100.0 * (double)tot / (double)total);
+    for (i = 0; i < 25; i++) {
+        int best = -1;
+        for (j = 0; j <= nf; j++) if (fc[j] && (best < 0 || fc[j] > fc[best])) best = j;
+        if (best < 0) break;
+        printf("  %6.2f %%  %9.0f rd  %9.0f wr  %-32s %s\n", 100.0 * (double)fc[best] / (double)total,
+               (double)fr[best] / secs, (double)fw[best] / secs, best < nf ? sym_func_name(best) : "?",
+               best < nf && sym_func_addr(best) >= 0xA0000000u ? "SRAM" : "SDRAM");
+        fc[best] = 0;
+    }
+    printf("costliest sites (instruction -> object):\n");
+    for (i = 0; i < sd_top; i++) {
+        uint32_t best = SD_N;
+        uint64_t bv = 0;
+        for (k = 0; k < SD_N; k++) if (sd_tab[k].n && !(sd_tab[k].rd & 0x80000000u) && sd_tab[k].cyc > bv) bv = sd_tab[k].cyc, best = k;
+        if (best == SD_N) break;
+        {
+            sd_site_t *e = &sd_tab[best];
+            int f = sym_func_at(e->pc);
+            if (e->obj & 0x80000000u) snprintf(on, sizeof on, "?%05x000", (unsigned)(e->obj & 0xFFFFFu));
+            else snprintf(on, sizeof on, "%s", dsyms[e->obj]->name);
+            printf("  %6.2f %%  x%9.0f/s %s  %s+0x%x (%08x)  %s\n", 100.0 * (double)e->cyc / (double)total, (double)e->n / secs,
+                   e->rd == e->n ? "rd" : e->rd ? "rw" : "wr", f >= 0 ? sym_func_name(f) : "?",
+                   f >= 0 ? (unsigned)(e->pc - sym_func_addr(f)) : 0u, (unsigned)e->pc, on);
+            e->rd |= 0x80000000u;
+        }
+    }
+    free(fr), free(fw), free(fc);
+}
+
 /* ---------------------------------------------------------------- EMU_MISALIGN=N: the misaligned operands and the movem.l
  * that lose their line bursts, by site (PC), kind and memory zone, from -p SECS on. The zone: SRAM; the running task's
- * stack (FreeRTOS pxCurrentTCB: pxStack +48, name +52); the FreeRTOS heap (ucHeap); the pool (mempool.h); the static data
+ * stack (kernel 2.1 rt_cur: from SP-64 to 8 KB above SP, the name in rt_names[] by the bit's hash, the TCB's +8; 2.0: lo +12,
+ * name pointer +36; FreeRTOS pxCurrentTCB: pxStack +48, name +52); the heap (ucHeap); the pool (mempool.h); the static data
  * (.data/.bss: the object's name with -e); other. The extra time is the emulator's model (cf.c mem_rd / mem_wr). */
 enum { Z_SRAM, Z_STACK, Z_HEAP, Z_POOL, Z_DATA, Z_OTHER, Z_N };
 static const char *const ZN[Z_N] = {"SRAM", "stack", "heap", "pool", "data", "other"};
 typedef struct { uint32_t pc, key, a, n; uint64_t pen; char task[13]; } mis_t;
 static mis_t *mis_tab;
 static uint32_t mis_cap = 1u << 16, mis_used, mis_top, mis_tcb, heap_lo, heap_hi;
+static uint32_t mis_lo = 48, mis_name = 52, mis_name_ptr;   /* the TCB's stack bottom and name: FreeRTOS's, or rt's (2.0) */
+static uint32_t mis_names;                                   /* (2.1) rt_names: no stack bottom in the TCB */
 static uint64_t mis_n[6][Z_N], mis_pen[6][Z_N], mov_n[2], mov_lost[2];   /* kinds: w odd, l 2mod4, l odd, (spare), movem */
 typedef struct { char name[13]; uint64_t n, pen[4]; } tshift_t;          /* a stack moved by 0 / 4 / 8 / 12 bytes */
 static tshift_t tsh[24];
@@ -180,9 +375,17 @@ static int zone_of(uint32_t a, int sram, char *task)
     uint32_t tcb, stk;
     task[0] = 0;
     if (sram) return Z_SRAM;
-    if (mis_tcb && (tcb = mem_peek(mis_tcb, 4)) && (stk = mem_peek(tcb + 48, 4)) && a >= stk && a + 64 >= cpu.a[7] && a < stk + 65536u) {
+    if (mis_names && (tcb = mem_peek(mis_tcb, 4)) && a + 64 >= cpu.a[7] && a < cpu.a[7] + 8192u) {
         int i;
-        for (i = 0; i < 12; i++) { uint32_t c = mem_peek(tcb + 52 + (uint32_t)i, 1); if (c < 32 || c > 126) break; task[i] = (char)c; }
+        uint32_t b = mem_peek(tcb + 8, 4), nm = mem_peek(mis_names + 4u * (((b * 0x0F65u) >> 12) & 15u), 4);
+        for (i = 0; i < 12 && nm; i++) { uint32_t c = mem_peek(nm + (uint32_t)i, 1); if (c < 32 || c > 126) break; task[i] = (char)c; }
+        task[i] = 0;
+        return Z_STACK;
+    }
+    if (mis_tcb && !mis_names && (tcb = mem_peek(mis_tcb, 4)) && (stk = mem_peek(tcb + mis_lo, 4)) && a >= stk && a + 64 >= cpu.a[7] && a < stk + 65536u) {
+        int i;
+        uint32_t nm = mis_name_ptr ? mem_peek(tcb + mis_name, 4) : tcb + mis_name;   /* rt: a pointer; FreeRTOS: in the TCB */
+        for (i = 0; i < 12; i++) { uint32_t c = mem_peek(nm + (uint32_t)i, 1); if (c < 32 || c > 126) break; task[i] = (char)c; }
         task[i] = 0;
         return Z_STACK;
     }
@@ -322,6 +525,7 @@ int main(int argc, char **argv)
         else if (!strcmp(o, "-d")) sd = argv[++a];
         else if (!strcmp(o, "-i")) script = argv[++a];
         else if (!strcmp(o, "-W")) wavp = argv[++a];
+        else if (!strcmp(o, "-I")) in_open(argv[++a]);
         else if (!strcmp(o, "-L")) png = argv[++a];
         else if (!strcmp(o, "-x")) lcd_scale = atoi(argv[++a]);
         else if (!strcmp(o, "-k")) klogp = argv[++a];
@@ -361,7 +565,21 @@ int main(int argc, char **argv)
         if (elf_load(elfp, &entry)) return 1;
         fcyc = calloc((size_t)sym_nfuncs() + 1, 8);
         fins = calloc((size_t)sym_nfuncs() + 1, 8);
+        ffetch = calloc((size_t)sym_nfuncs() + 1, 8);
         if (top) cf_prof = prof;
+        if (getenv("EMU_PCHIST")) {
+            int i;
+            for (i = 0; i < sym_nfuncs(); i++)
+                if (!strcmp(sym_func_name(i), getenv("EMU_PCHIST"))) hist_fn = i;
+            if (hist_fn < 0) fprintf(stderr, "dp8: EMU_PCHIST: no function %s\n", getenv("EMU_PCHIST"));
+        }
+        if (getenv("EMU_SDRAM")) {
+            sd_top = atoi(getenv("EMU_SDRAM"));
+            sd_tab = calloc(SD_N, sizeof *sd_tab);
+            fsdc = calloc((size_t)sym_nfuncs() + 1, 8);
+            dsym_init();
+            cf_sdram_hook = sd_hook;
+        }
     }
     if (getenv("EMU_MISALIGN")) {
         const sym_t *x;
@@ -369,6 +587,8 @@ int main(int argc, char **argv)
         mis_tab = calloc(mis_cap, sizeof *mis_tab);
         if (elfp) {
             if ((x = sym_find("pxCurrentTCB"))) mis_tcb = x->addr;
+            else if ((x = sym_find("rt_cur"))) mis_tcb = x->addr, mis_lo = 12, mis_name = 36, mis_name_ptr = 1;   /* rtos.h */
+            if (mis_tcb && (x = sym_find("rt_names"))) mis_names = x->addr;                                 /* 2.1 */
             if ((x = sym_find("ucHeap"))) heap_lo = x->addr, heap_hi = x->addr + x->size;
         }
         cf_mis = mis_hook;
@@ -393,6 +613,7 @@ int main(int argc, char **argv)
         cf_stop_pc = RET_MAGIC;
     }
     cpu.sr = 0x2700;
+    if (getenv("EMU_REGS")) regs_pc = (uint32_t)strtoul(getenv("EMU_REGS"), 0, 16);
     if (wavp) {
         wav = fopen(wavp, "wb");
         if (!wav) { perror(wavp); return 2; }
@@ -407,9 +628,16 @@ int main(int argc, char **argv)
         if (cpu.t >= sev_next) script_run();
         sys_irq_present();
         if (ring_on) ring_sp[ring_i & 255] = cpu.a[7], ring[ring_i++ & 255] = cpu.pc;
+        if (cpu.pc == regs_pc) sys_regs(stderr);
         if (!cf_step()) break;
         if (ring_on) {                               /* (an odd SP lives one instruction: move.b -(sp) + subq #3) */
-            static int odd;
+            static int odd, kern;
+            if (cpu.pc >= 0x00600000u && cpu.pc < 0x00800000u) kern = 1;
+            else if (kern && cpu.pc < 0x00600000u) {  /* the kernel ran, the PC left it (not into SRAM): a wild jump */
+                fprintf(stderr, "dp8: the PC left the kernel: %08x\n", (unsigned)cpu.pc);
+                exc_hook(14, cpu.pc, cpu.sr);
+                break;
+            }
             odd = (cpu.a[7] & 1) ? odd + 1 : 0;
             if (odd > 1) { fprintf(stderr, "dp8: odd sp %08x\n", (unsigned)cpu.a[7]); exc_hook(14, cpu.fault_pc, cpu.sr); break; }
         }
@@ -420,8 +648,10 @@ int main(int argc, char **argv)
         }
     }
     if (cpu.halted) {
-        if (cpu.pc == RET_MAGIC || cpu.fault_pc == RET_MAGIC)
+        if (cpu.pc == RET_MAGIC || cpu.fault_pc == RET_MAGIC) {
             fprintf(stderr, "dp8: kboot returned: no kernel started (payload checksum, or a key held)\n");
+            if (ring_on) exc_hook(14, cpu.fault_pc, cpu.sr);   /* EMU_RING: how it got there (a kernel that jumped to 0) */
+        }
         else
             fprintf(stderr, "dp8: halted at %08x (op %04x), %.3f s\n", (unsigned)cpu.fault_pc, (unsigned)cpu.fault_op,
                     (double)cpu.t / (double)sys_tps);
@@ -437,6 +667,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "dp8: %.3f s emulated in %.1f s (%.2f x real time), %.1f M instructions (%.1f MIPS)\n", emu, wall,
                 wall > 0 ? emu / wall : 0, (double)cpu.insns / 1e6, wall > 0 ? (double)cpu.insns / 1e6 / wall : 0);
         fprintf(stderr, "dp8: pc %08x sr %04x\n", (unsigned)cpu.pc, (unsigned)cpu.sr);
+        if (sys_input_frames && sys_audio_in)
+            fprintf(stderr, "dp8: input %u frames in, %u lost\n", (unsigned)sys_input_frames, (unsigned)sys_input_over);
         fprintf(stderr, "dp8: audio %u frames out, %u underrun, %u to the DSP; SD %llu commands, %llu reads, %llu writes; "
                         "LEDs %04x; I-cache %.1f %% misses\n",
                 (unsigned)sys_audio_frames, (unsigned)sys_audio_under, (unsigned)sys_send_frames,
@@ -446,6 +678,8 @@ int main(int argc, char **argv)
     if (elfp && top && prof_total) {
         printf("profile from %.3f s to %.3f s:\n", (double)prof_from / (double)sys_tps, (double)cpu.t / (double)sys_tps);
         prof_print(top, prof_total);
+        hist_print(prof_total);
+        if (sd_tab) sd_report(prof_total);
     }
     if (cf_mis) mis_print(cpu.t > prof_from ? cpu.t - prof_from : 0);
     return cpu.halted && cpu.fault_pc != RET_MAGIC ? 1 : 0;

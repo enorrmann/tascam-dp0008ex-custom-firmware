@@ -1,6 +1,7 @@
 /* Polyphonic sample playback engine (see engine.h). */
 #include <string.h>
 #include "engine.h"
+#include "silence.h"
 #include "tables.h"
 #include "mixspan.h"
 #include "sstream.h"
@@ -309,6 +310,7 @@ static void start_stream(struct voice *v, const struct sample *s, uint32_t st, u
     d->state = SS_REQ;
     v->ss = d;
     ss_stats.reqs++;
+    if (sstream_kick) sstream_kick();     /* (k2.1) the stream task sleeps while no slot runs */
 }
 
 /* Wavetable voice: the frame the envelope asks for (no crossfade); it
@@ -1896,10 +1898,11 @@ int engine_filter_groups(void)
     return eng_groups;
 }
 
-DM_FAST1_CODE static void render_block(int32_t *out, int32_t *sout, uint32_t frames)
+/* (k2.1) returns 0 when the block is silence: out and sout NOT written (the kernel takes them as zeros, audio.h) */
+DM_FAST1_CODE static int render_block(int32_t *out, int32_t *sout, uint32_t frames)
 {
     uint32_t pos = 0, i, clk0 = eng_clk;
-    int e = 0, k, nv = 0;
+    int e = 0, k, nv = 0, snd = 1;
 
     eng_clk += frames;
     eng_now = clk0;
@@ -1911,10 +1914,8 @@ DM_FAST1_CODE static void render_block(int32_t *out, int32_t *sout, uint32_t fra
         for (k = 0; k < DM_MAX_VOICES && E.v[k].stage == ST_OFF; k++)
             drop_stream(&E.v[k]);
         if (k == DM_MAX_VOICES) {
-            memset(out, 0, frames * 2 * sizeof(int32_t));
-            if (sout) memset(sout, 0, frames * 2 * sizeof(int32_t));
             E.nvoices = 0;
-            return;
+            return 0;
         }
     }
     memset(E.mix, 0, frames * 2 * sizeof(int32_t));
@@ -1951,7 +1952,8 @@ DM_FAST1_CODE static void render_block(int32_t *out, int32_t *sout, uint32_t fra
         memset(out, 0, frames * 2 * sizeof(int32_t));
     } else if (sout) {                    /* send bus: after the master, clipped hard */
         if (!E.nsend)
-            memset(sout, 0, frames * 2 * sizeof(int32_t));
+            snd = AUDIO_DRY;              /* (k2.2) no voice sent: the bus not written (audio.h: no send packed, its
+                                           * interrupt parked once the ring is all zeros) */
         else
             for (i = 0; i < 2 * frames; i++) {
                 int32_t x = mulq15(send_mix[i], E.master);
@@ -1964,6 +1966,7 @@ DM_FAST1_CODE static void render_block(int32_t *out, int32_t *sout, uint32_t fra
         if (E.v[k].stage == ST_OFF) drop_stream(&E.v[k]);
     }
     E.nvoices = (uint8_t)nv;
+    return snd;
 }
 
 /* ---------------------------------------------------------------- */
@@ -2031,22 +2034,23 @@ void engine_set_clock(engine_clock_fn fn)
     E.clock = fn;
 }
 
-DM_FAST1_CODE void engine_render_send(int32_t *lr, int32_t *send, uint32_t frames)
+/* (k2.1) 0: all silence, nothing written (audio.h; dsplib/silence.h: a silent block among sounding ones its zeros) */
+DM_FAST1_CODE int engine_render_send(int32_t *lr, int32_t *send, uint32_t frames)
 {
-    uint32_t t0 = E.clock ? E.clock() : 0, all = frames;
-    while (frames) {
-        uint32_t n = frames > ENG_BLOCK ? ENG_BLOCK : frames;
-        render_block(lr, send, n);
-        lr += 2 * n;
-        if (send) send += 2 * n;
-        frames -= n;
+    uint32_t t0 = E.clock ? E.clock() : 0, done = 0;
+    snd_pieces sp = SND_PIECES;
+    while (done < frames) {
+        uint32_t n = frames - done > ENG_BLOCK ? ENG_BLOCK : frames - done;
+        snd_piece(&sp, lr, send, done, n, render_block(lr + 2 * done, send ? send + 2 * done : 0, n));
+        done += n;
     }
-    if (E.clock) cpu_guard(E.clock() - t0, all);
+    if (E.clock) cpu_guard(E.clock() - t0, frames);
+    return snd_done(&sp);
 }
 
 void engine_render(int32_t *lr, uint32_t frames)
 {
-    engine_render_send(lr, 0, frames);
+    snd_fill(engine_render_send(lr, 0, frames), lr, 0, frames);
 }
 
 /* ---------------------------------------------------------------- */

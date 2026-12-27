@@ -6,7 +6,7 @@
  *
  * Columns:
  *   t        seconds since boot
- *   tot      the whole CPU, %: 100 - the free time (a counting task at the lowest priority, against its count at
+ *   tot      the whole CPU, %: 100 - the free time (the idle loop's passes, k2.1 rt_idle_n, against their count at
  *            boot with the audio not started)
  *   app      ECHOFIELD's render + post stage, % of real time;  a w  the guard's mean / worst block (%)
  *   g        grains sounding / max (! some shed);  ov un  audio overloads / underruns (kernel totals)
@@ -27,7 +27,8 @@
  *   snd ...  the main CPU's side of the link: i send interrupts, u send underruns, d frames dropped, x IIS2 TX
  *            under/overruns, sr send resyncs, rr return resyncs, st storm, lat the wet latency (frames)
  *   k hb irq the kernel's audio task without the app, its half-rate stage, the audio interrupts' bodies / a second
- *   tk       each task's share (FreeRTOS run-time stats)
+ *   hp       the heap's peak, KB (k2.1: of 1024, to size it)
+ *   tk       each task's share (the scheduler's run-time stats)
  * A line starting with '#' comes first and whenever what plays changes (preset, sample, play, freeze, rec from).
  */
 #include <stdio.h>
@@ -46,18 +47,11 @@
 #define LOGF "/CPU.LOG"                  /* the card's root, with KERNEL.LOG and AUDIO.LOG */
 #define BUF  6144
 
-static volatile uint32_t spin_n;
 static uint32_t cal;                     /* spins a second with nothing else running */
 static char buf[BUF];
 static uint32_t blen, t_last, s_last, n_lines, app_last, irq_last;
 static struct audio_prof ap_last;
 
-static void spin_task(void *arg)
-{
-    (void)arg;
-    for (;;)
-        spin_n++;
-}
 
 static void put(const char *fmt, ...)
 {
@@ -133,14 +127,14 @@ static void kprof(uint32_t el)
 void cpulog_init(void)
 {
     uint32_t a, t;
-    xTaskCreate(spin_task, "spin", 128, NULL, tskIDLE_PRIORITY, NULL);
+    /* (k2.1) the free spins: the idle loop's passes (rt_idle_n), no spinning task */
     vTaskDelay(pdMS_TO_TICKS(20));
-    a = spin_n;
+    a = rt_idle_n;
     t = cpu_us();
     vTaskDelay(pdMS_TO_TICKS(300));          /* the audio not started yet: nearly all of it free */
-    cal = (spin_n - a) * 10u / ((cpu_us() - t) / 100000u ? (cpu_us() - t) / 100000u : 1u);   /* a second */
+    cal = (rt_idle_n - a) * 10u / ((cpu_us() - t) / 100000u ? (cpu_us() - t) / 100000u : 1u);   /* a second */
     t_last = cpu_us();
-    s_last = spin_n;
+    s_last = rt_idle_n;
     put("=== %s, kernel %s: cpu log, 1 line/s (ui/cpulog.c); free spins/s %u\r\n", app_name, KERNEL_VERSION,
         (unsigned)cal);
 }
@@ -160,7 +154,7 @@ void cpulog_poll(const struct cpulog_app *s)
     ef_levels_t lv;
     if (el < 1000000u) return;
     ef_levels(&lv);                       /* (here: its peaks are the whole second's) */
-    sp = spin_n - s_last;
+    sp = rt_idle_n - s_last;
     fr = cal ? tenths(sp, cal / 1000u * (el / 1000u)) : 0;   /* free, 0.1 % (cal x el / 1e6 spins expected) */
     if (fr > 1000u) fr = 1000u;
     put("%5u", (unsigned)(uptime_ms() / 1000));
@@ -178,12 +172,13 @@ void cpulog_poll(const struct cpulog_app *s)
     dspfx_stats(fx, sizeof fx);
     put("%s", fx);
     kprof(el);
+    put(" | hp%u", (unsigned)((xPortGetHeapSize() - xPortGetMinimumEverFreeHeapSize()) >> 10));   /* (k2.1) the heap's peak, KB */
     tasks(el);
     put("\r\n");
     app_last = s->app_us;
     irq_last = audio_input_irqs;
     t_last = now;
-    s_last = spin_n;
+    s_last = rt_idle_n;
     if (++n_lines % 10u == 0) cpulog_flush();
 }
 

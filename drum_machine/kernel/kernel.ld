@@ -30,6 +30,8 @@ SECTIONS
      * copied by _start. */
     .sram 0xA0000000 : AT(LOADADDR(.data) + SIZEOF(.data)) SUBALIGN(4) {
         _sram_start = .;
+        *(.sram.vbr)                    /* (1.61) first, at 0xA0000000 (VBR: 1 MB aligned): the vector table's copy,
+                                         * when tools/rtsram.py moved start.S's vbr_sram here */
         *(.sram.text .sram.text.*)
         *(.sram.data .sram.data.*)
         . = ALIGN(4);
@@ -70,6 +72,11 @@ SECTIONS
     .sram1 0xA0010000 (NOLOAD) : {
         _sram1_start = .;
         *(.sram1.bss .sram1.bss.*)
+        . = ALIGN(4);
+        _rtz_sram1_start = .;           /* (1.61) tools/rtsram.py: the kernel's data moved here, cleared by _start */
+        *(.rtz.sram1 .rtz.sram1.*)
+        . = ALIGN(4);
+        _rtz_sram1_end = .;
         . = ALIGN(16);
         _sram1_end = .;
     }
@@ -81,6 +88,10 @@ SECTIONS
     .sram1m 0xA0017000 (NOLOAD) : {
         *(.sram1m.bss .sram1m.bss.*)
         . = ALIGN(4);
+        _rtz_sram1m_start = .;          /* (1.61) tools/rtsram.py */
+        *(.rtz.sram1m .rtz.sram1m.*)
+        . = ALIGN(4);
+        _rtz_sram1m_end = .;
         _sram1m_end = .;
     }
     ASSERT(_sram1m_end <= 0xA0017FF0, "SRAM1 middle area (4 KB) overflow")
@@ -90,6 +101,11 @@ SECTIONS
      * driver area (0xA001D530), which only the stock firmware uses. */
     .sram1hi 0xA0018000 (NOLOAD) : {
         *(.sram1hi.bss .sram1hi.bss.*)
+        . = ALIGN(4);
+        _rtz_sram1hi_start = .;         /* (1.61) tools/rtsram.py */
+        *(.rtz.sram1hi .rtz.sram1hi.*)
+        . = ALIGN(4);
+        _rtz_sram1hi_end = .;
         . = ALIGN(16);
         _sram1hi_end = .;
     }

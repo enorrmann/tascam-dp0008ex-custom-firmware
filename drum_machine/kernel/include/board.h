@@ -11,17 +11,29 @@
 /* Memory */
 #define SDRAM_BASE      0x00000000UL
 #define SDRAM_SIZE      0x00800000UL       /* 8 MB (DMR0 = 0x007c0001) */
+/* (2.1) Each variable the data macros put in SRAM gets a section of its own (.sram.data.c<N>, N = __COUNTER__:
+ * unique in the file), as -fdata-sections does for the rest: --gc-sections drops what a port never reaches.  The code
+ * stays one section a file: calls inside it are PC-relative (jsr d16(pc), 4 B), across sections absolute (6 B; PADLOOP
+ * +284 B of SRAM0 when every function had its own); code a port may not use gets a named section of its own
+ * (audio.c .sram.text.input: SLOOP drops the input's 272 B).  (A declaration before the definition carries no
+ * SRAM_* data macro: two sections would conflict.) */
+#define KSEC_S2(x) #x
+#define KSEC_S(x)  KSEC_S2(x)
+#define KSEC(s)    s ".c" KSEC_S(__COUNTER__)
 /* on-chip SRAM0 (RAMBAR0 0xA0000000, 32 KB, see kernel.ld) for the audio hot path */
 #define SRAM_CODE __attribute__((section(".sram.text"), noinline))
-#define SRAM_DATA __attribute__((section(".sram.data"), aligned(4)))
+#define SRAM_DATA __attribute__((section(KSEC(".sram.data")), aligned(4)))
 /* on-chip SRAM1 (RAMBAR1 0xA0010000, 64 KB): the only SRAM the DMA can reach;
  * uninitialised buffers (NOLOAD, not cleared), see kernel.ld */
-#define SRAM1_BSS __attribute__((section(".sram1.bss"), aligned(16)))
+#define SRAM1_BSS __attribute__((section(KSEC(".sram1.bss")), aligned(16)))
 /* SRAM1's top 12 KB, loaded and copied at boot as SRAM0 (kernel.ld .sram1x): hot code / initialised hot data */
 #define SRAM1_CODE __attribute__((section(".sram1.text"), noinline))
-#define SRAM1_DATA __attribute__((section(".sram1.data"), aligned(4)))
+#define SRAM1_DATA __attribute__((section(KSEC(".sram1.data")), aligned(4)))
 /* SRAM1 0xA0017000..0xA0017FEF, 4 KB, NOLOAD (not cleared): CPU-only hot state the owner initialises */
-#define SRAM1M_BSS __attribute__((section(".sram1m.bss"), aligned(4)))
+#define SRAM1M_BSS __attribute__((section(KSEC(".sram1m.bss")), aligned(4)))
+/* (1.61) The live vector table, for the vbr[n] = handler writes: _vectors (the SDRAM) or its copy at the start of
+ * SRAM0 (start.S, when tools/rtsram.py had room for it: the vector read of every interrupt off the SDRAM). */
+extern volatile uint32_t *kernel_vbr;
 #define KERNEL_BASE     0x00600000UL       /* see kernel.ld / kboot; below it the
                                               stock SD driver state (0x219ae0..) */
 
@@ -44,7 +56,8 @@
 #define QSPI_LED_QCR       0x5e00          /* BITSE DSCK, CS0 low */
 /* (1.59) the audio codec on CS2: the stock FUN_0000d35c set-up, queue start FUN_0000d4c0 (a register byte, then
  * its value(s), the register auto-incremented) */
-#define QSPI_CODEC_QMR     0xa012          /* master, 8 bit, mode 0, baud 18 */
+#define QSPI_CODEC_QMR     0xa024          /* master, 8 bit, mode 0, baud 36: 1.02 us a bit (the stock's 18: 510 ns, under the
+                                            * codec's 3 / (128 fS) = 531 ns at 44.1 kHz; qspi.c bus_quiet) */
 #define QSPI_CODEC_QDLYR   0x1500
 #define QSPI_CODEC_QCR     0xdb00          /* CONT BITSE DSCK, CS2 low */
 

@@ -1,5 +1,6 @@
 /* CPU / board level helpers. */
 #include "kernel.h"
+#include "audio.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include <stdio.h>
@@ -37,11 +38,6 @@ void delay_loops(uint32_t n)
         __asm volatile ("nop");
 }
 
-int scheduler_running(void)
-{
-    return xTaskGetSchedulerState() == taskSCHEDULER_RUNNING;
-}
-
 /* ~140 MHz core, a nop loop iteration is a few cycles: this over-waits. */
 #define LOOPS_PER_MS 40000UL
 
@@ -51,11 +47,6 @@ void delay_ms(uint32_t ms)
         vTaskDelay(ms ? pdMS_TO_TICKS(ms) : 1);
     else
         delay_loops(ms * LOOPS_PER_MS);
-}
-
-uint32_t uptime_ms(void)
-{
-    return scheduler_running() ? (uint32_t)xTaskGetTickCount() * portTICK_PERIOD_MS : 0;
 }
 
 /*
@@ -102,13 +93,15 @@ void hw_early_init(void)
  * the power latch on only if RAM 0x440000 holds 0x12345678 (FUN_ffe012c0;
  * the stock updater uses the same mark to restart itself).  The stock sets
  * its own VBR (0xA0000000, FUN_00052f6c) before enabling interrupts.
- * update = 1: also leave the "UPDT" mark that kboot turns into UPDATE MODE.
+ * REBOOT_UPDATE: also leave the "UPDT" mark that kboot turns into UPDATE MODE.
+ * (2.4) REBOOT_LAUNCHER: "LNCH", kboot starts the flash's kernel without looking at the keys.
  */
 /* sys.c: redraws "Restarting..." (part of the 1.0.8 sequence that works) */
 void reboot_mark(int n);
 
-void hw_reboot_stock(int update)
+void hw_reboot_stock(int what)
 {
+    uint32_t req = what == REBOOT_UPDATE ? 0x55504454UL : what == REBOOT_LAUNCHER ? 0x4c4e4348UL : 0x5354434bUL;
     int n;
     irq_disable();
     reboot_mark(5);
@@ -149,9 +142,9 @@ void hw_reboot_stock(int update)
     for (n = 0; n < 200000; n++)         /* DSP reset pulse, ~ms (stock waits 1.5M loops) */
         __asm volatile ("nop");
     REG32(0x00440000) = 0x12345678UL;            /* keep power through the loader */
-    /* tell kboot to boot the stock firmware ("UPDT" or "STCK") */
-    REG32(0x007ffff0) = update ? 0x55504454UL : 0x5354434bUL;
-    REG32(0x007ffff4) = update ? ~0x55504454UL : ~0x5354434bUL;
+    /* tell kboot what to boot ("UPDT", "LNCH" or "STCK") */
+    REG32(0x007ffff0) = req;
+    REG32(0x007ffff4) = ~req;
     reboot_mark(6);
     /* the flash loader's first two steps, done here first (1.0.8) */
     PLLCR = 0x12dbcc71UL;                /* FUN_ffe01454: same PLL, wait lock */
@@ -189,12 +182,14 @@ void hw_reboot_stock(int update)
 
 void hw_reboot(void)
 {
-    hw_reboot_stock(0);
+    hw_reboot_stock(REBOOT_STOCK);
 }
 
 void hw_power_off(void)
 {
     irq_disable();
+    audio_codec_off();                   /* (2.2) as the stock always does first (FUN_0000dfe8): cut while up, the
+                                          * codec could come up dead at the next power-on */
     lcd_off();
     GPIO1_OUT |= POWER_HOLD_BIT;         /* release the latch (FUN_0000d77c(0)) */
     for (;;)

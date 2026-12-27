@@ -44,17 +44,65 @@ typedef unsigned long    UBaseType_t;
 #define portSTACK_GROWTH      ( -1 )
 #define portTICK_PERIOD_MS    ( ( TickType_t ) 1000 / configTICK_RATE_HZ )
 
-uint32_t ulPortSetIPL( uint32_t );
-#define portDISABLE_INTERRUPTS()    ulPortSetIPL( configMAX_SYSCALL_INTERRUPT_PRIORITY )
-#define portENABLE_INTERRUPTS()     ulPortSetIPL( 0 )
+/* (1.61) The interrupt mask inline: a move to SR, its nesting count in SRAM0 (port.c).  Before, each was a call
+ * into the SDRAM (ulPortSetIPL, vPortEnterCritical): 495 cycles a critical section on the unit, 14 inline (usbprobe
+ * RTBENCH.TXT).  Tasks and the kernel's interrupts run in supervisor mode, trace off: SR = 0x2000 | IPL << 8. */
+#define portSR_IPL( n )    ( 0x2000 | ( ( n ) << 8 ) )
+uint32_t ulPortSetIPL( uint32_t );                       /* (still there: portasm.S) */
+#define portDISABLE_INTERRUPTS() \
+    __asm volatile ( "move.w %0,%%sr" :: "i" ( portSR_IPL( configMAX_SYSCALL_INTERRUPT_PRIORITY ) ) : "memory", "cc" )
+#define portENABLE_INTERRUPTS() \
+    __asm volatile ( "move.w %0,%%sr" :: "i" ( portSR_IPL( 0 ) ) : "memory", "cc" )
 
+extern volatile uint32_t ulCriticalNesting;
 extern void vPortEnterCritical( void );
 extern void vPortExitCritical( void );
-#define portENTER_CRITICAL()    vPortEnterCritical()
-#define portEXIT_CRITICAL()     vPortExitCritical()
+#define portENTER_CRITICAL()                     \
+    do {                                         \
+        portDISABLE_INTERRUPTS();                \
+        ulCriticalNesting++;                     \
+    } while( 0 )
+#define portEXIT_CRITICAL()                      \
+    do {                                         \
+        if( --ulCriticalNesting == 0 )           \
+            portENABLE_INTERRUPTS();             \
+    } while( 0 )
 
-#define portSET_INTERRUPT_MASK_FROM_ISR()                     ulPortSetIPL( configMAX_SYSCALL_INTERRUPT_PRIORITY )
-#define portCLEAR_INTERRUPT_MASK_FROM_ISR( uxSavedMask )      ulPortSetIPL( uxSavedMask )
+/* from an interrupt (the tick): the whole SR kept and put back */
+static inline __attribute__( ( always_inline ) ) uint32_t ulPortMaskFromISR( void )
+{
+    uint32_t ulSR;
+    __asm volatile ( "move.w %%sr,%0\n\tmove.w %1,%%sr"
+                     : "=&d" ( ulSR ) : "i" ( portSR_IPL( configMAX_SYSCALL_INTERRUPT_PRIORITY ) ) : "memory", "cc" );
+    return ulSR;
+}
+#define portSET_INTERRUPT_MASK_FROM_ISR()                     ulPortMaskFromISR()
+#define portCLEAR_INTERRUPT_MASK_FROM_ISR( uxSavedMask ) \
+    __asm volatile ( "move.w %0,%%sr" :: "d" ( uxSavedMask ) : "memory", "cc" )
+
+/* (1.61) The ready priorities as a bitmap (configUSE_PORT_OPTIMISED_TASK_SELECTION): the scheduler took the top
+ * one by walking the ready lists down from the last top, one SDRAM read (~24 cycles) a priority.  The V2 core
+ * (ISA_A) has no FF1 / CLZ (GCC's __builtin_clz is a libgcc table walk): 8 priorities are 3 compares, in registers. */
+#if ( configMAX_PRIORITIES > 8 )
+    #error "portGET_HIGHEST_PRIORITY handles 8 priorities"
+#endif
+#define portRECORD_READY_PRIORITY( uxPriority, uxReadyPriorities )    ( uxReadyPriorities ) |= ( 1UL << ( uxPriority ) )
+#define portRESET_READY_PRIORITY( uxPriority, uxReadyPriorities )     ( uxReadyPriorities ) &= ~( 1UL << ( uxPriority ) )
+static inline __attribute__( ( always_inline ) ) UBaseType_t uxPortTopBit( UBaseType_t m )
+{
+    UBaseType_t r = 0;
+    if( m > 0x0FUL ) { m >>= 4; r = 4; }
+    if( m > 0x03UL ) { m >>= 2; r += 2; }
+    if( m > 0x01UL ) { r += 1; }
+    return r;
+}
+#define portGET_HIGHEST_PRIORITY( uxTopPriority, uxReadyPriorities )  uxTopPriority = uxPortTopBit( uxReadyPriorities )
+
+/* (1.61) The tick (PORT_ISR, portasm.S) runs on this stack, not on the interrupted task's: SRAM when the port
+ * has room for it (tools/rtsram.py), the SDRAM's .bss otherwise.  Word 0 holds portISR_STACK_MAGIC (audio task). */
+#define portISR_STACK_BYTES    512
+#define portISR_STACK_MAGIC    0x15C3A11EUL
+extern uint32_t ulPortIsrStack[ portISR_STACK_BYTES / 4 ];
 
 #define portNOP()      __asm volatile ( "nop" )
 

@@ -20,6 +20,7 @@
 #include <string.h>
 #include "jt.h"
 #include "dsplib.h"
+#include "silence.h"
 
 #define ENV_ONE  (1 << 30)
 #define A_FS     (1 << 23)
@@ -681,13 +682,19 @@ static int32_t voice_pan(const struct voice *v, int k, int32_t spread)
     return p * spread / 99;
 }
 
-JT_FAST_CODE static void render_sub(int32_t *lr, int32_t *send, int n)
+/* (k2.1) 0: no voice sounds, nothing written (dsplib/silence.h; the LFOs still run: their phase as before) */
+JT_FAST_CODE static int render_sub(int32_t *lr, int32_t *send, int n)
 {
     const uint8_t *b = S.p->b;
     int i, k, nv = 0;
     int32_t spread = S.g ? S.g->spread : 0, sa, sb;
-    memset(S.mix, 0, 2 * n * sizeof S.mix[0]);
     lfos(n);
+    for (k = 0; k < JT_MAXV && !S.v[k].active; k++) ;
+    if (k == JT_MAXV) {
+        S.nvoices = 0;
+        return 0;
+    }
+    memset(S.mix, 0, 2 * n * sizeof S.mix[0]);
     for (k = 0; k < JT_MAXV; k++) {
         struct voice *v = &S.v[k];
         if (!v->active) continue;
@@ -704,7 +711,7 @@ JT_FAST_CODE static void render_sub(int32_t *lr, int32_t *send, int n)
         x = x < 0 ? -x : x;
         if ((x >> 16) > S.peak) S.peak = (uint8_t)(x >> 16);
     }
-    if (!send) return;
+    if (!send) return 1;
     sa = (b[JO_X_REVSEND] % 100) * 331;
     sb = (b[JO_X_DLYSEND] % 100) * 331;
     switch (S.send_mode) {
@@ -723,6 +730,7 @@ JT_FAST_CODE static void render_sub(int32_t *lr, int32_t *send, int n)
         for (i = 0; i < 2 * n; i++) send[i] = dsp_mulq15(lr[i], s);
     }
     }
+    return 1;
 }
 
 /* CPU guard: the audio task runs above everything; a render slower than
@@ -750,20 +758,18 @@ static void guard(uint32_t us, uint32_t frames)
     }
 }
 
-JT_FAST_CODE void jt_engine_render(int32_t *lr, int32_t *send, uint32_t frames)
+JT_FAST_CODE int jt_engine_render(int32_t *lr, int32_t *send, uint32_t frames)
 {
     uint32_t pos = 0;
-    if (!S.p) {
-        memset(lr, 0, frames * 2 * sizeof *lr);
-        if (send) memset(send, 0, frames * 2 * sizeof *send);
-        return;
-    }
+    snd_pieces sp = SND_PIECES;
+    if (!S.p) return 0;                                 /* (no patch: silence, nothing written) */
     uint32_t t0 = S.clock ? S.clock() : 0;
     while (pos < frames) {
         int n = frames - pos > JT_SUB ? JT_SUB : (int)(frames - pos);
-        render_sub(lr + 2 * pos, send ? send + 2 * pos : 0, n);
+        snd_piece(&sp, lr, send, pos, (uint32_t)n, render_sub(lr + 2 * pos, send ? send + 2 * pos : 0, n));
         pos += (uint32_t)n;
     }
     S.blocks++;
     if (S.clock) guard(S.clock() - t0, frames);
+    return snd_done(&sp);
 }

@@ -68,10 +68,10 @@ static void rev_knob_assign(void)
 }
 static uint32_t led_until[DM_TRACKS];
 
-static void render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
+static int render_cb(int32_t *lr, int32_t *send, uint32_t frames, void *ctx)
 {
     (void)ctx;
-    engine_render_send(lr, send, frames);
+    return engine_render_send(lr, send, frames);   /* (k2.1) 0: silence (audio.h) */
 }
 
 void fmt_secs(char *b, size_t n, uint32_t frames, uint32_t rate)
@@ -1082,6 +1082,22 @@ int app_common_event(const struct panel_event *e)
     return 0;
 }
 
+/* (k2.1, OPTIMIZATIONS.md §0) what the open screen shows that moves with no key: the loop draws again only when
+ * this changed (it redrew every 120 ms with nothing changed).  The tracker: the step playing; home: the kit's
+ * samples as they load (bg), the project's mark.  Keys set A.dirty. */
+static uint32_t live_sig(void)
+{
+    uint32_t h = ui_sig(UI_SIG0, (uint32_t)A.screen), i;
+    h = ui_sig(h, sys_storage_ok());
+    if (A.screen == SCR_TRACK)
+        return ui_sig(h, tracker_live());
+    h = ui_sig(h, A.kit_dirty);
+    h = ui_sig(h, (uint32_t)A.kit.size);
+    for (i = 0; i < (uint32_t)A.kit.size; i++)
+        h = ui_sig(h, (uint32_t)(uintptr_t)A.kit.s[i].smp);
+    return h;
+}
+
 void app_redraw(void)
 {
     gfx_clear();
@@ -1102,7 +1118,7 @@ void app_main(void)
 {
     struct panel_event e;
     int t;
-    uint32_t last_draw = 0;
+    uint32_t last_draw = 0, sig = 0;
 
     mixspan_select();
     smp_init();
@@ -1151,13 +1167,17 @@ void app_main(void)
         /* redraw at most every UI_DRAW_MS: a fast jog sends many events,
          * each one used to redraw the whole screen (1.18: UI up to 40 % CPU) */
         app_where = (uint8_t)(A.screen == SCR_TRACK);
-        if ((A.dirty && uptime_ms() - last_draw >= UI_DRAW_MS) || uptime_ms() - last_draw > 120) {
-            app_draws++;
-            uint32_t t0 = TEST_US();
-            app_redraw();
-            app_draw_us += TEST_US() - t0;
-            A.dirty = 0;
-            last_draw = uptime_ms();
+        if (uptime_ms() - last_draw >= UI_DRAW_MS) {   /* (k2.1) only what changed: a key, or live_sig() */
+            uint32_t g = live_sig();
+            if (A.dirty || (g != sig && uptime_ms() - last_draw >= UI_LIVE_MS)) {
+                app_draws++;
+                uint32_t t0 = TEST_US();
+                app_redraw();
+                app_draw_us += TEST_US() - t0;
+                sig = g;
+                A.dirty = 0;
+                last_draw = uptime_ms();
+            }
         }
         app_idle();
         if (!sys_get_event(&e, A.dirty ? 5 : 20))   /* faders polled at least every 20 ms */

@@ -13,11 +13,16 @@
 
 /* hot render path: on-chip SRAM on the device (kernel.ld .sram), nothing on the PC */
 #if defined(__mcoldfire__)
+#ifndef KSEC                          /* (k2.1) a section per object: --gc-sections drops the unused (board.h) */
+#define KSEC_S2(x) #x
+#define KSEC_S(x)  KSEC_S2(x)
+#define KSEC(s)    s ".c" KSEC_S(__COUNTER__)
+#endif
 #define DM_FAST_CODE __attribute__((section(".sram.text")))
 #define DM_FAST1_CODE __attribute__((section(".sram1.text")))   /* SRAM1's top 12 KB, copied at boot (kernel.ld .sram1x) */
-#define DM_FAST_DATA __attribute__((section(".sram.data"), aligned(4)))
-#define DM_SRAM1_BSS __attribute__((section(".sram1.bss"), aligned(4)))   /* on-chip, not cleared */
-#define DM_SRAM1HI_BSS __attribute__((section(".sram1hi.bss"), aligned(4)))   /* on-chip, not cleared, no DMA */
+#define DM_FAST_DATA __attribute__((section(KSEC(".sram.data")), aligned(4)))
+#define DM_SRAM1_BSS __attribute__((section(KSEC(".sram1.bss")), aligned(4)))   /* on-chip, not cleared */
+#define DM_SRAM1HI_BSS __attribute__((section(KSEC(".sram1hi.bss")), aligned(4)))   /* on-chip, not cleared, no DMA */
 #define DM_INLINE    static inline __attribute__((always_inline))
 #else
 #define DM_FAST_CODE
